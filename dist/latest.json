@@ -1,7 +1,7 @@
 {
-  "version": "4.36.1",
-  "size": 4163072,
-  "sha256": "353bc392a27fa0a017f03dcdcdf3b1918ea1e567fd89fbfc03ca786892a88149",
-  "file": "Lumen-4.36.1.apk",
-  "notes": "- Menus allégés pour la télécommande. Le volet des notifications ne garde que 5 raccourcis, qui tiennent à l'écran : Paramètres de la TV, Entrées, Maison, Mode veille et Sons.\n- « Relier ce bouton ? » : trois choix en tête (Paramètres de la TV, Ouvrir une appli, Laisser la TV s'en charger), le reste sous « Autres fonctions ». Un seul « Paramètres de la TV », qui ouvre le vrai menu de la TV. « Ne rien faire » s'appelle maintenant « Laisser la TV s'en charger ».\n- Chauffage : OK sur sa tuile ouvre une carte avec la température en grand, deux gros boutons − et +, et Allumer/Éteindre. Plus de geste caché à deviner. Retour ferme la carte."
+  "version": "4.37.0",
+  "size": 4167168,
+  "sha256": "715f17ddcfe0c96ef26c6d17790f86c52d7df169293c8e2c9f49dd6d6970f2af",
+  "file": "Lumen-4.37.0.apk",
+  "notes": "- Boutons ⚙, Netflix, Prime Video, YouTube de la télécommande : ils remarchent avec Lumen comme accueil. Sur Google TV, c'est l'accueil Google qui les gérait ; désactivé, ils ne faisaient plus rien. Active une fois Réglages › Télécommande › « Boutons de la télécommande partout ». L'engrenage ouvre alors les Paramètres de la TV tout seul. Pour chaque bouton d'appli, appuie dessus une fois depuis l'accueil et choisis l'appli : Netflix, Prime Video et YouTube sont proposées en premier. Ensuite, le bouton marche partout, même depuis une autre appli.\n- Menus allégés pour la télécommande. Le volet des notifications ne garde que 5 raccourcis, qui tiennent à l'écran : Paramètres de la TV, Entrées, Maison, Mode veille et Sons.\n- « Relier ce bouton ? » : en tête, Paramètres de la TV, tes applis vidéo (Netflix, Prime Video, YouTube…), Autre appli et Laisser la TV s'en charger ; le reste sous « Autres fonctions ». Un seul « Paramètres de la TV », qui ouvre le vrai menu de la TV. « Ne rien faire » s'appelle maintenant « Laisser la TV s'en charger ».\n- Chauffage : OK sur sa tuile ouvre une carte avec la température en grand, deux gros boutons − et +, et Allumer/Éteindre. Plus de geste caché à deviner. Retour ferme la carte."
 }
