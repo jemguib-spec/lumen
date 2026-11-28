@@ -296,6 +296,7 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         NotifyService.setListener(null); // les notifications reçues ailleurs attendent sous la cloche
         notify.hideCard();
         h.removeCallbacks(houseTick);
+        h.removeCallbacks(askRemoteKey); // la TV a ouvert quelque chose : pas de « Relier ce bouton ? »
         immersive.clear(false);
         h.removeCallbacks(afterShown);
         perf.setOn(false);
@@ -1010,13 +1011,30 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
             if (overlay == null || RemoteKeys.BACK.equals(action)) RemoteKeyPanel.run(this, action);
             return true;
         }
-        // relier une touche est un réglage : jamais proposé dans un profil enfant
+        // Touche non reliée : elle va TOUJOURS à la TV (Paramètres, Netflix, Guide… souvent traités au
+        // relâchement). Lumen ne propose de la relier qu'ensuite, si la TV n'en a rien fait : Lumen est
+        // encore à l'écran, au premier plan. Relier une touche est un réglage : jamais dans un profil enfant.
         if (action == null && overlay == null && movingTile == null && prefs.remoteAsk() && !prefs.isKidProfile()) {
-            RemoteKeyPanel.ask(this, id);
-            return true;
+            h.removeCallbacks(askRemoteKey);
+            askRemoteKeyId = id;
+            h.postDelayed(askRemoteKey, REMOTE_ASK_DELAY_MS);
         }
         return false;
     }
+
+    /** Temps laissé à la TV pour ouvrir ce qu'elle associe à la touche avant de proposer de la relier. */
+    private static final long REMOTE_ASK_DELAY_MS = 900;
+    private String askRemoteKeyId;
+    private final Runnable askRemoteKey = new Runnable() {
+        @Override public void run() {
+            String id = askRemoteKeyId;
+            askRemoteKeyId = null;
+            // la TV a ouvert quelque chose (Paramètres, une appli…) ou l'écran a changé : on ne demande rien
+            if (id == null || !resumedNow || !hasWindowFocus() || overlay != null || movingTile != null
+                    || ambientOn || idle || ambiance != null || prefs.remoteKeys().containsKey(id)) return;
+            RemoteKeyPanel.ask(MainActivity.this, id);
+        }
+    };
 
     static boolean isInside(View v, View parent) {
         while (v != null) {

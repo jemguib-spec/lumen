@@ -2,6 +2,10 @@
 
 Chaque version a sa section « ## version ». `tools/publish.sh` publie le texte de la section dans la GitHub Release et dans `dist/latest.json` : c'est ce que la TV affiche dans Réglages › Système › Nouveautés.
 
+## 4.35.1
+
+- Les boutons de la télécommande que Lumen ne connaît pas (Paramètres, Netflix, Guide…) refonctionnent depuis l'accueil : Lumen les laisse toujours à la TV. « Relier ce bouton ? » n'apparaît plus que si la TV n'en a rien fait.
+
 ## 4.35.0
 
 - Images de profil : chaque personne peut choisir un personnage (chat, renard, ours, lapin, hibou, panda, pingouin, grenouille, souris, robot, petit monstre, fantôme, astronaute) ou un motif (étoile, lune, montagne) à la place de son initiale. Réglages › Profils › un profil › Image du profil. Il apparaît dans « Qui regarde ? » et passe sur la TV reliée.
