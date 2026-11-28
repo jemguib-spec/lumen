@@ -734,6 +734,9 @@ public class LumenTests {
         for (int c : new int[]{3, 4, 19, 20, 21, 22, 23, 24, 25, 26, 66, 82, 84, 85, 86, 87, 88, 89, 90, 126, 127, 164, 219, 231, 29, 54, 62, 67, 111})
             kept &= RemoteKeys.id(c, 0) == null;
         check("télécommande : navigation, volume, lecture et clavier gardent leur rôle", kept);
+        check("télécommande : bouton propre au fabricant de la TV repérable", "k2001".equals(RemoteKeys.id(2001, 0)) && RemoteKeys.validId("k2001"));
+        check("télécommande : ancien nom des Paramètres de la TV toujours lu", RemoteKeys.validAction(RemoteKeys.ANDROID_SETTINGS)
+                && RemoteKeys.tvSettings(RemoteKeys.ANDROID_SETTINGS) && RemoteKeys.tvSettings(RemoteKeys.TV_SETTINGS));
         check("télécommande : touche inconnue d'Android repérée par son code matériel", "s412".equals(RemoteKeys.id(0, 412)) && RemoteKeys.id(0, 0) == null);
         String rk = RemoteKeys.with("", "k172", RemoteKeys.SETTINGS);
         rk = RemoteKeys.with(rk, "s412", RemoteKeys.APP_PREFIX + "com.exemple.tv/.Main");

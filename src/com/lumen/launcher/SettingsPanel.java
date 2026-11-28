@@ -884,6 +884,21 @@ final class SettingsPanel {
                 break;
             }
             case TOUCHES: {
+                // sans le service, l'engrenage et les boutons d'appli n'arrivent pas jusqu'à Lumen (Google TV les garde)
+                col.addView(a.listRow(L.t("Boutons de la télécommande partout"), new MainActivity.Value() {
+                    @Override public String get() { return RemoteService.connected() ? L.t("Activé") : L.t("À activer · OK"); }
+                }, new View.OnClickListener() {
+                    @Override public void onClick(View v) {
+                        if (RemoteService.connected()) { a.showNotice(L.t("Déjà activé : appuie sur un bouton (⚙, Netflix, YouTube…) depuis l'accueil")); return; }
+                        if (RemoteService.enableSelf(a)) {
+                            a.showNotice(L.t("Activé : appuie maintenant sur chaque bouton depuis l'accueil pour le relier"), 5000);
+                            a.h.postDelayed(new Runnable() { @Override public void run() { if (a.overlay != null && page == TOUCHES) page(a, card, TOUCHES); } }, 1500);
+                            return;
+                        }
+                        if (RemoteService.openSystemScreen(a)) { a.closeOverlay(false); a.showNotice(L.t("Choisis « Lumen télécommande » et active-le"), 5000); return; }
+                        a.showNotice(L.t("Paramètres de la TV › Accessibilité › Lumen télécommande"), 5000);
+                    }
+                }), a.rowLp());
                 col.addView(toggle(a, L.t("Proposer de relier une touche inconnue"), new GlassUi.Bool() {
                     @Override public boolean get() { return a.prefs.remoteAsk(); }
                 }, new Runnable() {
@@ -901,7 +916,7 @@ final class SettingsPanel {
                         }
                     }), a.rowLp());
                 }
-                hint(a, col, L.t("Depuis l'accueil, appuie sur une touche que Lumen ne connaît pas (Guide, Info, bouton de couleur, chiffre…) : Lumen propose de la relier à une fonction ou à une appli. Les touches que la TV garde pour elle (Accueil, volume, boutons Netflix de certaines télécommandes) n'arrivent pas jusqu'à Lumen."));
+                hint(a, col, L.t("Depuis l'accueil, appuie sur un bouton (⚙, Netflix, Prime Video, YouTube, Guide, couleur…) : Lumen propose de le relier, puis il marche partout. Sur Google TV, active d'abord « Boutons de la télécommande partout »."));
                 break;
             }
             case DIAG: {

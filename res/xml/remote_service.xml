@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Aucun événement traité. Contenu de fenêtre : seulement pour trouver le champ de saisie quand le
-     téléphone envoie du texte (recherche dans l'appli à l'écran). -->
+     téléphone envoie du texte (recherche dans l'appli à l'écran). Touches : seulement les boutons que
+     l'on peut relier (engrenage, Netflix, YouTube…), quand l'accueil Google ne les gère plus. -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:accessibilityEventTypes="typeAnnouncement"
     android:accessibilityFeedbackType="feedbackGeneric"
     android:notificationTimeout="1000"
     android:canRetrieveWindowContent="true"
+    android:canRequestFilterKeyEvents="true"
+    android:accessibilityFlags="flagRequestFilterKeyEvents"
     android:description="@string/remote_desc" />

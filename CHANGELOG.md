@@ -2,10 +2,11 @@
 
 Chaque version a sa section « ## version ». `tools/publish.sh` publie le texte de la section dans la GitHub Release et dans `dist/latest.json` : c'est ce que la TV affiche dans Réglages › Système › Nouveautés.
 
-## 4.36.1
+## 4.37.0
 
+- Boutons ⚙, Netflix, Prime Video, YouTube de la télécommande : ils remarchent avec Lumen comme accueil. Sur Google TV, c'est l'accueil Google qui les gérait ; désactivé, ils ne faisaient plus rien. Active une fois Réglages › Télécommande › « Boutons de la télécommande partout ». L'engrenage ouvre alors les Paramètres de la TV tout seul. Pour chaque bouton d'appli, appuie dessus une fois depuis l'accueil et choisis l'appli : Netflix, Prime Video et YouTube sont proposées en premier. Ensuite, le bouton marche partout, même depuis une autre appli.
 - Menus allégés pour la télécommande. Le volet des notifications ne garde que 5 raccourcis, qui tiennent à l'écran : Paramètres de la TV, Entrées, Maison, Mode veille et Sons.
-- « Relier ce bouton ? » : trois choix en tête (Paramètres de la TV, Ouvrir une appli, Laisser la TV s'en charger), le reste sous « Autres fonctions ». Un seul « Paramètres de la TV », qui ouvre le vrai menu de la TV. « Ne rien faire » s'appelle maintenant « Laisser la TV s'en charger ».
+- « Relier ce bouton ? » : en tête, Paramètres de la TV, tes applis vidéo (Netflix, Prime Video, YouTube…), Autre appli et Laisser la TV s'en charger ; le reste sous « Autres fonctions ». Un seul « Paramètres de la TV », qui ouvre le vrai menu de la TV. « Ne rien faire » s'appelle maintenant « Laisser la TV s'en charger ».
 - Chauffage : OK sur sa tuile ouvre une carte avec la température en grand, deux gros boutons − et +, et Allumer/Éteindre. Plus de geste caché à deviner. Retour ferme la carte.
 
 ## 4.36.0

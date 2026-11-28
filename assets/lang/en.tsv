@@ -595,7 +595,6 @@ Fonction de la touche	Key function
  touche reliée	 key linked
 Proposer de relier une touche inconnue	Offer to link an unknown key
 Touches connues	Known keys
-Depuis l'accueil, appuie sur une touche que Lumen ne connaît pas (Guide, Info, bouton de couleur, chiffre…) : Lumen propose de la relier à une fonction ou à une appli. Les touches que la TV garde pour elle (Accueil, volume, boutons Netflix de certaines télécommandes) n'arrivent pas jusqu'à Lumen.	From the home screen, press a key Lumen doesn't know (Guide, Info, colour button, digit…): Lumen offers to link it to a function or an app. Keys the TV keeps for itself (Home, volume, the Netflix buttons of some remotes) never reach Lumen.
 Touches de la télécommande	Remote control keys
 Une touche de la télécommande sans rôle ? Appuie dessus : Lumen propose de la relier à une fonction	A remote key with no role? Press it: Lumen offers to link it to a function
 Bas	Low
@@ -851,3 +850,12 @@ Laisser la TV s'en charger	Let the TV handle it
 OK : allumer ou éteindre   ·   OK maintenu : régler l'intensité, puis ◀ ▶   ·   Chauffage : OK pour la température	OK: turn on or off   ·   Hold OK: adjust brightness, then ◀ ▶   ·   Heating: OK for the temperature
 Pièce : 	Room: 
 Éteindre	Turn off
+Activé	On
+Activé : appuie maintenant sur chaque bouton depuis l'accueil pour le relier	On: now press each button from the home screen to link it
+Autre appli	Another app
+Boutons de la télécommande partout	Remote buttons everywhere
+Boutons ⚙, Netflix, YouTube de la télécommande : Réglages › Télécommande › Boutons de la télécommande partout	Remote ⚙, Netflix, YouTube buttons: Settings › Remote › Remote buttons everywhere
+Depuis l'accueil, appuie sur un bouton (⚙, Netflix, Prime Video, YouTube, Guide, couleur…) : Lumen propose de le relier, puis il marche partout. Sur Google TV, active d'abord « Boutons de la télécommande partout ».	From the home screen, press a button (⚙, Netflix, Prime Video, YouTube, Guide, colour…): Lumen offers to link it, then it works everywhere. On Google TV, first turn on “Remote buttons everywhere”.
+Déjà activé : appuie sur un bouton (⚙, Netflix, YouTube…) depuis l'accueil	Already on: press a button (⚙, Netflix, YouTube…) from the home screen
+Paramètres de la TV › Accessibilité › Lumen télécommande	TV settings › Accessibility › Lumen remote
+À activer · OK	Off · OK to turn on

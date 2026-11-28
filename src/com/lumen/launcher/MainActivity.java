@@ -183,8 +183,16 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
 
     // ------------------------------------------------------------------ cycle de vie
 
+    /** L'accueil Lumen vivant (pour le service « Lumen télécommande » : touches captées hors de l'activité). */
+    static volatile MainActivity live;
+    /** Fonction d'une touche de la télécommande demandée par le service, à lancer quand l'accueil est à l'écran. */
+    static final String EXTRA_REMOTE_ACTION = "fr.lumen.remote_action";
+    private String pendingRemoteAction;
+
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        live = this;
+        pendingRemoteAction = remoteActionOf(getIntent());
         Perf.onCreate();
         CrashLog.install(this);
         Fonts.init(this);
@@ -257,6 +265,19 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
     @Override protected void onResume() {
         super.onResume();
         resumedNow = true;
+        live = this;
+        // accueil Google désactivé et service inactif : ⚙ et les boutons d'appli ne marchent pas ; on le dit une fois
+        if (!RemoteService.connected() && !prefs.remoteHintShown() && !prefs.isKidProfile() && RemoteService.googleHomeOff(this)) {
+            prefs.setRemoteHintShown();
+            h.postDelayed(new Runnable() {
+                @Override public void run() { if (resumedNow) showNotice(L.t("Boutons ⚙, Netflix, YouTube de la télécommande : Réglages › Télécommande › Boutons de la télécommande partout"), 9000); }
+            }, 4000);
+        }
+        if (pendingRemoteAction != null) {
+            final String act = pendingRemoteAction;
+            pendingRemoteAction = null;
+            h.postDelayed(new Runnable() { @Override public void run() { if (resumedNow) RemoteKeyPanel.run(MainActivity.this, act); } }, 120);
+        }
         wall.start();
         updates.announceUpdate();
         downloads.start();
@@ -344,7 +365,13 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         }
     }
 
+    private static String remoteActionOf(Intent i) {
+        String act = i == null ? null : i.getStringExtra(EXTRA_REMOTE_ACTION);
+        return act != null && RemoteKeys.validAction(act) && !RemoteKeys.NONE.equals(act) ? act : null;
+    }
+
     @Override protected void onDestroy() {
+        if (live == this) live = null;
         try { unregisterReceiver(packageReceiver); } catch (Exception ignored) { }
         try { unregisterReceiver(screenOff); } catch (Exception ignored) { }
         try { unregisterReceiver(screenOn); } catch (Exception ignored) { }
@@ -357,6 +384,8 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
     /** Touche Accueil alors que Lumen est affiché : retour à l'état initial. */
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        String act = remoteActionOf(intent);
+        if (act != null) { pendingRemoteAction = act; return; } // bouton de la télécommande : sa fonction, dès que Lumen est à l'écran
         stopMoving();
         // « Qui regarde ? » reste affichée : au démarrage, Android rouvre souvent Lumen plusieurs fois
         // l'assistant du premier démarrage aussi : la touche Accueil ne le fait pas perdre
@@ -994,6 +1023,8 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
 
     private boolean onRemoteKey(String id, KeyEvent e, boolean down) {
         String action = prefs.remoteKeys().get(id);
+        // ⚙ quand l'accueil Google est désactivé : la TV n'en fait plus rien, même « laissée à la TV »
+        if (action == null || RemoteKeys.NONE.equals(action)) { String d = RemoteService.defaultAction(this, id); if (d != null) action = d; }
         boolean linked = action != null && !RemoteKeys.NONE.equals(action);
         // touche non reliée, ou panneau ouvert (le code PIN se tape aux touches chiffrées) : l'écran en cours passe d'abord
         if ((!linked || overlay != null) && super.dispatchKeyEvent(e)) {
@@ -1014,12 +1045,20 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         // Touche non reliée : elle va TOUJOURS à la TV (Paramètres, Netflix, Guide… souvent traités au
         // relâchement). Lumen ne propose de la relier qu'ensuite, si la TV n'en a rien fait : Lumen est
         // encore à l'écran, au premier plan. Relier une touche est un réglage : jamais dans un profil enfant.
-        if (action == null && overlay == null && movingTile == null && prefs.remoteAsk() && !prefs.isKidProfile()) {
-            h.removeCallbacks(askRemoteKey);
-            askRemoteKeyId = id;
-            h.postDelayed(askRemoteKey, REMOTE_ASK_DELAY_MS);
-        }
+        if (action == null) scheduleRemoteAsk(id);
         return false;
+    }
+
+    /**
+     * Touche non reliée relâchée sur l'accueil (vue par l'activité, ou par le service « Lumen
+     * télécommande » quand la TV la garde pour elle) : « Relier ce bouton ? » un instant plus tard,
+     * si rien ne s'est ouvert entre-temps.
+     */
+    void scheduleRemoteAsk(String id) {
+        if (overlay != null || movingTile != null || !prefs.remoteAsk() || prefs.isKidProfile()) return;
+        h.removeCallbacks(askRemoteKey);
+        askRemoteKeyId = id;
+        h.postDelayed(askRemoteKey, REMOTE_ASK_DELAY_MS);
     }
 
     /** Temps laissé à la TV pour ouvrir ce qu'elle associe à la touche avant de proposer de la relier. */

@@ -28,6 +28,8 @@ Google TV ne permet pas de choisir l'accueil dans les menus : on désactive l'ac
 
 Appuyer ensuite sur Accueil : Lumen s'affiche. Si un choix est proposé, sélectionner Lumen puis « Toujours ».
 
+**Boutons ⚙, Netflix, Prime Video, YouTube de la télécommande.** Sur Google TV, c'est l'accueil Google qui les gérait : une fois désactivé, ils ne font plus rien. Dans Lumen : Réglages › Télécommande › **Boutons de la télécommande partout** (active le service « Lumen télécommande » ; d'un appui si la permission `WRITE_SECURE_SETTINGS` a été accordée, voir plus bas, sinon dans Paramètres › Accessibilité). Ensuite, l'engrenage ouvre les Paramètres de la TV tout seul ; pour chaque bouton d'appli, appuie dessus une fois depuis l'accueil et choisis l'appli proposée (Netflix, Prime Video, YouTube…). Il marche alors partout, même depuis une autre appli.
+
 ## 4. Revenir à l'accueil d'origine
 
     adb shell pm enable com.google.android.apps.tv.launcherx

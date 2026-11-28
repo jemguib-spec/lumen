@@ -58,7 +58,15 @@ final class RemoteKeyPanel {
         }, false);
         col.addView(tv, a.rowLp());
         first = tv;
-        LinearLayout app = a.iconRow(Glyph.GRID, L.t("Ouvrir une appli"), new MainActivity.Value() {
+        // boutons d'appli des télécommandes (Netflix, Prime Video, YouTube…) : ces applis d'abord, celles déjà reliées à un autre bouton en dernier
+        for (final AppRepo.App sug : suggestions(a, id, 3)) {
+            LinearLayout r = a.iconRow(Glyph.PLAY, sug.label, null, new View.OnClickListener() {
+                @Override public void onClick(View v) { save(a, card, id, RemoteKeys.APP_PREFIX + sug.key, inSettings); }
+            }, false);
+            col.addView(r, a.rowLp());
+            if ((RemoteKeys.APP_PREFIX + sug.key).equals(current)) first = r;
+        }
+        LinearLayout app = a.iconRow(Glyph.GRID, L.t("Autre appli"), new MainActivity.Value() {
             @Override public String get() { return RemoteKeys.isApp(current) ? label(a, current) + "   ›" : "›"; }
         }, new View.OnClickListener() {
             @Override public void onClick(View v) { apps(a, card, id, inSettings); }
@@ -89,6 +97,25 @@ final class RemoteKeyPanel {
         foot.setPadding(a.u(32), a.u(28), a.u(32), 0);
         col.addView(foot);
         if (first != null) first.requestFocus();
+    }
+
+    /** Applis des boutons de télécommande, dans l'ordre où on les trouve le plus souvent sur les télécommandes. */
+    private static final String[] BUTTON_APPS = {"com.netflix.ninja", "com.amazon.amazonvideo.livingroom", "com.google.android.youtube.tv",
+            "com.disney.disneyplus", "com.tcl.waterfall.overseas", "com.canal.android.canal", "com.plexapp.android"};
+
+    /** Jusqu'à max applis installées et permises de BUTTON_APPS ; celles déjà reliées à une autre touche passent après. */
+    static java.util.List<AppRepo.App> suggestions(MainActivity a, String id, int max) {
+        java.util.Map<String, String> keys = a.prefs.remoteKeys();
+        java.util.Set<String> taken = new java.util.HashSet<>();
+        for (java.util.Map.Entry<String, String> k : keys.entrySet()) if (!k.getKey().equals(id) && RemoteKeys.isApp(k.getValue())) taken.add(RemoteKeys.appKey(k.getValue()));
+        java.util.List<AppRepo.App> free = new java.util.ArrayList<>(), used = new java.util.ArrayList<>();
+        for (String pkg : BUTTON_APPS) {
+            AppRepo.App app = a.repo.findByPackage(pkg);
+            if (app == null || !a.prefs.appAllowed(app.key) || !RemoteKeys.validAction(RemoteKeys.APP_PREFIX + app.key)) continue;
+            (taken.contains(app.key) ? used : free).add(app);
+        }
+        free.addAll(used);
+        return free.size() > max ? free.subList(0, max) : free;
     }
 
     /** Deuxième étape : les fonctions de Lumen qui servent moins souvent. */

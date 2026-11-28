@@ -49,7 +49,8 @@ final class RemoteKeys {
                 || (c >= 226 && c <= 230) // menu du disque, 11, 12, chaîne précédente, services
                 || (c >= 232 && c <= 262) // touches TV (télétexte, entrées HDMI, description audio, aide…)
                 || (c >= 284 && c <= 304) // toutes les applis, actualiser, pouces, profil, boutons d'appli
-                || (c >= 314 && c <= 317); // macros 1 à 4
+                || (c >= 314 && c <= 317) // macros 1 à 4
+                || (c >= 400 && c <= 4095); // touches propres au fabricant de la TV (boutons d'appli de certaines télécommandes)
     }
 
     /** Nom affiché d'une touche à partir de son identifiant. */
