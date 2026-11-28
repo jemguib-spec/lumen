@@ -612,7 +612,7 @@ public class LumenTests {
                 tReq != null && "/api/services/climate/set_temperature".equals(tReq[0]) && tReq[1].equals("{\"entity_id\":\"climate.salon\",\"temperature\":21.5}")
                 && tHigh[1].endsWith("\"temperature\":30.0}") && HomeAssistant.temperatureRequest(thermo, Double.NaN) == null
                 && HomeAssistant.temperatureRequest(new HomeAssistant.Entity("light.x", "X", "on", 50), 20) == null);
-        check("HA chauffage : réglable, allumé, éteint par OK", HomeAssistant.adjustable(thermo) && thermo.on() && thermo.thermostat()
+        check("HA chauffage : réglable dans sa carte (pas par le geste des tuiles), allumé, éteint", !HomeAssistant.adjustable(thermo) && thermo.on() && thermo.thermostat()
                 && "turn_off".equals(HomeAssistant.service(thermo)) && "°C".equals(HomeAssistant.climateUnit(thermo)));
         HomeAssistant.Entity thermoOff = new HomeAssistant.Entity("climate.chambre", "Chambre", "off", -1);
         check("HA chauffage éteint : OK le rallume ; sans consigne, pas de réglage", !thermoOff.on() && "turn_on".equals(HomeAssistant.service(thermoOff))

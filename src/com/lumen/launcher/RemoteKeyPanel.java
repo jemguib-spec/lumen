@@ -51,29 +51,33 @@ final class RemoteKeyPanel {
         hint.setPadding(a.u(32), 0, a.u(32), a.u(20));
         col.addView(hint);
 
-        View first = null;
-        for (final String action : RemoteKeys.ACTIONS) {
-            if (RemoteKeys.HOME.equals(action) && !a.prefs.haConfigured()) continue; // pas de Home Assistant : pas de page Maison
-            LinearLayout r = a.iconRow(glyph(action), RemoteKeys.actionName(action), null, new View.OnClickListener() {
-                @Override public void onClick(View v) { save(a, card, id, action, inSettings); }
-            }, false);
-            col.addView(r, a.rowLp());
-            if (first == null || action.equals(current)) first = r;
-        }
+        // les trois choix les plus probables d'abord ; le reste dans « Autres fonctions »
+        View first;
+        LinearLayout tv = a.iconRow(Glyph.GEAR, RemoteKeys.actionName(RemoteKeys.TV_SETTINGS), null, new View.OnClickListener() {
+            @Override public void onClick(View v) { save(a, card, id, RemoteKeys.TV_SETTINGS, inSettings); }
+        }, false);
+        col.addView(tv, a.rowLp());
+        first = tv;
         LinearLayout app = a.iconRow(Glyph.GRID, L.t("Ouvrir une appli"), new MainActivity.Value() {
-            @Override public String get() { return "›"; }
+            @Override public String get() { return RemoteKeys.isApp(current) ? label(a, current) + "   ›" : "›"; }
         }, new View.OnClickListener() {
             @Override public void onClick(View v) { apps(a, card, id, inSettings); }
         }, false);
         col.addView(app, a.rowLp());
         if (RemoteKeys.isApp(current)) first = app;
-        col.addView(a.menuDivider());
-        LinearLayout none = a.iconRow(Glyph.CLOSE, L.t("Ne rien faire"), new MainActivity.Value() {
-            @Override public String get() { return L.t("ne plus demander"); }
-        }, new View.OnClickListener() {
+        LinearLayout none = a.iconRow(Glyph.CLOSE, RemoteKeys.actionName(RemoteKeys.NONE), null, new View.OnClickListener() {
             @Override public void onClick(View v) { save(a, card, id, RemoteKeys.NONE, inSettings); }
         }, false);
         col.addView(none, a.rowLp());
+        if (RemoteKeys.NONE.equals(current)) first = none;
+        final boolean inMore = current != null && !RemoteKeys.tvSettings(current) && !RemoteKeys.isApp(current) && !RemoteKeys.NONE.equals(current);
+        LinearLayout more = a.iconRow(Glyph.SLIDERS, L.t("Autres fonctions"), new MainActivity.Value() {
+            @Override public String get() { return inMore ? label(a, current) + "   ›" : "›"; }
+        }, new View.OnClickListener() {
+            @Override public void onClick(View v) { more(a, card, id, inSettings); }
+        }, false);
+        col.addView(more, a.rowLp());
+        if (inMore) first = more;
         if (inSettings) {
             col.addView(a.iconRow(Glyph.TRASH, L.t("Oublier cette touche"), null, new View.OnClickListener() {
                 @Override public void onClick(View v) { save(a, card, id, null, inSettings); }
@@ -85,6 +89,32 @@ final class RemoteKeyPanel {
         foot.setPadding(a.u(32), a.u(28), a.u(32), 0);
         col.addView(foot);
         if (first != null) first.requestFocus();
+    }
+
+    /** Deuxième étape : les fonctions de Lumen qui servent moins souvent. */
+    private static void more(final MainActivity a, final LinearLayout card, final String id, final boolean inSettings) {
+        card.removeAllViews();
+        a.rowRefreshers.clear();
+        LinearLayout col = SettingsPanel.scrollColumn(a, card, 48);
+        LinearLayout back = a.listRow("‹  " + RemoteKeys.name(id), null, new View.OnClickListener() {
+            @Override public void onClick(View v) { actions(a, card, id, inSettings); }
+        });
+        col.addView(back, a.rowLp());
+        TextView title = a.text(44, "sans-serif-light", Palette.TEXT);
+        title.setText(L.t("Autres fonctions"));
+        title.setPadding(a.u(32), a.u(24), 0, a.u(20));
+        col.addView(title);
+        final String current = a.prefs.remoteKeys().get(id);
+        View focus = null;
+        for (final String action : RemoteKeys.MORE) {
+            if (RemoteKeys.HOME.equals(action) && !a.prefs.haConfigured()) continue; // pas de Home Assistant : pas de page Maison
+            LinearLayout r = a.iconRow(glyph(action), RemoteKeys.actionName(action), null, new View.OnClickListener() {
+                @Override public void onClick(View v) { save(a, card, id, action, inSettings); }
+            }, false);
+            col.addView(r, a.rowLp());
+            if (focus == null || action.equals(current)) focus = r;
+        }
+        (focus != null ? focus : back).requestFocus();
     }
 
     /** Deuxième étape : l'appli à ouvrir (celles que le profil a le droit de voir). */
@@ -121,7 +151,7 @@ final class RemoteKeyPanel {
                 if (inSettings) SettingsPanel.page(a, card, SettingsPanel.TOUCHES); else a.closeOverlay(true);
                 String name = RemoteKeys.name(id);
                 a.showNotice(action == null ? name + L.t(" : oubliée")
-                        : RemoteKeys.NONE.equals(action) ? name + L.t(" : Lumen ne demandera plus")
+                        : RemoteKeys.NONE.equals(action) ? name + L.t(" : laissée à la TV, Lumen ne demandera plus")
                         : name + "  →  " + label(a, action), 3200);
             }
         };
@@ -146,7 +176,7 @@ final class RemoteKeyPanel {
             case RemoteKeys.VEILLE: return Glyph.MOON;
             case RemoteKeys.AMBIANCE: return Glyph.IMAGE;
             case RemoteKeys.SOUNDS: return Glyph.SOUND;
-            case RemoteKeys.TV_SETTINGS: return Glyph.SLIDERS;
+            case RemoteKeys.TV_SETTINGS:
             case RemoteKeys.ANDROID_SETTINGS: return Glyph.GEAR;
             default: return Glyph.RESTART; // retour
         }
@@ -175,11 +205,8 @@ final class RemoteKeyPanel {
             case RemoteKeys.AMBIANCE: a.openAmbiance(); break;
             case RemoteKeys.SOUNDS: a.toggleSounds(); break;
             case RemoteKeys.TV_SETTINGS:
-                // les paramètres de la TV sont derrière le code, comme dans Réglages › Système › Diagnostic
-                TvQuickPanel.openLocked(a);
-                break;
             case RemoteKeys.ANDROID_SETTINGS:
-                // le vrai menu Paramètres d'Android (celui du fabricant), derrière le même code
+                // le vrai menu Paramètres de la TV (Android / fabricant), derrière le code PIN s'il y en a un
                 TvQuickPanel.openAndroidSettings(a);
                 break;
             default: break;

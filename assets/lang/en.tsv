@@ -532,7 +532,6 @@ Fermeture…	Closing…
 Fermé	Closed
 Indisponible	Unavailable
 Lecture	Playing
-OK : allumer ou éteindre   ·   OK maintenu : régler (intensité, température du chauffage), puis ◀ ▶	OK: turn on or off   ·   Hold OK: adjust (brightness, heating temperature), then ◀ ▶
 Ouvert	Open
 Ouverture…	Opening…
 Pause	Paused
@@ -581,15 +580,12 @@ Touche Profil	Profile key
 Touche n° 	Key no. 
 Réglages de Lumen	Lumen settings
 Toutes les applis	All apps
-Ne rien faire	Do nothing
 Ouvrir une appli	Open an app
 Cette touche n'a pas encore de rôle dans Lumen. Veux-tu la relier à une fonction ?	This key has no role in Lumen yet. Do you want to link it to a function?
 Reliée à : 	Linked to: 
-ne plus demander	don't ask again
 Oublier cette touche	Forget this key
 À changer quand tu veux dans Réglages › Télécommande.	Change it any time in Settings › Remote.
  : oubliée	: forgotten
- : Lumen ne demandera plus	: Lumen won't ask again
 Appli désinstallée	App uninstalled
 Cette appli n'est plus disponible · Réglages › Télécommande	This app is no longer available · Settings › Remote
 Home Assistant n'est pas relié	Home Assistant is not linked
@@ -832,12 +828,8 @@ Chauffage éteint	Heating off
 Choisir les appareils affichés	Choose the devices shown
 Coche ce que la page Maison affiche : chauffage, températures, lumières, prises… Rien de coché : Lumen choisit pour toi.	Tick what the Home page shows: heating, temperatures, lights, plugs… Nothing ticked: Lumen chooses for you.
 Couper les sons	Mute sounds
-Image	Picture
-Paramètres officiels de la TV	Official TV settings
 Raccourcis	Shortcuts
-Raccourcis des paramètres de la TV	TV settings shortcuts
 Remettre les sons	Turn sounds back on
-Réseau	Network
 Températures et humidité	Temperatures and humidity
 Tout décocher (choix automatique)	Untick all (automatic choice)
 automatique	automatic
@@ -851,3 +843,11 @@ En pause	Idle
 Refroidit	Cooling
 Ventilation	Fan mode
 Ventile	Fan running
+ : laissée à la TV, Lumen ne demandera plus	: left to the TV, Lumen won't ask again
+Allumer	Turn on
+Autres fonctions	Other functions
+Fermer	Close
+Laisser la TV s'en charger	Let the TV handle it
+OK : allumer ou éteindre   ·   OK maintenu : régler l'intensité, puis ◀ ▶   ·   Chauffage : OK pour la température	OK: turn on or off   ·   Hold OK: adjust brightness, then ◀ ▶   ·   Heating: OK for the temperature
+Pièce : 	Room: 
+Éteindre	Turn off

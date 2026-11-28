@@ -17,15 +17,16 @@ import android.widget.TextView;
  * Tuile d'un appareil Home Assistant : pictogramme, nom, état. Allumé, le verre prend la couleur de
  * la lumière (ou un blanc pour le reste) et une jauge monte jusqu'au niveau (intensité, position,
  * vitesse). OK allume ou éteint ; appui long sur OK : réglage, ◀ ▶ changent le niveau, OK termine.
- * Chauffage : la température mesurée et voulue ; le réglage change la température voulue, au pas
- * du thermostat. Capteur (température, humidité) : sa valeur, seulement lue.
+ * Chauffage : la température de la pièce et la température voulue ; OK ouvre sa carte (− / +,
+ * allumer ou éteindre). Capteur (température, humidité) : sa valeur, seulement lue.
  */
 final class HaTile extends FrameLayout {
 
     interface Listener {
         void toggle(HomeAssistant.Entity e);
         void level(HomeAssistant.Entity e, int pct);
-        void temperature(HomeAssistant.Entity e, double t);
+        /** OK sur un chauffage : ouvrir sa carte de réglage. */
+        void climate(HomeAssistant.Entity e);
     }
 
     /** Chauffage qui chauffe (orangé) ou refroidit (bleuté). */
@@ -48,7 +49,6 @@ final class HaTile extends FrameLayout {
     private HomeAssistant.Entity e;
     private boolean adjusting, waiting;
     private int wanted = -1;      // niveau choisi sur la TV, pas encore confirmé par la maison
-    private double wantedTemp = Double.NaN; // température voulue choisie sur la TV (chauffage)
     private long holdUntil;       // d'ici là, les relectures ne remplacent pas ce qu'on vient de régler
 
     HaTile(final MainActivity a, HomeAssistant.Entity entity, int w, int h, Listener l) {
@@ -115,6 +115,7 @@ final class HaTile extends FrameLayout {
             @Override public void onClick(View v) {
                 if (!e.available() || "unavailable".equals(e.state)) { a.showNotice(e.name + L.t(" ne répond pas")); return; }
                 if (e.readOnly()) { Sounds.get(a).tock(); a.showNotice(e.name + "  ·  " + stateText(false)); return; }
+                if ("climate".equals(e.domain)) { Sounds.get(a).tock(); listener.climate(e); return; }
                 Sounds.get(a).tock();
                 waiting = true;
                 render();
@@ -124,11 +125,11 @@ final class HaTile extends FrameLayout {
         setOnLongClickListener(new OnLongClickListener() {
             @Override public boolean onLongClick(View v) {
                 if (e.readOnly()) { a.showNotice(e.name + "  ·  " + stateText(false)); return true; }
+                if ("climate".equals(e.domain)) { Sounds.get(a).tock(); listener.climate(e); return true; }
                 if (!HomeAssistant.adjustable(e)) { a.showNotice(L.t("Cet appareil s'allume ou s'éteint, sans réglage")); return true; }
                 Sounds.get(a).tock();
                 adjusting = true;
-                if (e.thermostat()) wantedTemp = Double.isNaN(wantedTemp) ? e.target : wantedTemp;
-                else wanted = shownLevel();
+                wanted = shownLevel();
                 render();
                 return true;
             }
@@ -142,19 +143,6 @@ final class HaTile extends FrameLayout {
                 if (ok && ev.getAction() == KeyEvent.ACTION_UP && (ev.getFlags() & KeyEvent.FLAG_CANCELED_LONG_PRESS) != 0) return true;
                 if (ok && ev.getAction() == KeyEvent.ACTION_UP && !released) { released = true; return true; }
                 if (ev.getAction() != KeyEvent.ACTION_DOWN) return true;
-                if ((code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT) && e.thermostat()) {
-                    double step = e.step > 0 ? e.step : 0.5;
-                    double next = HomeAssistant.clampTemp(e, wantedTemp + (code == KeyEvent.KEYCODE_DPAD_RIGHT ? step : -step));
-                    if (next != wantedTemp) {
-                        wantedTemp = next;
-                        Sounds.get(a).tick();
-                        holdUntil = System.currentTimeMillis() + HOLD_MS;
-                        render();
-                        a.h.removeCallbacks(send);
-                        a.h.postDelayed(send, SEND_AFTER_MS);
-                    }
-                    return true;
-                }
                 if (code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT) {
                     int next = Math.max(0, Math.min(100, (wanted / STEP) * STEP + (code == KeyEvent.KEYCODE_DPAD_RIGHT ? STEP : wanted % STEP == 0 ? -STEP : 0)));
                     if (next != wanted) {
@@ -179,10 +167,7 @@ final class HaTile extends FrameLayout {
     private boolean released;
 
     private final Runnable send = new Runnable() {
-        @Override public void run() {
-            if (e.thermostat()) { if (!Double.isNaN(wantedTemp)) listener.temperature(e, wantedTemp); }
-            else if (wanted >= 0) listener.level(e, wanted);
-        }
+        @Override public void run() { if (wanted >= 0) listener.level(e, wanted); }
     };
 
     private void endAdjust() {
@@ -198,7 +183,7 @@ final class HaTile extends FrameLayout {
         if (fresh == null) return;
         e = fresh;
         waiting = false;
-        if (!adjusting && System.currentTimeMillis() >= holdUntil) { wanted = -1; wantedTemp = Double.NaN; }
+        if (!adjusting && System.currentTimeMillis() >= holdUntil) wanted = -1;
         render();
     }
 
@@ -221,8 +206,7 @@ final class HaTile extends FrameLayout {
         glyph.setColor(on ? Palette.ON_SELECTED : Palette.TEXT_2);
         name.setText(e.name);
         String s = waiting ? "…" : stateText(on);
-        String unit = HomeAssistant.climateUnit(e);
-        state.setText(!adjusting ? s : e.thermostat() ? "‹   " + HomeAssistant.number(wantedTemp, unit, L.french()) + "   ›" : "‹   " + shownLevel() + " %   ›");
+        state.setText(adjusting ? "‹   " + shownLevel() + " %   ›" : s);
         state.setTextColor(adjusting || on ? Palette.TEXT : Palette.TEXT_2);
         setAlpha(gone ? 0.45f : 1f);
         setContentDescription(e.name + ", " + s);
@@ -234,7 +218,7 @@ final class HaTile extends FrameLayout {
             String unit = HomeAssistant.climateUnit(e);
             String now = Double.isNaN(e.current) ? "" : HomeAssistant.number(e.current, unit, L.french());
             if (!e.on()) return now.isEmpty() ? off() : L.t("Éteint") + " · " + now;
-            double want = !Double.isNaN(wantedTemp) ? wantedTemp : e.target;
+            double want = e.target;
             String head = now.isEmpty() ? L.t(HomeAssistant.climateDoing(e)) : now;
             return Double.isNaN(want) ? head + " · " + L.t(HomeAssistant.climateDoing(e)) : head + "  →  " + HomeAssistant.number(want, unit, L.french());
         }

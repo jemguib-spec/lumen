@@ -2,6 +2,12 @@
 
 Chaque version a sa section « ## version ». `tools/publish.sh` publie le texte de la section dans la GitHub Release et dans `dist/latest.json` : c'est ce que la TV affiche dans Réglages › Système › Nouveautés.
 
+## 4.36.1
+
+- Menus allégés pour la télécommande. Le volet des notifications ne garde que 5 raccourcis, qui tiennent à l'écran : Paramètres de la TV, Entrées, Maison, Mode veille et Sons.
+- « Relier ce bouton ? » : trois choix en tête (Paramètres de la TV, Ouvrir une appli, Laisser la TV s'en charger), le reste sous « Autres fonctions ». Un seul « Paramètres de la TV », qui ouvre le vrai menu de la TV. « Ne rien faire » s'appelle maintenant « Laisser la TV s'en charger ».
+- Chauffage : OK sur sa tuile ouvre une carte avec la température en grand, deux gros boutons − et +, et Allumer/Éteindre. Plus de geste caché à deviner. Retour ferme la carte.
+
 ## 4.36.0
 
 - Les boutons de la télécommande que Lumen ne connaît pas (Paramètres, Netflix, Guide…) refonctionnent depuis l'accueil : Lumen les laisse toujours à la TV. « Relier ce bouton ? » n'apparaît plus que si la TV n'en a rien fait.

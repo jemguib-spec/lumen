@@ -18,8 +18,12 @@ final class RemoteKeys {
     static final String NONE = "none", SETTINGS = "settings", BACK = "back", APPS = "apps", SEARCH = "search",
             RECO = "reco", RESUME = "resume", HOME = "maison", VEILLE = "veille", AMBIANCE = "ambiance", TV_SETTINGS = "tv", ANDROID_SETTINGS = "android", SOUNDS = "sons";
     static final String APP_PREFIX = "app:";
-    /** Fonctions proposées, dans l'ordre du panneau (« Ouvrir une appli » et « Ne rien faire » sont ajoutées à part). */
-    static final String[] ACTIONS = {SETTINGS, BACK, APPS, SEARCH, RESUME, RECO, HOME, VEILLE, AMBIANCE, SOUNDS, ANDROID_SETTINGS, TV_SETTINGS};
+    /** Toutes les fonctions proposées. TV_SETTINGS est en tête du panneau ; les autres sont dans « Autres fonctions » (MORE). */
+    static final String[] ACTIONS = {TV_SETTINGS, SETTINGS, BACK, APPS, SEARCH, RESUME, RECO, HOME, VEILLE, AMBIANCE, SOUNDS};
+    /** Sous « Autres fonctions » : ce qui sert moins souvent. */
+    static final String[] MORE = {SETTINGS, BACK, APPS, SEARCH, RESUME, RECO, HOME, VEILLE, AMBIANCE, SOUNDS};
+    /** Ancien nom (4.36.0) de TV_SETTINGS : toujours lu, plus proposé. */
+    static boolean tvSettings(String action) { return TV_SETTINGS.equals(action) || ANDROID_SETTINGS.equals(action); }
 
     static final int MAX_KEYS = 64, MAX_APP_KEY = 300;
 
@@ -99,9 +103,9 @@ final class RemoteKeys {
             case VEILLE: return L.t("Mode veille");
             case AMBIANCE: return L.t("Ambiances");
             case SOUNDS: return L.t("Couper ou remettre les sons");
-            case ANDROID_SETTINGS: return L.t("Paramètres officiels de la TV");
-            case TV_SETTINGS: return L.t("Raccourcis des paramètres de la TV");
-            case NONE: return L.t("Ne rien faire");
+            case ANDROID_SETTINGS:
+            case TV_SETTINGS: return L.t("Paramètres de la TV");
+            case NONE: return L.t("Laisser la TV s'en charger");
             default: return isApp(action) ? L.t("Ouvrir une appli") : "";
         }
     }
@@ -111,7 +115,7 @@ final class RemoteKeys {
 
     static boolean validAction(String action) {
         if (action == null) return false;
-        if (NONE.equals(action)) return true;
+        if (NONE.equals(action) || ANDROID_SETTINGS.equals(action)) return true;
         for (String a : ACTIONS) if (a.equals(action)) return true;
         if (!isApp(action) || action.length() > APP_PREFIX.length() + MAX_APP_KEY) return false;
         for (int i = 0; i < action.length(); i++) {

@@ -164,7 +164,7 @@ final class HomeAssistant {
     /** Le niveau de cet appareil se règle-t-il depuis la TV (intensité, position, vitesse) ? */
     static boolean adjustable(Entity e) {
         if (!e.available() || "unavailable".equals(e.state)) return false;
-        if ("climate".equals(e.domain)) return e.thermostat();
+        if ("climate".equals(e.domain)) return false; // réglé dans sa carte (ClimateCard), pas par le geste des tuiles
         if ("light".equals(e.domain)) return e.dim;
         return ("cover".equals(e.domain) || "fan".equals(e.domain)) && e.level >= 0;
     }

@@ -282,10 +282,9 @@ final class NotifyUi implements NotifyService.Listener {
     // ------------------------------------------------------------------ raccourcis du volet
 
     /**
-     * Ligne de raccourcis sous les notifications : les Paramètres officiels de la TV et ses écrans
-     * les plus utiles (réseau, Bluetooth, son, image, entrées), puis quelques fonctions de Lumen.
-     * Les paramètres de la TV et de Lumen passent par le code PIN s'il y en a un ; rien de tout cela
-     * dans un profil enfant (seuls le mode veille et les ambiances y restent).
+     * Ligne de raccourcis sous les notifications, courte pour tenir à l'écran sans défiler : les
+     * Paramètres officiels de la TV (code PIN s'il y en a un), les entrées HDMI, la page Maison si
+     * Home Assistant est relié, le mode veille et les sons. Profil enfant : le mode veille seul.
      */
     private View shortcuts(LinearLayout band) {
         final boolean kid = a.prefs.isKidProfile();
@@ -293,56 +292,30 @@ final class NotifyUi implements NotifyService.Listener {
         label.setLetterSpacing(0.08f);
         label.setText(L.t("Raccourcis").toUpperCase(java.util.Locale.FRANCE));
         label.setPadding(a.u(16), a.u(22), 0, a.u(12));
-        android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(a);
-        hs.setHorizontalScrollBarEnabled(false);
-        hs.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        hs.setClipToPadding(false);
         LinearLayout row = new LinearLayout(a);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        hs.addView(row);
         View first = null;
         if (!kid) {
             first = chip(row, Glyph.GEAR, L.t("Paramètres de la TV"), new Runnable() {
                 @Override public void run() { TvQuickPanel.openAndroidSettings(a); }
             });
-            chip(row, Glyph.WIFI, L.t("Réseau"), tvScreen(android.provider.Settings.ACTION_WIFI_SETTINGS, android.provider.Settings.ACTION_WIRELESS_SETTINGS));
-            chip(row, Glyph.BLUETOOTH, L.t("Bluetooth"), tvScreen(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS));
-            chip(row, Glyph.SOUND, L.t("Son"), tvScreen(android.provider.Settings.ACTION_SOUND_SETTINGS));
-            chip(row, Glyph.PICTURE, L.t("Image"), tvScreen(android.provider.Settings.ACTION_DISPLAY_SETTINGS));
             if (!InputsPanel.inputs(a).isEmpty()) chip(row, Glyph.INPUT, L.t("Entrées"), new Runnable() {
                 @Override public void run() { InputsPanel.openInputs(a); }
             });
             if (a.prefs.haConfigured()) chip(row, Glyph.HOME, L.t("Maison"), new Runnable() {
                 @Override public void run() { HomePanel.open(a); }
             });
-            chip(row, Glyph.SLIDERS, L.t("Réglages de Lumen"), new Runnable() {
-                @Override public void run() { SettingsPanel.openSettings(a); }
-            });
         }
         View v = chip(row, Glyph.MOON, L.t("Mode veille"), new Runnable() {
             @Override public void run() { a.enterAmbient(); }
         });
         if (first == null) first = v;
-        chip(row, Glyph.IMAGE, L.t("Ambiances"), new Runnable() {
-            @Override public void run() { a.openAmbiance(); }
-        });
         if (!kid) chip(row, a.prefs.sounds() ? Glyph.SOUND_OFF : Glyph.SOUND, a.prefs.sounds() ? L.t("Couper les sons") : L.t("Remettre les sons"), new Runnable() {
             @Override public void run() { a.toggleSounds(); }
         });
         band.addView(label);
-        band.addView(hs, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        band.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         return first;
-    }
-
-    /** Un écran des Paramètres de la TV, derrière le code PIN s'il y en a un. */
-    private Runnable tvScreen(final String... actions) {
-        return new Runnable() {
-            @Override public void run() {
-                PinDialog.ask(a, L.t("Code pour les réglages"), new Runnable() {
-                    @Override public void run() { if (!TvQuickPanel.launch(a, actions)) a.showNotice(L.t("Paramètres indisponibles")); }
-                });
-            }
-        };
     }
 
     /** Pastille de raccourci : pictogramme et nom ; OK ferme le volet puis lance l'action. */

@@ -170,6 +170,7 @@ final class HomePanel {
                             Map<String, HomeAssistant.Entity> live = new HashMap<>();
                             for (HomeAssistant.Entity e : got) live.put(e.id, e);
                             for (HaTile t : tiles) t.update(live.get(t.entityId()));
+                            if (climate != null && climate.showing()) climate.update(live.get(climate.entityId()));
                         }
                     }
                 });
@@ -319,7 +320,7 @@ final class HomePanel {
         }
         if (!devices.isEmpty()) {
             TextView hint = a.text(20, "sans-serif", Palette.TEXT_3);
-            hint.setText(L.t("OK : allumer ou éteindre   ·   OK maintenu : régler (intensité, température du chauffage), puis ◀ ▶") + "\n"
+            hint.setText(L.t("OK : allumer ou éteindre   ·   OK maintenu : régler l'intensité, puis ◀ ▶   ·   Chauffage : OK pour la température") + "\n"
                     + L.t("Tes appareils · choisis-les sur le téléphone (Plus › Home Assistant)"));
             hint.setLineSpacing(a.u(8), 1f);
             hint.setPadding(0, a.u(26), 0, 0);
@@ -418,10 +419,21 @@ final class HomePanel {
         @Override public void level(final HomeAssistant.Entity e, final int pct) {
             send(new Call() { @Override public void run(String url, String token) throws Exception { HomeAssistant.setLevel(url, token, e, pct); } }, 900);
         }
-        @Override public void temperature(final HomeAssistant.Entity e, final double t) {
-            send(new Call() { @Override public void run(String url, String token) throws Exception { HomeAssistant.setTemperature(url, token, e, t); } }, 900);
-        }
+        @Override public void climate(HomeAssistant.Entity e) { climateCard().open(e); }
     };
+
+    private ClimateCard climate;
+
+    /** Carte du chauffage, posée sur la page (la page Maison reste ouverte derrière). */
+    private ClimateCard climateCard() {
+        if (climate == null) climate = new ClimateCard(a, page, new ClimateCard.Actions() {
+            @Override public void temperature(final HomeAssistant.Entity e, final double t) {
+                send(new Call() { @Override public void run(String url, String token) throws Exception { HomeAssistant.setTemperature(url, token, e, t); } }, 900);
+            }
+            @Override public void toggle(HomeAssistant.Entity e) { actions.toggle(e); }
+        }, body, tabs);
+        return climate;
+    }
 
     private interface Call { void run(String url, String token) throws Exception; }
 
