@@ -1,7 +1,7 @@
 {
-  "version": "4.36.0",
-  "size": 4158976,
-  "sha256": "37277a827728b5cb27f539430790d1cd0a0dafa17f317108961c5350529ddef5",
-  "file": "Lumen-4.36.0.apk",
-  "notes": "- Les boutons de la télécommande que Lumen ne connaît pas (Paramètres, Netflix, Guide…) refonctionnent depuis l'accueil : Lumen les laisse toujours à la TV. « Relier ce bouton ? » n'apparaît plus que si la TV n'en a rien fait.\n- Une touche peut maintenant ouvrir les Paramètres officiels de la TV (le vrai menu d'Android). L'ancien choix s'appelle désormais « Raccourcis des paramètres de la TV ».\n- Volet des notifications (▲ depuis l'accueil) : une ligne de raccourcis en bas, avec Paramètres de la TV, Réseau, Bluetooth, Son, Image, Entrées, Maison, Réglages de Lumen, Mode veille, Ambiances et Couper les sons. Les paramètres demandent le code PIN s'il y en a un ; dans un profil enfant, il ne reste que Mode veille et Ambiances.\n- Home Assistant : le chauffage et la climatisation arrivent sur la page Maison. La tuile montre la température de la pièce et la température voulue (« 19,5 °C → 21 °C »). OK allume ou éteint, OK maintenu puis ◀ ▶ change la température voulue au pas du thermostat.\n- Home Assistant : les thermomètres et capteurs d'humidité s'affichent aussi (en lecture seule). Sans choix fait, Lumen montre les thermomètres rangés dans une pièce.\n- Page Maison : « Choisir les appareils affichés », tout en bas, permet de cocher directement sur la TV ce qui s'affiche (chauffage, températures, lumières, prises…), comme sur le téléphone."
+  "version": "4.36.1",
+  "size": 4163072,
+  "sha256": "353bc392a27fa0a017f03dcdcdf3b1918ea1e567fd89fbfc03ca786892a88149",
+  "file": "Lumen-4.36.1.apk",
+  "notes": "- Menus allégés pour la télécommande. Le volet des notifications ne garde que 5 raccourcis, qui tiennent à l'écran : Paramètres de la TV, Entrées, Maison, Mode veille et Sons.\n- « Relier ce bouton ? » : trois choix en tête (Paramètres de la TV, Ouvrir une appli, Laisser la TV s'en charger), le reste sous « Autres fonctions ». Un seul « Paramètres de la TV », qui ouvre le vrai menu de la TV. « Ne rien faire » s'appelle maintenant « Laisser la TV s'en charger ».\n- Chauffage : OK sur sa tuile ouvre une carte avec la température en grand, deux gros boutons − et +, et Allumer/Éteindre. Plus de geste caché à deviner. Retour ferme la carte."
 }
