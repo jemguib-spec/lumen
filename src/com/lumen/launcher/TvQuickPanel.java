@@ -26,6 +26,13 @@ final class TvQuickPanel {
         });
     }
 
+    /** Le menu Paramètres officiel de la TV (Android / fabricant), derrière le code PIN s'il y en a un. */
+    static void openAndroidSettings(final MainActivity a) {
+        PinDialog.ask(a, L.t("Code pour les réglages"), new Runnable() {
+            @Override public void run() { if (!launch(a)) a.showNotice(L.t("Paramètres indisponibles")); }
+        });
+    }
+
     private static void open(final MainActivity a) {
         FrameLayout o = a.openOverlay(null);
         LinearLayout card = a.menuCard(40);

@@ -2,9 +2,14 @@
 
 Chaque version a sa section « ## version ». `tools/publish.sh` publie le texte de la section dans la GitHub Release et dans `dist/latest.json` : c'est ce que la TV affiche dans Réglages › Système › Nouveautés.
 
-## 4.35.1
+## 4.36.0
 
 - Les boutons de la télécommande que Lumen ne connaît pas (Paramètres, Netflix, Guide…) refonctionnent depuis l'accueil : Lumen les laisse toujours à la TV. « Relier ce bouton ? » n'apparaît plus que si la TV n'en a rien fait.
+- Une touche peut maintenant ouvrir les Paramètres officiels de la TV (le vrai menu d'Android). L'ancien choix s'appelle désormais « Raccourcis des paramètres de la TV ».
+- Volet des notifications (▲ depuis l'accueil) : une ligne de raccourcis en bas, avec Paramètres de la TV, Réseau, Bluetooth, Son, Image, Entrées, Maison, Réglages de Lumen, Mode veille, Ambiances et Couper les sons. Les paramètres demandent le code PIN s'il y en a un ; dans un profil enfant, il ne reste que Mode veille et Ambiances.
+- Home Assistant : le chauffage et la climatisation arrivent sur la page Maison. La tuile montre la température de la pièce et la température voulue (« 19,5 °C → 21 °C »). OK allume ou éteint, OK maintenu puis ◀ ▶ change la température voulue au pas du thermostat.
+- Home Assistant : les thermomètres et capteurs d'humidité s'affichent aussi (en lecture seule). Sans choix fait, Lumen montre les thermomètres rangés dans une pièce.
+- Page Maison : « Choisir les appareils affichés », tout en bas, permet de cocher directement sur la TV ce qui s'affiche (chauffage, températures, lumières, prises…), comme sur le téléphone.
 
 ## 4.35.0
 

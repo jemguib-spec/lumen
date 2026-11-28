@@ -146,7 +146,8 @@ final class RemoteKeyPanel {
             case RemoteKeys.VEILLE: return Glyph.MOON;
             case RemoteKeys.AMBIANCE: return Glyph.IMAGE;
             case RemoteKeys.SOUNDS: return Glyph.SOUND;
-            case RemoteKeys.TV_SETTINGS: return Glyph.GEAR;
+            case RemoteKeys.TV_SETTINGS: return Glyph.SLIDERS;
+            case RemoteKeys.ANDROID_SETTINGS: return Glyph.GEAR;
             default: return Glyph.RESTART; // retour
         }
     }
@@ -176,6 +177,10 @@ final class RemoteKeyPanel {
             case RemoteKeys.TV_SETTINGS:
                 // les paramètres de la TV sont derrière le code, comme dans Réglages › Système › Diagnostic
                 TvQuickPanel.openLocked(a);
+                break;
+            case RemoteKeys.ANDROID_SETTINGS:
+                // le vrai menu Paramètres d'Android (celui du fabricant), derrière le même code
+                TvQuickPanel.openAndroidSettings(a);
                 break;
             default: break;
         }

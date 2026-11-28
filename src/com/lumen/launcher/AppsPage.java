@@ -304,6 +304,7 @@ final class AppsPage {
     }
 
     private void toggleHouse(final HomeAssistant.Entity e) {
+        if (e.readOnly()) { a.showNotice(e.name + "  ·  " + HomeAssistant.label(e)); return; } // capteur : seulement lu
         final String url = a.prefs.haUrl(), token = a.prefs.haToken();
         new Thread(new Runnable() {
             @Override public void run() {

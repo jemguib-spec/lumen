@@ -83,7 +83,7 @@ Assistant de configuration Google	Google setup assistant
 Au démarrage	At start-up
 Au départ	Defaults
 Aucun	None
-Aucun appareil pilotable trouvé (lumières, prises, scènes, volets…).	No controllable device found (lights, plugs, scenes, blinds…).
+Aucun appareil pilotable trouvé (lumières, chauffage, prises, scènes, volets…).	No controllable device found (lights, heating, plugs, scenes, blinds…).
 Aucun compte, aucune statistique, aucun identifiant envoyé.	No account, no statistics, no identifier sent.
 Aucun fond téléchargé	No background downloaded
 Aucune entrée trouvée · ouvrir les paramètres	No input found · open settings
@@ -532,7 +532,7 @@ Fermeture…	Closing…
 Fermé	Closed
 Indisponible	Unavailable
 Lecture	Playing
-OK : allumer ou éteindre   ·   OK maintenu : régler, puis ◀ ▶	OK: turn on or off   ·   Hold OK: adjust, then ◀ ▶
+OK : allumer ou éteindre   ·   OK maintenu : régler (intensité, température du chauffage), puis ◀ ▶	OK: turn on or off   ·   Hold OK: adjust (brightness, heating temperature), then ◀ ▶
 Ouvert	Open
 Ouverture…	Opening…
 Pause	Paused
@@ -825,3 +825,29 @@ Astronaute	Astronaut
 Étoile	Star
 Lune	Moon
 Montagne	Mountain
+ en marche	 on
+Chauffage : 	Heating: 
+Chauffage et climatisation	Heating and air conditioning
+Chauffage éteint	Heating off
+Choisir les appareils affichés	Choose the devices shown
+Coche ce que la page Maison affiche : chauffage, températures, lumières, prises… Rien de coché : Lumen choisit pour toi.	Tick what the Home page shows: heating, temperatures, lights, plugs… Nothing ticked: Lumen chooses for you.
+Couper les sons	Mute sounds
+Image	Picture
+Paramètres officiels de la TV	Official TV settings
+Raccourcis	Shortcuts
+Raccourcis des paramètres de la TV	TV settings shortcuts
+Remettre les sons	Turn sounds back on
+Réseau	Network
+Températures et humidité	Temperatures and humidity
+Tout décocher (choix automatique)	Untick all (automatic choice)
+automatique	automatic
+Automatique	Automatic
+Chauffage	Heating
+Chauffe	Heating
+Climatisation	Air conditioning
+Déshumidification	Dehumidifying mode
+Déshumidifie	Dehumidifying
+En pause	Idle
+Refroidit	Cooling
+Ventilation	Fan mode
+Ventile	Fan running

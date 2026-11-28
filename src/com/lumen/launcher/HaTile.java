@@ -17,13 +17,19 @@ import android.widget.TextView;
  * Tuile d'un appareil Home Assistant : pictogramme, nom, état. Allumé, le verre prend la couleur de
  * la lumière (ou un blanc pour le reste) et une jauge monte jusqu'au niveau (intensité, position,
  * vitesse). OK allume ou éteint ; appui long sur OK : réglage, ◀ ▶ changent le niveau, OK termine.
+ * Chauffage : la température mesurée et voulue ; le réglage change la température voulue, au pas
+ * du thermostat. Capteur (température, humidité) : sa valeur, seulement lue.
  */
 final class HaTile extends FrameLayout {
 
     interface Listener {
         void toggle(HomeAssistant.Entity e);
         void level(HomeAssistant.Entity e, int pct);
+        void temperature(HomeAssistant.Entity e, double t);
     }
+
+    /** Chauffage qui chauffe (orangé) ou refroidit (bleuté). */
+    private static final int HEAT = 0xFFFFA36B, COOL = 0xFF8CC8FF;
 
     /** Blanc chaud d'une lumière qui n'annonce pas sa couleur. */
     private static final int WARM = 0xFFFFD9A0;
@@ -42,6 +48,7 @@ final class HaTile extends FrameLayout {
     private HomeAssistant.Entity e;
     private boolean adjusting, waiting;
     private int wanted = -1;      // niveau choisi sur la TV, pas encore confirmé par la maison
+    private double wantedTemp = Double.NaN; // température voulue choisie sur la TV (chauffage)
     private long holdUntil;       // d'ici là, les relectures ne remplacent pas ce qu'on vient de régler
 
     HaTile(final MainActivity a, HomeAssistant.Entity entity, int w, int h, Listener l) {
@@ -66,7 +73,7 @@ final class HaTile extends FrameLayout {
         fill.setPivotY(h);
         fill.setScaleY(0f);
         card.addView(fill, new LayoutParams(LayoutParams.MATCH_PARENT, h));
-        glyph = new Glyph(glyphFor(entity.domain), Palette.TEXT_2);
+        glyph = new Glyph(glyphFor(entity), Palette.TEXT_2);
         ImageView iv = new ImageView(a);
         iv.setImageDrawable(glyph);
         // pastille ronde derrière le pictogramme : discrète éteint, pleine de la couleur de la lumière allumé
@@ -107,6 +114,7 @@ final class HaTile extends FrameLayout {
         setOnClickListener(new OnClickListener() {
             @Override public void onClick(View v) {
                 if (!e.available() || "unavailable".equals(e.state)) { a.showNotice(e.name + L.t(" ne répond pas")); return; }
+                if (e.readOnly()) { Sounds.get(a).tock(); a.showNotice(e.name + "  ·  " + stateText(false)); return; }
                 Sounds.get(a).tock();
                 waiting = true;
                 render();
@@ -115,10 +123,12 @@ final class HaTile extends FrameLayout {
         });
         setOnLongClickListener(new OnLongClickListener() {
             @Override public boolean onLongClick(View v) {
+                if (e.readOnly()) { a.showNotice(e.name + "  ·  " + stateText(false)); return true; }
                 if (!HomeAssistant.adjustable(e)) { a.showNotice(L.t("Cet appareil s'allume ou s'éteint, sans réglage")); return true; }
                 Sounds.get(a).tock();
                 adjusting = true;
-                wanted = shownLevel();
+                if (e.thermostat()) wantedTemp = Double.isNaN(wantedTemp) ? e.target : wantedTemp;
+                else wanted = shownLevel();
                 render();
                 return true;
             }
@@ -132,6 +142,19 @@ final class HaTile extends FrameLayout {
                 if (ok && ev.getAction() == KeyEvent.ACTION_UP && (ev.getFlags() & KeyEvent.FLAG_CANCELED_LONG_PRESS) != 0) return true;
                 if (ok && ev.getAction() == KeyEvent.ACTION_UP && !released) { released = true; return true; }
                 if (ev.getAction() != KeyEvent.ACTION_DOWN) return true;
+                if ((code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT) && e.thermostat()) {
+                    double step = e.step > 0 ? e.step : 0.5;
+                    double next = HomeAssistant.clampTemp(e, wantedTemp + (code == KeyEvent.KEYCODE_DPAD_RIGHT ? step : -step));
+                    if (next != wantedTemp) {
+                        wantedTemp = next;
+                        Sounds.get(a).tick();
+                        holdUntil = System.currentTimeMillis() + HOLD_MS;
+                        render();
+                        a.h.removeCallbacks(send);
+                        a.h.postDelayed(send, SEND_AFTER_MS);
+                    }
+                    return true;
+                }
                 if (code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT) {
                     int next = Math.max(0, Math.min(100, (wanted / STEP) * STEP + (code == KeyEvent.KEYCODE_DPAD_RIGHT ? STEP : wanted % STEP == 0 ? -STEP : 0)));
                     if (next != wanted) {
@@ -156,7 +179,10 @@ final class HaTile extends FrameLayout {
     private boolean released;
 
     private final Runnable send = new Runnable() {
-        @Override public void run() { if (wanted >= 0) listener.level(e, wanted); }
+        @Override public void run() {
+            if (e.thermostat()) { if (!Double.isNaN(wantedTemp)) listener.temperature(e, wantedTemp); }
+            else if (wanted >= 0) listener.level(e, wanted);
+        }
     };
 
     private void endAdjust() {
@@ -172,7 +198,7 @@ final class HaTile extends FrameLayout {
         if (fresh == null) return;
         e = fresh;
         waiting = false;
-        if (!adjusting && System.currentTimeMillis() >= holdUntil) wanted = -1;
+        if (!adjusting && System.currentTimeMillis() >= holdUntil) { wanted = -1; wantedTemp = Double.NaN; }
         render();
     }
 
@@ -186,6 +212,7 @@ final class HaTile extends FrameLayout {
         boolean gone = "unavailable".equals(e.state);
         boolean on = wanted >= 0 ? wanted > 0 : e.on();
         int lit = "light".equals(e.domain) ? (e.color != 0 ? e.color : WARM) : 0xFFFFFFFF;
+        if ("climate".equals(e.domain)) lit = "cooling".equals(e.action) || "cool".equals(e.state) ? COOL : "idle".equals(e.action) ? 0xFFFFFFFF : HEAT;
         glass.setVeil(on ? (lit & 0x00FFFFFF) | ("light".equals(e.domain) ? 0x66000000 : 0x40000000) : 0x1FFFFFFF);
         boolean gauge = on && (wanted >= 0 || e.level >= 0) && HomeAssistant.adjustable(e);
         fill.setBackgroundColor((lit & 0x00FFFFFF) | 0x4D000000);
@@ -194,13 +221,23 @@ final class HaTile extends FrameLayout {
         glyph.setColor(on ? Palette.ON_SELECTED : Palette.TEXT_2);
         name.setText(e.name);
         String s = waiting ? "…" : stateText(on);
-        state.setText(adjusting ? "‹   " + shownLevel() + " %   ›" : s);
+        String unit = HomeAssistant.climateUnit(e);
+        state.setText(!adjusting ? s : e.thermostat() ? "‹   " + HomeAssistant.number(wantedTemp, unit, L.french()) + "   ›" : "‹   " + shownLevel() + " %   ›");
         state.setTextColor(adjusting || on ? Palette.TEXT : Palette.TEXT_2);
         setAlpha(gone ? 0.45f : 1f);
         setContentDescription(e.name + ", " + s);
     }
 
     private String stateText(boolean on) {
+        if (e.readOnly()) return "unavailable".equals(e.state) ? L.t("Indisponible") : HomeAssistant.number(e.value, e.unit, L.french());
+        if ("climate".equals(e.domain) && !"unavailable".equals(e.state)) {
+            String unit = HomeAssistant.climateUnit(e);
+            String now = Double.isNaN(e.current) ? "" : HomeAssistant.number(e.current, unit, L.french());
+            if (!e.on()) return now.isEmpty() ? off() : L.t("Éteint") + " · " + now;
+            double want = !Double.isNaN(wantedTemp) ? wantedTemp : e.target;
+            String head = now.isEmpty() ? L.t(HomeAssistant.climateDoing(e)) : now;
+            return Double.isNaN(want) ? head + " · " + L.t(HomeAssistant.climateDoing(e)) : head + "  →  " + HomeAssistant.number(want, unit, L.french());
+        }
         if (wanted >= 0 && HomeAssistant.adjustable(e)) return wanted == 0 && !"cover".equals(e.domain) ? off() : wanted + " %";
         switch (e.state) {
             case "on": return e.level > 0 && HomeAssistant.adjustable(e) ? e.level + " %" : "light".equals(e.domain) ? L.t("Allumée") : L.t("Allumé");
@@ -220,8 +257,10 @@ final class HaTile extends FrameLayout {
 
     private String off() { return "light".equals(e.domain) ? L.t("Éteinte") : L.t("Éteint"); }
 
-    static int glyphFor(String domain) {
-        switch (domain) {
+    static int glyphFor(HomeAssistant.Entity e) {
+        switch (e.domain) {
+            case "climate": return Glyph.THERMO;
+            case "sensor": return "humidity".equals(e.kind) ? Glyph.DROP : Glyph.THERMO;
             case "light": return Glyph.BULB;
             case "switch": return Glyph.PLUG;
             case "cover": return Glyph.BLIND;

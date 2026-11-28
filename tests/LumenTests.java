@@ -604,6 +604,32 @@ public class LumenTests {
         java.util.List<HomeAssistant.Entity> ents = java.util.Arrays.asList(lamp, new HomeAssistant.Entity("switch.prise", "Prise", "off", -1));
         check("HA : appareils choisis, sinon tous", HomeAssistant.shown(ents, new java.util.HashSet<String>(), 10).size() == 2
                 && HomeAssistant.shown(ents, new java.util.HashSet<>(java.util.Arrays.asList("switch.prise")), 10).size() == 1);
+        // chauffage : température voulue bornée et au pas, état lisible, marche/arrêt
+        HomeAssistant.Entity thermo = new HomeAssistant.Entity("climate.salon", "Salon", "heat", -1, 0, "Salon", false);
+        thermo.current = 19.5; thermo.target = 21; thermo.min = 7; thermo.max = 30; thermo.step = 0.5; thermo.action = "heating";
+        String[] tReq = HomeAssistant.temperatureRequest(thermo, 21.74), tHigh = HomeAssistant.temperatureRequest(thermo, 80);
+        check("HA chauffage : température voulue envoyée au pas, dans les bornes",
+                tReq != null && "/api/services/climate/set_temperature".equals(tReq[0]) && tReq[1].equals("{\"entity_id\":\"climate.salon\",\"temperature\":21.5}")
+                && tHigh[1].endsWith("\"temperature\":30.0}") && HomeAssistant.temperatureRequest(thermo, Double.NaN) == null
+                && HomeAssistant.temperatureRequest(new HomeAssistant.Entity("light.x", "X", "on", 50), 20) == null);
+        check("HA chauffage : réglable, allumé, éteint par OK", HomeAssistant.adjustable(thermo) && thermo.on() && thermo.thermostat()
+                && "turn_off".equals(HomeAssistant.service(thermo)) && "°C".equals(HomeAssistant.climateUnit(thermo)));
+        HomeAssistant.Entity thermoOff = new HomeAssistant.Entity("climate.chambre", "Chambre", "off", -1);
+        check("HA chauffage éteint : OK le rallume ; sans consigne, pas de réglage", !thermoOff.on() && "turn_on".equals(HomeAssistant.service(thermoOff))
+                && !HomeAssistant.adjustable(thermoOff) && HomeAssistant.validEntityId("climate.chambre"));
+        HomeAssistant.Entity temp = new HomeAssistant.Entity("sensor.salon_temperature", "Température salon", "21.46", -1, 0, "Salon", false);
+        temp.kind = "temperature"; temp.unit = "°C"; temp.value = 21.46;
+        HomeAssistant.Entity hum = new HomeAssistant.Entity("sensor.salon_humidite", "Humidité salon", "48", -1, 0, "Salon", false);
+        hum.kind = "humidity"; hum.unit = "%"; hum.value = 48;
+        HomeAssistant.Entity tempNoRoom = new HomeAssistant.Entity("sensor.cpu", "Processeur", "52", -1);
+        tempNoRoom.kind = "temperature"; tempNoRoom.unit = "°C"; tempNoRoom.value = 52;
+        String n1 = HomeAssistant.number(21.46, "°C"), n2 = HomeAssistant.number(48, "%");
+        check("HA capteurs : valeur arrondie au dixième, lue seulement", n1.equals("21,5 °C") && HomeAssistant.number(21.46, "°C", false).equals("21.5 °C") && n2.equals("48 %")
+                && temp.readOnly() && !HomeAssistant.adjustable(temp) && HomeAssistant.service(temp) == null && !temp.on());
+        java.util.List<HomeAssistant.Entity> heat = java.util.Arrays.asList(thermo, temp, hum, tempNoRoom);
+        check("HA capteurs : sans choix, seulement les thermomètres des pièces ; choisis, tous",
+                HomeAssistant.shown(heat, new java.util.HashSet<String>(), 10).size() == 2
+                && HomeAssistant.shown(heat, new java.util.HashSet<>(java.util.Arrays.asList("sensor.salon_humidite", "sensor.cpu")), 10).size() == 2);
         HomeAssistant.Entity salonGroup = new HomeAssistant.Entity("light.groupe_salon", "Salon", "on", 60, 0, "", true, true);
         java.util.List<HomeAssistant.Entity> house = java.util.Arrays.asList(salonGroup, lamp,
                 new HomeAssistant.Entity("light.lumiere_10", "Lumière 10", "off", -1), new HomeAssistant.Entity("switch.prise", "Prise", "off", -1));

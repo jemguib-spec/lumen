@@ -44,6 +44,8 @@ final class HomePanel {
     private final List<HaTile> tiles = new ArrayList<>();
     private final Map<String, GlassUi.Pill> pills = new HashMap<>();
     private final List<TextView> chips = new ArrayList<>();
+    /** Liste « Choisir les appareils » ouverte à la place des tuiles. */
+    private boolean choosing;
 
     private HomePanel(MainActivity a) { this.a = a; }
 
@@ -185,9 +187,14 @@ final class HomePanel {
 
     /** Sous le titre, l'état de la maison en une phrase ; il suit les relectures. */
     private void summary() {
-        if (shown.isEmpty()) { status.setText(L.t("Aucun appareil pilotable trouvé (lumières, prises, scènes, volets…).")); return; }
+        if (choosing) return;
+        if (shown.isEmpty()) { status.setText(L.t("Aucun appareil pilotable trouvé (lumières, chauffage, prises, scènes, volets…).")); return; }
         int on = HomeAssistant.lightsOn(all);
-        status.setText(on == 0 ? L.t("Toutes les lumières sont éteintes") : on == 1 ? L.t("1 lumière allumée") : on + L.t(" lumières allumées"));
+        String lights = on == 0 ? L.t("Toutes les lumières sont éteintes") : on == 1 ? L.t("1 lumière allumée") : on + L.t(" lumières allumées");
+        // le chauffage en une phrase, à côté des lumières : « Chauffage : 2 en marche »
+        int heat = 0, climates = 0;
+        for (HomeAssistant.Entity e : all) if ("climate".equals(e.domain)) { climates++; if (e.on()) heat++; }
+        status.setText(climates == 0 ? lights : lights + "   ·   " + (heat == 0 ? L.t("Chauffage éteint") : L.t("Chauffage : ") + heat + L.t(" en marche")));
         status.setTextColor(on == 0 ? Palette.TEXT_2 : Palette.TEXT);
     }
 
@@ -256,6 +263,7 @@ final class HomePanel {
     // ------------------------------------------------------------------ scènes et tuiles
 
     private void buildBody(boolean focusFirst) {
+        a.rowRefreshers.clear();
         body.removeAllViews();
         tiles.clear();
         pills.clear();
@@ -311,7 +319,7 @@ final class HomePanel {
         }
         if (!devices.isEmpty()) {
             TextView hint = a.text(20, "sans-serif", Palette.TEXT_3);
-            hint.setText(L.t("OK : allumer ou éteindre   ·   OK maintenu : régler, puis ◀ ▶") + "\n"
+            hint.setText(L.t("OK : allumer ou éteindre   ·   OK maintenu : régler (intensité, température du chauffage), puis ◀ ▶") + "\n"
                     + L.t("Tes appareils · choisis-les sur le téléphone (Plus › Home Assistant)"));
             hint.setLineSpacing(a.u(8), 1f);
             hint.setPadding(0, a.u(26), 0, 0);
@@ -323,10 +331,63 @@ final class HomePanel {
                 null, new View.OnClickListener() {
                     @Override public void onClick(View v) { everyBulb = !everyBulb; pick(); }
                 }));
+        // choisir sur la TV ce que la page montre (chauffage, thermomètres, prises…), comme sur le téléphone
+        if (!a.prefs.isKidProfile()) addRow(a.listRow(L.t("Choisir les appareils affichés"), new MainActivity.Value() {
+            @Override public String get() { int n = a.prefs.haPinned().size(); return n == 0 ? L.t("automatique") + "   ›" : n + "   ›"; }
+        }, new View.OnClickListener() {
+            @Override public void onClick(View v) { chooser(); } // ce qui s'affiche, pas un réglage sensible (jamais en profil enfant)
+        }));
         // d'abord un appareil (le geste le plus courant), sinon une scène
         if (focusFirst) { if (firstTile != null) firstTile.requestFocus(); else if (first != null) first.requestFocus(); }
         body.setAlpha(0f);
         body.animate().alpha(1f).setStartDelay(0).setDuration(Motion.FAST).setInterpolator(Motion.EASE).start();
+    }
+
+    /**
+     * Tous les appareils de la maison, rangés par type : OK coche ou décoche ce que la page Maison
+     * affiche (le même choix que sur le téléphone). Rien de coché : Lumen choisit tout seul.
+     */
+    private void chooser() {
+        choosing = true;
+        a.rowRefreshers.clear();
+        body.removeAllViews();
+        tiles.clear();
+        pills.clear();
+        tabs.setVisibility(View.GONE);
+        status.setText(L.t("Coche ce que la page Maison affiche : chauffage, températures, lumières, prises… Rien de coché : Lumen choisit pour toi."));
+        status.setTextColor(Palette.TEXT_2);
+        View.OnClickListener done = new View.OnClickListener() {
+            @Override public void onClick(View v) { choosing = false; pick(); }
+        };
+        LinearLayout top = a.listRow("‹  " + L.t("Terminé"), null, done);
+        chooserRow(top);
+        String domain = null;
+        for (final HomeAssistant.Entity e : all) {
+            if (!e.domain.equals(domain)) { domain = e.domain; body.addView(section(L.t(HomeAssistant.domainName(domain)))); }
+            String label = e.name + (e.area.isEmpty() ? "" : "  ·  " + e.area);
+            chooserRow(a.listRow(label, new MainActivity.Value() {
+                @Override public String get() { return a.prefs.haPinned().contains(e.id) ? "✓" : ""; }
+            }, new View.OnClickListener() {
+                @Override public void onClick(View v) { a.prefs.setHaPinned(e.id, !a.prefs.haPinned().contains(e.id)); }
+            }));
+        }
+        if (!a.prefs.haPinned().isEmpty()) {
+            chooserRow(a.listRow(L.t("Tout décocher (choix automatique)"), null, new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    for (String id : new ArrayList<>(a.prefs.haPinned())) a.prefs.setHaPinned(id, false);
+                    choosing = false;
+                    pick();
+                }
+            }));
+        }
+        chooserRow(a.listRow("‹  " + L.t("Terminé"), null, done));
+        top.requestFocus();
+    }
+
+    private void chooserRow(View r) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(a.u(1100), a.u(80 * a.textScale));
+        lp.topMargin = a.u(6);
+        body.addView(r, lp);
     }
 
     private TextView section(String s) {
@@ -356,6 +417,9 @@ final class HomePanel {
         }
         @Override public void level(final HomeAssistant.Entity e, final int pct) {
             send(new Call() { @Override public void run(String url, String token) throws Exception { HomeAssistant.setLevel(url, token, e, pct); } }, 900);
+        }
+        @Override public void temperature(final HomeAssistant.Entity e, final double t) {
+            send(new Call() { @Override public void run(String url, String token) throws Exception { HomeAssistant.setTemperature(url, token, e, t); } }, 900);
         }
     };
 

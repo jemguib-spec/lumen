@@ -26,8 +26,9 @@ import java.util.Set;
  * - En HTTP (réseau local), l'adresse doit être privée (192.168.x, 10.x…) : le jeton ne part jamais
  *   en clair sur Internet. En HTTPS, n'importe quel hôte (ex. accès à distance Nabu Casa).
  * - Jamais de redirection suivie (le jeton n'irait pas ailleurs).
- * - Actions en liste fermée : allumer/éteindre, scène, script, bouton, volet, lecture. Pas de
- *   serrure ni d'alarme depuis la TV.
+ * - Actions en liste fermée : allumer/éteindre, scène, script, bouton, volet, lecture, chauffage
+ *   (marche/arrêt, température voulue). Les capteurs (température, humidité) sont seulement lus.
+ *   Pas de serrure ni d'alarme depuis la TV.
  * - Le jeton n'est jamais renvoyé au téléphone.
  * Java pur, testé (la lecture JSON des états est dans HaStates).
  */
@@ -38,9 +39,9 @@ final class HomeAssistant {
     static final int MAX_BODY = 3 << 20;
     /** Domaines pilotables depuis la TV, dans l'ordre d'affichage. */
     static final List<String> DOMAINS = Collections.unmodifiableList(java.util.Arrays.asList(
-            "scene", "light", "switch", "fan", "cover", "media_player", "script", "input_boolean", "button"));
-    private static final String[] DOMAIN_NAMES = {"Scènes", "Lumières", "Prises et interrupteurs", "Ventilateurs",
-            "Volets", "Lecteurs", "Scripts", "Commutateurs", "Boutons"};
+            "scene", "light", "climate", "sensor", "switch", "fan", "cover", "media_player", "script", "input_boolean", "button"));
+    private static final String[] DOMAIN_NAMES = {"Scènes", "Lumières", "Chauffage et climatisation", "Températures et humidité",
+            "Prises et interrupteurs", "Ventilateurs", "Volets", "Lecteurs", "Scripts", "Commutateurs", "Boutons"};
 
     static String domainName(String d) {
         int i = DOMAINS.indexOf(d);
@@ -117,6 +118,15 @@ final class HomeAssistant {
         final boolean dim;
         /** Groupe de lumières déclaré dans Home Assistant (une pièce, une zone, un groupe) : pilote plusieurs ampoules d'un coup. */
         final boolean group;
+        /** Chauffage : température mesurée et voulue (NaN si inconnues), bornes et pas du réglage. */
+        double current = Double.NaN, target = Double.NaN, min = 7, max = 35, step = 0.5;
+        /** Chauffage : ce qu'il fait en ce moment (« heating », « cooling », « idle »… ; « » si inconnu). */
+        String action = "";
+        /** Capteur : valeur lue (NaN si ce n'est pas un nombre) et son unité (« °C », « % »…). */
+        double value = Double.NaN;
+        String unit = "";
+        /** Capteur : « temperature » ou « humidity ». */
+        String kind = "";
 
         Entity(String id, String name, String state, int brightness) { this(id, name, state, brightness, 0, "", brightness >= 0); }
 
@@ -138,13 +148,23 @@ final class HomeAssistant {
         /** Scène, script ou bouton : on le lance, il n'a pas d'état allumé ou éteint. */
         boolean trigger() { return "scene".equals(domain) || "script".equals(domain) || "button".equals(domain); }
 
-        boolean on() { return "on".equals(state) || "open".equals(state) || "playing".equals(state); }
+        boolean on() {
+            if ("climate".equals(domain)) return !"off".equals(state) && !"unavailable".equals(state) && !"unknown".equals(state) && !state.isEmpty();
+            return "on".equals(state) || "open".equals(state) || "playing".equals(state);
+        }
+
+        /** Capteur : seulement lu, rien à allumer ni à régler. */
+        boolean readOnly() { return "sensor".equals(domain); }
+
+        /** Chauffage dont on peut changer la température voulue. */
+        boolean thermostat() { return "climate".equals(domain) && !Double.isNaN(target); }
         boolean available() { return !"unavailable".equals(state) && !"unknown".equals(state) || "scene".equals(domain) || "script".equals(domain) || "button".equals(domain); }
     }
 
     /** Le niveau de cet appareil se règle-t-il depuis la TV (intensité, position, vitesse) ? */
     static boolean adjustable(Entity e) {
         if (!e.available() || "unavailable".equals(e.state)) return false;
+        if ("climate".equals(e.domain)) return e.thermostat();
         if ("light".equals(e.domain)) return e.dim;
         return ("cover".equals(e.domain) || "fan".equals(e.domain)) && e.level >= 0;
     }
@@ -164,6 +184,42 @@ final class HomeAssistant {
         }
     }
 
+    /** Température voulue ramenée dans les bornes du chauffage, au pas près. */
+    static double clampTemp(Entity e, double t) {
+        double step = e.step > 0 && e.step <= 5 ? e.step : 0.5;
+        t = Math.round(t / step) * step;
+        return Math.max(e.min, Math.min(e.max, t));
+    }
+
+    /** { chemin du service, corps JSON } pour demander la température t au chauffage ; null si refusé. */
+    static String[] temperatureRequest(Entity e, double t) {
+        if (!validEntityId(e.id) || !"climate".equals(e.domain) || Double.isNaN(t) || Double.isInfinite(t)) return null;
+        t = clampTemp(e, t);
+        return new String[]{"/api/services/climate/set_temperature",
+                "{\"entity_id\":\"" + e.id + "\",\"temperature\":" + String.format(Locale.ROOT, "%.1f", t) + "}"};
+    }
+
+    static void setTemperature(String base, String token, Entity e, double t) throws Exception {
+        String[] r = temperatureRequest(e, t);
+        if (r == null) throw new IOException("Appareil refusé");
+        request(base, token, "POST", r[0], r[1]);
+    }
+
+    /** « 21,5 °C » (virgule en français), « 48 % » ; « — » si inconnu. Unité « ° » si elle n'est pas connue. */
+    static String number(double v, String unit) { return number(v, unit, true); }
+
+    static String number(double v, String unit, boolean comma) {
+        if (Double.isNaN(v)) return "—";
+        double r = Math.round(v * 10) / 10.0;
+        String n = r == Math.rint(r) ? String.valueOf((long) r) : String.format(Locale.ROOT, "%.1f", r);
+        if (comma) n = n.replace('.', ',');
+        if (unit == null || unit.isEmpty()) return n;
+        return "%".equals(unit) ? n + " %" : n + " " + unit;
+    }
+
+    /** Unité d'un chauffage (Home Assistant ne la donne pas) : en Fahrenheit, les bornes dépassent 50. */
+    static String climateUnit(Entity e) { return e.max > 50 ? "°F" : "°C"; }
+
     static void setLevel(String base, String token, Entity e, int pct) throws Exception {
         String[] r = levelRequest(e, pct);
         if (r == null) throw new IOException("Appareil refusé");
@@ -180,7 +236,7 @@ final class HomeAssistant {
      * Demande à Home Assistant la pièce de chaque appareil pilotable (son moteur de modèles sait la
      * donner ; la liste des états ne la contient pas). Réponse : une ligne « appareil|pièce ».
      */
-    static final String AREA_BODY = "{\"template\":\"{% for d in ['scene','light','switch','fan','cover','media_player','script','input_boolean','button'] %}"
+    static final String AREA_BODY = "{\"template\":\"{% for d in ['scene','light','climate','sensor','switch','fan','cover','media_player','script','input_boolean','button'] %}"
             + "{% for s in states[d] %}{{ s.entity_id }}|{{ area_name(s.entity_id) or '' }}\\n{% endfor %}{% endfor %}\"}";
 
     static java.util.Map<String, String> parseAreas(String text) {
@@ -210,6 +266,8 @@ final class HomeAssistant {
         for (Entity e : all) {
             if (any && !pinned.contains(e.id)) continue;
             if (groupsOnly && "light".equals(e.domain) && !e.group) continue;
+            // sans choix : les thermomètres des pièces, pas tous les capteurs de la maison (humidité, sans pièce…)
+            if (!any && e.readOnly() && (!"temperature".equals(e.kind) || e.area.isEmpty())) continue;
             out.add(e);
             if (out.size() >= max) break;
         }
@@ -275,6 +333,8 @@ final class HomeAssistant {
     /** Service appelé quand on appuie sur OK. */
     static String service(Entity e) {
         switch (e.domain) {
+            case "climate": return "off".equals(e.state) ? "turn_on" : "turn_off";
+            case "sensor": return null; // lu seulement
             case "scene": case "script": return "turn_on";
             case "button": return "press";
             case "media_player": return "media_play_pause";
@@ -285,6 +345,14 @@ final class HomeAssistant {
     /** État lisible : « Allumée · 60 % », « Fermé », « Activer »… */
     static String label(Entity e) {
         if ("scene".equals(e.domain) || "script".equals(e.domain) || "button".equals(e.domain)) return "Activer";
+        if ("sensor".equals(e.domain)) return "unavailable".equals(e.state) ? "Indisponible" : number(e.value, e.unit);
+        if ("climate".equals(e.domain) && !"unavailable".equals(e.state)) {
+            String now = number(e.current, climateUnit(e));
+            if (!e.on()) return Double.isNaN(e.current) ? "Éteint" : "Éteint · " + now;
+            String doing = climateDoing(e);
+            String want = Double.isNaN(e.target) ? "" : " → " + number(e.target, climateUnit(e));
+            return doing + (Double.isNaN(e.current) ? "" : " · " + now) + want;
+        }
         switch (e.state) {
             case "on": return "light".equals(e.domain) && e.brightness > 0 ? "Allumée · " + e.brightness + " %" : "light".equals(e.domain) ? "Allumée" : "Allumé";
             case "off": return "light".equals(e.domain) ? "Éteinte" : "Éteint";
@@ -301,10 +369,35 @@ final class HomeAssistant {
         }
     }
 
+    /** Tous les textes que climateDoing peut rendre (traduits à l'affichage ; vérifiés par tools/i18n_check.py). */
+    static final String[] DOING_NAMES = {"Chauffe", "Refroidit", "Déshumidifie", "Ventile", "En pause", "Éteint",
+            "Chauffage", "Climatisation", "Automatique", "Déshumidification", "Ventilation", "Allumé"};
+
+    /** Ce que fait le chauffage : « Chauffe », « Refroidit », « En pause »… (texte à traduire). */
+    static String climateDoing(Entity e) {
+        switch (e.action) {
+            case "heating": case "preheating": return "Chauffe";
+            case "cooling": return "Refroidit";
+            case "drying": return "Déshumidifie";
+            case "fan": return "Ventile";
+            case "idle": return "En pause";
+            case "off": return "Éteint";
+            default:
+                switch (e.state) {
+                    case "heat": return "Chauffage";
+                    case "cool": return "Climatisation";
+                    case "heat_cool": case "auto": return "Automatique";
+                    case "dry": return "Déshumidification";
+                    case "fan_only": return "Ventilation";
+                    default: return "Allumé";
+                }
+        }
+    }
+
     // ------------------------------------------------------------------ réseau
 
     static void call(String base, String token, Entity e) throws Exception {
-        if (!validEntityId(e.id)) throw new IOException("Appareil refusé");
+        if (!validEntityId(e.id) || service(e) == null) throw new IOException("Appareil refusé");
         request(base, token, "POST", "/api/services/" + e.domain + "/" + service(e),
                 "{\"entity_id\":\"" + e.id + "\"}"); // identifiant déjà vérifié (lettres, chiffres, _ et .)
     }

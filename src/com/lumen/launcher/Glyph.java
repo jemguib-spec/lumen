@@ -16,7 +16,8 @@ final class Glyph extends Drawable {
             MOVE = 11, STAR = 12, STAR_OFF = 13, HIDE = 14, LOCK = 15, TRASH = 16, UNLOCK = 17, CLOSE = 18, RESTART = 19, SEARCH = 20, PERSON = 21, MIC = 22, WIFI_OFF = 23, BATTERY_LOW = 24, UPDATE = 25,
             BULB = 26, PLUG = 27, BLIND = 28, FAN = 29, PLAY = 30, SWITCH = 31, SOUND = 32, SOUND_OFF = 33,
             CHEVRON_DOWN = 34, BELL = 35, TV = 36, WIFI = 37, BLUETOOTH = 38, PICTURE = 39,
-            SUN = 40, PARTLY = 41, CLOUD = 42, RAIN = 43, SNOW = 44, STORM = 45, FOG = 46;
+            SUN = 40, PARTLY = 41, CLOUD = 42, RAIN = 43, SNOW = 44, STORM = 45, FOG = 46,
+            THERMO = 47, DROP = 48;
     private int type;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
 
@@ -314,6 +315,28 @@ final class Glyph extends Drawable {
                 c.drawLine(cx + s * .13f, cy + s * .08f, cx + s * .10f, cy + s * .22f, p);
                 c.drawLine(cx - s * .10f, cy + s * .22f, cx + s * .10f, cy + s * .22f, p);
                 c.drawLine(cx - s * .06f, cy + s * .34f, cx + s * .06f, cy + s * .34f, p);
+                break;
+            }
+            case THERMO: { // thermomètre : chauffage, climatisation, température
+                c.drawArc(new RectF(cx - s * .09f, cy - s * .38f, cx + s * .09f, cy - s * .20f), 180, 180, false, p);
+                c.drawLine(cx - s * .09f, cy - s * .29f, cx - s * .09f, cy + s * .10f, p);
+                c.drawLine(cx + s * .09f, cy - s * .29f, cx + s * .09f, cy + s * .10f, p);
+                c.drawArc(new RectF(cx - s * .17f, cy + s * .04f, cx + s * .17f, cy + s * .38f), -60, 300, false, p);
+                Paint.Style st = p.getStyle();
+                p.setStyle(Paint.Style.FILL);
+                c.drawCircle(cx, cy + s * .21f, s * .08f, p);
+                p.setStyle(st);
+                c.drawLine(cx, cy - s * .12f, cx, cy + s * .14f, p);
+                break;
+            }
+            case DROP: { // goutte : humidité
+                q.moveTo(cx, cy - s * .38f);
+                q.cubicTo(cx + s * .10f, cy - s * .20f, cx + s * .28f, cy - s * .02f, cx + s * .28f, cy + s * .12f);
+                q.cubicTo(cx + s * .28f, cy + s * .30f, cx + s * .14f, cy + s * .38f, cx, cy + s * .38f);
+                q.cubicTo(cx - s * .14f, cy + s * .38f, cx - s * .28f, cy + s * .30f, cx - s * .28f, cy + s * .12f);
+                q.cubicTo(cx - s * .28f, cy - s * .02f, cx - s * .10f, cy - s * .20f, cx, cy - s * .38f);
+                q.close();
+                c.drawPath(q, p);
                 break;
             }
             case PLUG: { // fiche électrique : prise

@@ -183,8 +183,8 @@ final class NotifyUi implements NotifyService.Listener {
 
     private boolean shadeOpen;
 
-    /** Le volet a quelque chose à montrer : des notifications permises, ou la météo d'une ville. */
-    boolean shadeUseful() { return on() || a.weather.hasCity(); }
+    /** Le volet a quelque chose à montrer : des notifications permises, la météo d'une ville, ou les raccourcis (hors profil enfant). */
+    boolean shadeUseful() { return on() || a.weather.hasCity() || !a.prefs.isKidProfile(); }
 
     /** Le volet est ouvert (▼ le referme quand rien n'est plus bas). */
     boolean shadeOpen() { return shadeOpen && a.overlay != null; }
@@ -267,12 +267,126 @@ final class NotifyUi implements NotifyService.Listener {
             }), cellLp(row));
         }
 
+        // raccourcis en bas du volet : ▼ depuis les notifications y descend, ▼ encore referme
+        View firstShortcut = shortcuts(band);
+
         FrameLayout.LayoutParams bl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP);
         bl.leftMargin = bl.rightMargin = a.u(48);
         bl.topMargin = a.u(36);
         o.addView(band, bl);
+        if (first == null && wx == null) first = firstShortcut;
         if (first == null) first = wx;
         if (first != null) first.requestFocus();
+    }
+
+    // ------------------------------------------------------------------ raccourcis du volet
+
+    /**
+     * Ligne de raccourcis sous les notifications : les Paramètres officiels de la TV et ses écrans
+     * les plus utiles (réseau, Bluetooth, son, image, entrées), puis quelques fonctions de Lumen.
+     * Les paramètres de la TV et de Lumen passent par le code PIN s'il y en a un ; rien de tout cela
+     * dans un profil enfant (seuls le mode veille et les ambiances y restent).
+     */
+    private View shortcuts(LinearLayout band) {
+        final boolean kid = a.prefs.isKidProfile();
+        TextView label = a.text(15, "sans-serif-medium", Palette.TEXT_3);
+        label.setLetterSpacing(0.08f);
+        label.setText(L.t("Raccourcis").toUpperCase(java.util.Locale.FRANCE));
+        label.setPadding(a.u(16), a.u(22), 0, a.u(12));
+        android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(a);
+        hs.setHorizontalScrollBarEnabled(false);
+        hs.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        hs.setClipToPadding(false);
+        LinearLayout row = new LinearLayout(a);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        hs.addView(row);
+        View first = null;
+        if (!kid) {
+            first = chip(row, Glyph.GEAR, L.t("Paramètres de la TV"), new Runnable() {
+                @Override public void run() { TvQuickPanel.openAndroidSettings(a); }
+            });
+            chip(row, Glyph.WIFI, L.t("Réseau"), tvScreen(android.provider.Settings.ACTION_WIFI_SETTINGS, android.provider.Settings.ACTION_WIRELESS_SETTINGS));
+            chip(row, Glyph.BLUETOOTH, L.t("Bluetooth"), tvScreen(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS));
+            chip(row, Glyph.SOUND, L.t("Son"), tvScreen(android.provider.Settings.ACTION_SOUND_SETTINGS));
+            chip(row, Glyph.PICTURE, L.t("Image"), tvScreen(android.provider.Settings.ACTION_DISPLAY_SETTINGS));
+            if (!InputsPanel.inputs(a).isEmpty()) chip(row, Glyph.INPUT, L.t("Entrées"), new Runnable() {
+                @Override public void run() { InputsPanel.openInputs(a); }
+            });
+            if (a.prefs.haConfigured()) chip(row, Glyph.HOME, L.t("Maison"), new Runnable() {
+                @Override public void run() { HomePanel.open(a); }
+            });
+            chip(row, Glyph.SLIDERS, L.t("Réglages de Lumen"), new Runnable() {
+                @Override public void run() { SettingsPanel.openSettings(a); }
+            });
+        }
+        View v = chip(row, Glyph.MOON, L.t("Mode veille"), new Runnable() {
+            @Override public void run() { a.enterAmbient(); }
+        });
+        if (first == null) first = v;
+        chip(row, Glyph.IMAGE, L.t("Ambiances"), new Runnable() {
+            @Override public void run() { a.openAmbiance(); }
+        });
+        if (!kid) chip(row, a.prefs.sounds() ? Glyph.SOUND_OFF : Glyph.SOUND, a.prefs.sounds() ? L.t("Couper les sons") : L.t("Remettre les sons"), new Runnable() {
+            @Override public void run() { a.toggleSounds(); }
+        });
+        band.addView(label);
+        band.addView(hs, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return first;
+    }
+
+    /** Un écran des Paramètres de la TV, derrière le code PIN s'il y en a un. */
+    private Runnable tvScreen(final String... actions) {
+        return new Runnable() {
+            @Override public void run() {
+                PinDialog.ask(a, L.t("Code pour les réglages"), new Runnable() {
+                    @Override public void run() { if (!TvQuickPanel.launch(a, actions)) a.showNotice(L.t("Paramètres indisponibles")); }
+                });
+            }
+        };
+    }
+
+    /** Pastille de raccourci : pictogramme et nom ; OK ferme le volet puis lance l'action. */
+    private View chip(LinearLayout row, int glyph, String name, final Runnable action) {
+        final GlassUi.Row c = new GlassUi.Row(a);
+        c.setOrientation(LinearLayout.HORIZONTAL);
+        c.setGravity(Gravity.CENTER_VERTICAL);
+        c.setFocusable(true);
+        c.setClickable(true);
+        c.setSoundEffectsEnabled(false);
+        c.setPadding(a.u(22), a.u(14), a.u(26), a.u(14));
+        final GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(a.u(Radius.ROW));
+        c.setBackground(bg);
+        final Glyph g = new Glyph(glyph, Palette.TEXT);
+        LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(a.u(30), a.u(30));
+        gl.rightMargin = a.u(12);
+        c.addView(glyphView(g), gl);
+        final TextView t = a.text(20, "sans-serif-medium", Palette.TEXT);
+        t.setText(name);
+        t.setSingleLine(true);
+        c.addView(t);
+        c.setContentDescription(name);
+        c.follow(new GlassUi.Row.Tint() {
+            @Override public void at(float k) {
+                bg.setColor(Palette.mix(0x14FFFFFF, Palette.SELECTED, k));
+                t.setTextColor(Palette.mix(Palette.TEXT, Palette.ON_SELECTED, k));
+                g.setColor(Palette.mix(Palette.TEXT, Palette.ON_SELECTED, k));
+            }
+        });
+        c.setOnFocusChangeListener(new View.OnFocusChangeListener() {
+            @Override public void onFocusChange(View v, boolean f) { if (f) Sounds.get(a).tick(); c.select(f); }
+        });
+        c.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Sounds.get(a).tock();
+                a.closeOverlay(false);
+                action.run();
+            }
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        if (row.getChildCount() > 0) lp.leftMargin = a.u(Radius.ROW_GAP * 2);
+        row.addView(c, lp);
+        return c;
     }
 
     // ------------------------------------------------------------------ météo du volet

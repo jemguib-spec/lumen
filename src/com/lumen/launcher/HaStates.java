@@ -63,6 +63,13 @@ final class HaStates {
         }, "lumen-ha-search").start();
     }
 
+    /** Nombre d'un attribut, NaN s'il manque ou n'en est pas un. */
+    private static double num(JSONObject at, String k) {
+        if (!at.has(k) || at.isNull(k)) return Double.NaN;
+        double v = at.optDouble(k, Double.NaN);
+        return Double.isInfinite(v) ? Double.NaN : v;
+    }
+
     private static int pct(double v) { return (int) Math.max(0, Math.min(100, Math.round(v))); }
     private static int byteOf(JSONArray a, int i) { return Math.max(0, Math.min(255, a.optInt(i, 0))); }
 
@@ -79,6 +86,9 @@ final class HaStates {
             if (!HomeAssistant.validEntityId(id)) continue;
             JSONObject at = o.optJSONObject("attributes");
             if (at != null && at.optBoolean("hidden", false)) continue;
+            // capteurs : seulement les températures et l'humidité (une maison en compte des centaines d'autres)
+            String kind = at == null ? "" : at.optString("device_class", "");
+            if (id.startsWith("sensor.") && !"temperature".equals(kind) && !"humidity".equals(kind)) continue;
             String name = at == null ? "" : at.optString("friendly_name", "");
             if (name.trim().isEmpty()) name = id.substring(id.indexOf('.') + 1).replace('_', ' ');
             name = HomeAssistant.clean(name, 60);
@@ -109,7 +119,23 @@ final class HaStates {
                 for (int m = 0; members != null && m < members.length() && m < 200; m++) ids.add(members.optString(m));
                 area = HomeAssistant.groupArea(name, ids, areas);
             }
-            out.add(new HomeAssistant.Entity(id, name, HomeAssistant.clean(o.optString("state", ""), 30), level, color, area, dim, group));
+            String state = HomeAssistant.clean(o.optString("state", ""), 30);
+            HomeAssistant.Entity e = new HomeAssistant.Entity(id, name, state, level, color, area, dim, group);
+            if (at != null && id.startsWith("climate.")) {
+                e.current = num(at, "current_temperature");
+                e.target = num(at, "temperature"); // NaN en mode « plage » (deux consignes) : pas de réglage depuis la TV
+                double lo = num(at, "min_temp"), hi = num(at, "max_temp"), st = num(at, "target_temp_step");
+                if (!Double.isNaN(lo) && !Double.isNaN(hi) && lo < hi) { e.min = lo; e.max = hi; }
+                if (!Double.isNaN(st) && st > 0 && st <= 5) e.step = st;
+                else if (e.max > 50) e.step = 1; // Fahrenheit : degré entier
+                e.action = HomeAssistant.clean(at.optString("hvac_action", ""), 20);
+            } else if (id.startsWith("sensor.")) {
+                e.kind = kind;
+                e.unit = at == null ? "" : HomeAssistant.clean(at.optString("unit_of_measurement", ""), 6);
+                try { e.value = Double.parseDouble(state); } catch (NumberFormatException ignored) { }
+                if (Double.isInfinite(e.value)) e.value = Double.NaN;
+            }
+            out.add(e);
         }
         Collections.sort(out, new Comparator<HomeAssistant.Entity>() {
             @Override public int compare(HomeAssistant.Entity x, HomeAssistant.Entity y) {
