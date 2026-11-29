@@ -62,6 +62,8 @@ final class RecoPanel {
     private static FrameLayout mainLayer;
     /** Volet de droite : fiche d'un titre, titres similaires, saga. */
     private static LinearLayout sheet, sheetList;
+    /** Voile derrière un volet ouvert : l'écran recule, le volet se lit seul. */
+    private static View sheetDim;
     private static View sheetReturn, lastPoster, selectedTab;
     private static boolean sheetShown;
     private static LinearLayout posters;
@@ -72,6 +74,12 @@ final class RecoPanel {
     private static List<Tmdb.Title> currentList;
     private static final String KEY_REFUSED = "Clé TMDB refusée : elle est peut-être incomplète ou désactivée.";
     private static final int PINK = 0xFFFF6F91;
+    /**
+     * Cotes verticales (écran de 1080) : la rangée d'affiches occupe le bas (marge 40, affiches 270 +
+     * 44 au-dessus pour l'agrandissement + 16 dessous, titre de rangée ≈ 22), soit son haut à ≈ 688 ;
+     * le bloc du titre se termine 44 plus haut.
+     */
+    private static final int ROW_BOTTOM = 40, BUTTONS_BOTTOM = 436;
 
     static void open(final MainActivity a) {
         // profil enfant : seulement l'envie « Enfants » (films tous publics, séries jeunesse)
@@ -83,7 +91,7 @@ final class RecoPanel {
         selectedTab = null;
         sheetShown = false;
         FrameLayout o = a.openOverlay(new Runnable() {
-            @Override public void run() { a.recoOpen = false; detailsBack = null; filtersClose = null; mainLayer = null; sheet = null; sheetList = null; posters = null; lastPoster = null; }
+            @Override public void run() { a.recoOpen = false; detailsBack = null; filtersClose = null; mainLayer = null; sheet = null; sheetList = null; sheetDim = null; posters = null; lastPoster = null; }
         });
         final String key = a.prefs.tmdbKey();
         if (key.isEmpty()) { setup(a, o); return; }
@@ -132,6 +140,7 @@ final class RecoPanel {
         final LinearLayout filterBtn = new LinearLayout(a);
         filterBtn.setGravity(Gravity.CENTER_VERTICAL);
         filterBtn.setFocusable(true);
+        filterBtn.setTag("end");
         filterBtn.setClickable(true);
         filterBtn.setSoundEffectsEnabled(false);
         filterBtn.setPadding(a.u(22), a.u(12), a.u(24), a.u(12));
@@ -156,7 +165,7 @@ final class RecoPanel {
         head.addView(filterBtn);
         FrameLayout.LayoutParams hl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP);
         hl.leftMargin = hl.rightMargin = a.u(112);
-        hl.topMargin = a.u(52);
+        hl.topMargin = a.u(56); // même hauteur de titre que l'écran Ciné-Match (centre ≈ 82)
         main.addView(head, hl);
         summary(filters);
 
@@ -174,13 +183,14 @@ final class RecoPanel {
         ps.setOverScrollMode(View.OVER_SCROLL_NEVER);
         ps.setClipChildren(false);
         posters = new LinearLayout(a);
-        posters.setGravity(Gravity.BOTTOM);
+        posters.setGravity(Gravity.CENTER_VERTICAL);
         posters.setClipChildren(false);
-        posters.setPadding(a.u(112), a.u(30), a.u(112), a.u(14));
+        // en haut : la place de l'affiche sélectionnée, agrandie de 8 % vers le haut (+ un vrai espace sous le titre de la rangée)
+        posters.setPadding(a.u(112), a.u(44), a.u(112), a.u(16));
         ps.addView(posters);
         bottom.addView(ps, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         FrameLayout.LayoutParams bl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
-        bl.bottomMargin = a.u(40);
+        bl.bottomMargin = a.u(ROW_BOTTOM);
         main.addView(bottom, bl);
 
         // ---- volet de droite (fiche, similaires, saga) : caché tant qu'on n'ouvre pas une fiche
@@ -198,6 +208,8 @@ final class RecoPanel {
         FrameLayout.LayoutParams sl = new FrameLayout.LayoutParams(a.u(680), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.END);
         sl.rightMargin = sl.topMargin = sl.bottomMargin = a.u(48);
         sheet.setVisibility(View.GONE);
+        sheetDim = dim(a);
+        screen.addView(sheetDim, MainActivity.match());
         screen.addView(sheet, sl);
 
         // ---- onglets : Ciné-Match (mis en avant, en rose) puis les listes
@@ -310,6 +322,20 @@ final class RecoPanel {
         });
     }
 
+    private static View dim(MainActivity a) {
+        View d = new View(a);
+        d.setBackgroundColor(0x9906080B);
+        d.setVisibility(View.GONE);
+        return d;
+    }
+
+    private static void fade(final View v, final boolean in) {
+        if (v == null) return;
+        v.animate().cancel();
+        if (in) { v.setVisibility(View.VISIBLE); v.setAlpha(0f); v.animate().alpha(1f).setDuration(Motion.MEDIUM).start(); }
+        else v.animate().alpha(0f).setDuration(Motion.MEDIUM).withEndAction(new Runnable() { @Override public void run() { v.setVisibility(View.GONE); } }).start();
+    }
+
     /** « Mes applis · Films · Rire » : ce que montrent les affiches, sur le bouton des filtres. */
     private static void summary(List<String[]> filters) {
         if (filterText == null) return;
@@ -344,7 +370,19 @@ final class RecoPanel {
         bg.setStroke(Math.max(1, a.u(1.5f)), focused ? Palette.SELECTED : 0x2EFFFFFF);
         label.setTextColor(focused ? Palette.ON_SELECTED : Palette.TEXT);
         if (g != null) g.setColor(focused ? Palette.ON_SELECTED : Palette.TEXT);
+        // le premier d'une rangée grandit depuis son bord gauche : il reste aligné sur la colonne de 112
+        // et le bouton des filtres, au bord droit, depuis son bord droit
+        v.setPivotX("end".equals(v.getTag()) ? v.getWidth() : isFirst(v) ? 0 : v.getWidth() / 2f);
+        v.setPivotY(v.getHeight() / 2f);
         v.animate().scaleX(focused ? 1.05f : 1f).scaleY(focused ? 1.05f : 1f).setDuration(Motion.FAST).start();
+    }
+
+    /** Premier élément visible de sa rangée (bouton du titre, affiche). */
+    private static boolean isFirst(View v) {
+        if (!(v.getParent() instanceof ViewGroup)) return false;
+        ViewGroup g = (ViewGroup) v.getParent();
+        for (int i = 0; i < g.getChildCount(); i++) if (g.getChildAt(i).getVisibility() == View.VISIBLE) return g.getChildAt(i) == v;
+        return false;
     }
 
     private static void styleChip(MainActivity a, TextView c, boolean selected, boolean focused) {
@@ -464,6 +502,7 @@ final class RecoPanel {
         sv.addView(body);
         card.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
+        final View fdim = dim(a);
         final boolean[] dirty = {false};
         final Runnable changed = new Runnable() { @Override public void run() { dirty[0] = true; summary(filters); } };
         String[][] where = new String[filters.size()][];
@@ -492,8 +531,9 @@ final class RecoPanel {
                 filtersClose = null;
                 if (mainLayer != null) mainLayer.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
                 card.animate().translationX(a.u(720)).alpha(0f).setDuration(Motion.MEDIUM).withEndAction(new Runnable() {
-                    @Override public void run() { screen.removeView(card); }
+                    @Override public void run() { screen.removeView(card); screen.removeView(fdim); }
                 }).start();
+                fade(fdim, false);
                 if (from.isAttachedToWindow()) from.requestFocus(); // tout de suite : le volet qui s'efface ne garde pas la sélection
                 if (dirty[0]) load(a, key, mine, true);
             }
@@ -522,6 +562,8 @@ final class RecoPanel {
 
         FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(a.u(640), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.END);
         cl.rightMargin = cl.topMargin = cl.bottomMargin = a.u(48);
+        screen.addView(fdim, MainActivity.match());
+        fade(fdim, true);
         screen.addView(card, cl);
         card.setTranslationX(a.u(700));
         card.animate().translationX(0).setDuration(380).setInterpolator(new DecelerateInterpolator(2.2f)).start();
@@ -542,6 +584,7 @@ final class RecoPanel {
         if (sheet == null || sheetShown) return;
         sheetShown = true;
         sheetReturn = a.getCurrentFocus();
+        fade(sheetDim, true);
         sheet.setVisibility(View.VISIBLE);
         sheet.setAlpha(1f);
         sheet.setTranslationX(a.u(720));
@@ -556,6 +599,7 @@ final class RecoPanel {
         if (sheet == null) return;
         final LinearLayout s = sheet;
         sheetShown = false;
+        fade(sheetDim, false);
         MainActivity a = (MainActivity) s.getContext();
         if (mainLayer != null) mainLayer.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
         s.animate().translationX(a.u(720)).setDuration(Motion.MEDIUM).withEndAction(new Runnable() {
@@ -782,7 +826,7 @@ final class RecoPanel {
         f.setOnFocusChangeListener(new View.OnFocusChangeListener() {
             @Override public void onFocusChange(View v, boolean has) {
                 f.setForeground(has ? ring : null);
-                f.setPivotX(f.getWidth() / 2f);
+                f.setPivotX(isFirst(f) ? 0 : f.getWidth() / 2f); // la première reste alignée sur la colonne de 112
                 f.setPivotY(f.getHeight());
                 f.animate().scaleX(has ? 1.08f : 1f).scaleY(has ? 1.08f : 1f).translationZ(has ? a.u(14) : 0).setStartDelay(0).setDuration(Motion.FAST).start();
                 if (has) {
@@ -929,11 +973,15 @@ final class RecoPanel {
             text = new LinearLayout(a);
             text.setOrientation(LinearLayout.VERTICAL);
             text.setClipChildren(false);
+            // titre, infos et résumé : une même colonne de 960, alignée à gauche sur le titre « À l'affiche »,
+            // les affiches et le titre de la rangée (112 du bord)
+            final int col = a.u(960);
             title = a.text(64, "sans-serif-light", Palette.TEXT);
             title.setMaxLines(2);
             title.setEllipsize(TextUtils.TruncateAt.END);
             title.setShadowLayer(a.u(12), 0, 0, Palette.SHADOW);
-            text.addView(title);
+            title.setIncludeFontPadding(false);
+            text.addView(title, new LinearLayout.LayoutParams(col, ViewGroup.LayoutParams.WRAP_CONTENT));
             // logo officiel du titre (s'il existe) à la place du texte, comme sur les grandes plateformes
             logo = new ImageView(a);
             logo.setScaleType(ImageView.ScaleType.FIT_START);
@@ -945,15 +993,17 @@ final class RecoPanel {
             meta = a.text(20, "sans-serif-medium", 0xCCFFFFFF);
             meta.setLetterSpacing(0.06f);
             meta.setShadowLayer(a.u(8), 0, 0, Palette.SHADOW);
-            LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            ml.topMargin = a.u(16);
+            meta.setSingleLine(true); // une seule ligne : le résumé et les boutons ne descendent pas selon le titre
+            meta.setEllipsize(TextUtils.TruncateAt.END);
+            LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(col, ViewGroup.LayoutParams.WRAP_CONTENT);
+            ml.topMargin = a.u(18);
             text.addView(meta, ml);
             overview = a.text(23, "sans-serif-light", 0xD9FFFFFF);
             overview.setMaxLines(3);
             overview.setEllipsize(TextUtils.TruncateAt.END);
             overview.setLineSpacing(a.u(5), 1f);
             overview.setShadowLayer(a.u(8), 0, 0, Palette.SHADOW);
-            LinearLayout.LayoutParams ol = new LinearLayout.LayoutParams(a.u(900), ViewGroup.LayoutParams.WRAP_CONTENT);
+            LinearLayout.LayoutParams ol = new LinearLayout.LayoutParams(col, ViewGroup.LayoutParams.WRAP_CONTENT);
             ol.topMargin = a.u(16);
             text.addView(overview, ol);
 
@@ -984,9 +1034,11 @@ final class RecoPanel {
             text.addView(buttons, bl);
 
             // assez large pour « Regarder sur Prime Video », « Bande-annonce », « Dans ma liste » et « Plus… »
-            FrameLayout.LayoutParams tl = new FrameLayout.LayoutParams(a.u(1100), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.START);
+            // ancré en bas, juste au-dessus de la rangée d'affiches : les boutons restent à la même place
+            // d'un titre à l'autre (un titre sur deux lignes ou un résumé court déplacent seulement le haut)
+            FrameLayout.LayoutParams tl = new FrameLayout.LayoutParams(a.u(1100), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.START);
             tl.leftMargin = a.u(112);
-            tl.topMargin = a.u(160);
+            tl.bottomMargin = a.u(BUTTONS_BOTTOM);
             layer.addView(text, tl);
             text.setAlpha(0f);
             parent.addView(layer, MainActivity.match());

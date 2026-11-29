@@ -388,12 +388,14 @@ final class Glyph extends Drawable {
                 for (int i = 0; i < 3; i++) c.drawLine(cx - s * .18f, cy + s * (.04f + i * .10f), cx + s * .18f, cy + s * (.04f + i * .10f), p);
                 break;
             }
-            case HEART: { // cœur : Ciné-Match
-                q.moveTo(cx, cy + s * .32f);
-                q.cubicTo(cx - s * .46f, cy + s * .02f, cx - s * .40f, cy - s * .38f, cx - s * .16f, cy - s * .34f);
-                q.cubicTo(cx - s * .06f, cy - s * .32f, cx, cy - s * .24f, cx, cy - s * .16f);
-                q.cubicTo(cx, cy - s * .24f, cx + s * .06f, cy - s * .32f, cx + s * .16f, cy - s * .34f);
-                q.cubicTo(cx + s * .40f, cy - s * .38f, cx + s * .46f, cy + s * .02f, cx, cy + s * .32f);
+            case HEART: { // cœur : Ciné-Match (centré comme la loupe et l'étoile)
+                q.moveTo(cx, cy + s * .31f);
+                q.cubicTo(cx - s * .12f, cy + s * .21f, cx - s * .38f, cy + s * .04f, cx - s * .38f, cy - s * .11f);
+                q.cubicTo(cx - s * .38f, cy - s * .26f, cx - s * .27f, cy - s * .34f, cx - s * .17f, cy - s * .34f);
+                q.cubicTo(cx - s * .08f, cy - s * .34f, cx - s * .03f, cy - s * .29f, cx, cy - s * .21f);
+                q.cubicTo(cx + s * .03f, cy - s * .29f, cx + s * .08f, cy - s * .34f, cx + s * .17f, cy - s * .34f);
+                q.cubicTo(cx + s * .27f, cy - s * .34f, cx + s * .38f, cy - s * .26f, cx + s * .38f, cy - s * .11f);
+                q.cubicTo(cx + s * .38f, cy + s * .04f, cx + s * .12f, cy + s * .21f, cx, cy + s * .31f);
                 q.close();
                 c.drawPath(q, p);
                 break;

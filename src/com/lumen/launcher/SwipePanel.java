@@ -102,7 +102,7 @@ final class SwipePanel {
         count = a.text(26, "sans-serif-medium", Palette.TEXT_2);
         FrameLayout.LayoutParams cl = MainActivity.wrap(Gravity.TOP | Gravity.END);
         cl.rightMargin = a.u(112);
-        cl.topMargin = a.u(64);
+        cl.topMargin = a.u(66); // centré sur la ligne du titre
         root.addView(count, cl);
 
         stageBox = new FrameLayout(a);

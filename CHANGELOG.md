@@ -2,6 +2,13 @@
 
 Chaque version a sa section « ## version ». `tools/publish.sh` publie le texte de la section dans la GitHub Release et dans `dist/latest.json` : c'est ce que la TV affiche dans Réglages › Système › Nouveautés.
 
+## 4.46.1
+
+- À l'affiche, alignements revus : le titre, ses infos, son résumé, ses boutons, le titre de la rangée et les affiches partent tous de la même ligne à gauche. Les boutons Regarder, Bande-annonce, Ma liste et Plus… restent à la même place d'un titre à l'autre, que le titre tienne sur une ou deux lignes. La première affiche et le premier bouton grandissent sans dépasser à gauche de cette ligne.
+- Un voile assombrit l'écran derrière les Filtres et la fiche : le volet se lit seul.
+- Les titres d'À l'affiche et de Ciné-Match sont à la même hauteur.
+- Accueil : le nom de la photo s'abrège avant les boutons ronds au lieu de passer dessous. Le pictogramme ♥ de Ciné-Match est redessiné.
+
 ## 4.46.0
 
 - **À l'affiche, en plein écran et rangé** : en haut, une seule ligne d'onglets (Ciné-Match, Pour toi, Populaire, Top 10, Nouveautés, Ma liste) et un seul bouton **Filtres** qui rappelle ce qui est choisi (« Mes applis · Films · Rire »). Au milieu, le titre sélectionné en grand sur son image, avec **Regarder sur…**, **Bande-annonce**, **+ Ma liste** et **Plus…**. En bas, une rangée d'affiches (◀ ▶). ▲ depuis les affiches mène aux boutons du titre, puis aux onglets.

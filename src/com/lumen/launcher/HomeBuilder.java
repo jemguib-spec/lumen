@@ -127,6 +127,23 @@ final class HomeBuilder {
         tbl.topMargin = a.u(56);
         tbl.rightMargin = a.u(420);
         a.homeLayer.addView(a.topButtons, tbl);
+        // le nom de la photo et son auteur (à la hauteur des boutons ronds) s'arrêtent avant le premier
+        // bouton affiché : plus il y a de boutons, plus ils s'abrègent tôt, sans jamais passer dessous
+        a.topButtons.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            @Override public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
+                if (a.captionTitle == null) return;
+                int first = r;
+                for (int i = 0; i < a.topButtons.getChildCount(); i++) {
+                    View c = a.topButtons.getChildAt(i);
+                    if (c.getVisibility() == View.VISIBLE) { first = l + c.getLeft(); break; }
+                }
+                int max = Math.max(a.u(320), Math.min(a.u(880), a.homeLayer.getLeft() + first - a.u(112) - a.u(40)));
+                if (a.captionTitle.getMaxWidth() != max) {
+                    a.captionTitle.setMaxWidth(max);
+                    a.captionCredit.setMaxWidth(max);
+                }
+            }
+        });
         // nom du bouton rond sélectionné, juste dessous : les pictogrammes seuls ne disent pas tous ce qu'ils font
         a.buttonLabel = a.text(22, "sans-serif-medium", Palette.TEXT);
         a.buttonLabel.setShadowLayer(a.u(8), 0, 0, Palette.SHADOW);
@@ -142,12 +159,12 @@ final class HomeBuilder {
         a.captionTitle.setShadowLayer(a.u(8), 0, 0, Palette.SHADOW);
         a.captionTitle.setMaxLines(1);
         a.captionTitle.setEllipsize(TextUtils.TruncateAt.END);
-        a.captionBox.addView(a.captionTitle, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        a.captionBox.addView(a.captionTitle, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         a.captionCredit = a.text(18, "sans-serif", Palette.TEXT_3);
         a.captionCredit.setShadowLayer(a.u(8), 0, 0, Palette.SHADOW);
         a.captionCredit.setMaxLines(1);
         a.captionCredit.setEllipsize(TextUtils.TruncateAt.END);
-        LinearLayout.LayoutParams cl2 = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams cl2 = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         cl2.topMargin = a.u(8);
         a.captionBox.addView(a.captionCredit, cl2);
         a.dots = new LinearLayout(a);
