@@ -2,6 +2,17 @@
 
 Chaque version a sa section « ## version ». `tools/publish.sh` publie le texte de la section dans la GitHub Release et dans `dist/latest.json` : c'est ce que la TV affiche dans Réglages › Système › Nouveautés.
 
+## 4.40.0
+
+- Réglages plus simples. Sur la première page : Fond d'écran, Accueil et applis, Veille et ambiances, Sons, Notifications, Profils, Téléphone, **Langue et lisibilité** (la langue n'est plus cachée dans Accueil) et Système.
+- Ambiances est rangé dans Veille et ambiances, et Télécommande dans Système.
+- Système passe de 12 à 8 lignes : Mises à jour (recherche, nouveautés, automatiques), Stockage, Code PIN, Sauvegarde, Autres TV, Télécommande, Diagnostic (avec l'assistant de premier démarrage et l'installation), À propos et licences.
+- Fond d'écran : Fond suivant, Masquer ce fond, Fonds masqués et Fonds vidéo passent dans Avancé.
+- À l'affiche : plus de réglages « Au départ ». Les filtres se choisissent dans À l'affiche, qui les retient.
+- Vignettes : un seul interrupteur « Effets visuels » remplace verre teinté, lueur et couleurs accordées.
+- Notifications : « Essayer » et « Dernières notifications » retirés (le volet ▲ les montre).
+- Textes d'aide raccourcis à une phrase. La recherche « réglages » mène aux nouveaux emplacements.
+
 ## 4.39.0
 
 - Page Maison : chaque pièce a sa petite icône (canapé, lit, casserole, table, bureau, porte, arbre…), devinée de son nom. Quand d'autres pièces sont cachées à droite, un fondu et une flèche › le montrent.

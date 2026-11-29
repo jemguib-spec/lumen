@@ -47,7 +47,7 @@ L'identifiant de l'appli est devenu `fr.lumen.accueil` (enregistrement auprès d
 3. Redonner les autorisations facultatives (« Reprendre », économiseur d'écran) avec les commandes de ce guide, puis restaurer la sauvegarde depuis le téléphone.
 
 ## Réglages
-Bouton Réglages (ou touche Menu) : six rubriques — Fond d'écran, Accueil et applis, Mode veille, Ambiances, Réglages depuis le téléphone, Système. Chaque rubrique tient en dix lignes au plus, le reste est rangé en sous-pages (Paysages Lumen, Avancé ; Vignettes et disposition, Reprendre, Lisibilité ; Installation, Diagnostic). Les réglages à deux états ont un interrupteur ; ceux à plusieurs valeurs se changent avec ◀ ▶ sans quitter la ligne. ◀ ou Retour revient en arrière. Système › Informations : À propos (version, téléviseur, espace utilisé, serveurs contactés) et Licences (police, photos et vidéos avec leurs auteurs, météo, Pexels).
+Bouton Réglages (ou touche Menu) : Fond d'écran, Accueil et applis, Veille et ambiances, Sons, Notifications, Profils, Réglages depuis le téléphone, Langue et lisibilité, Système. Système : Mises à jour, Stockage, Code PIN, Sauvegarde, Autres TV, Télécommande, Diagnostic (avec l'assistant de premier démarrage et l'installation), À propos et licences. Les réglages à deux états ont un interrupteur ; ceux à plusieurs valeurs se changent avec ◀ ▶ sans quitter la ligne. ◀ ou Retour revient en arrière.
 
 ## Utilisation
 - **Accueil** : tes favoris en vignettes de verre, centrés. Les boutons Entrées, Toutes les applications et Réglages sont en haut à droite, à côté de l'horloge.

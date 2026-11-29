@@ -16,7 +16,7 @@ final class SettingsIndex {
     static final int PHONE = -2, STORAGE = -3, HOME = -4, RECO = -5;
     /** Rubriques (mêmes numéros que SettingsPanel). */
     static final int FOND = 1, ACCUEIL = 2, VEILLE = 3, AMBIANCES = 4, SYSTEME = 5, ABOUT = 6, INSTALL = 14,
-            PAYSAGES = 15, FOND_AVANCE = 16, VIGNETTES = 17, REPRENDRE = 18, LISIBILITE = 19, DIAG = 20, AFFICHE = 21, TOUCHES = 22, SONS = 24, NOTIFS = 25, ROOT = 0, BOUTONS = 27, SYNC = 28;
+            PAYSAGES = 15, FOND_AVANCE = 16, VIGNETTES = 17, REPRENDRE = 18, LISIBILITE = 19, DIAG = 20, AFFICHE = 21, TOUCHES = 22, SONS = 24, NOTIFS = 25, ROOT = 0, BOUTONS = 27, SYNC = 28, MAJ = 29;
 
     static final class Entry {
         final String label, where, keywords;
@@ -24,14 +24,15 @@ final class SettingsIndex {
         Entry(String label, String where, int page, String keywords) { this.label = label; this.where = where; this.page = page; this.keywords = keywords; }
     }
 
-    private static final String F = "Fond d'écran", A = "Accueil et applis", V = "Mode veille", AM = "Ambiances", S = "Système";
+    private static final String F = "Fond d'écran", A = "Accueil et applis", V = "Veille et ambiances", AM = "Ambiances", S = "Système";
     static final Entry[] ALL = {
             new Entry("Source du fond d'écran", F, FOND, "fond ecran image photo video wallpaper paysage espace nature animaux"),
             new Entry("Changement de fond", F, FOND, "intervalle duree changer fond fixe"),
             new Entry("Galerie des fonds", F, FOND, "galerie masquer photos fonds"),
             new Entry("Style des vignettes", A, VIGNETTES, "vignettes banniere icone nom tuiles"),
-            new Entry("Taille du texte", A, LISIBILITE, "texte police grand lisibilite"),
-            new Entry("Contraste renforcé", A, LISIBILITE, "contraste lisibilite"),
+            new Entry("Langue de Lumen", "Réglages", LISIBILITE, "langue language english anglais francais traduction"),
+            new Entry("Taille du texte", "Réglages", LISIBILITE, "texte police grand lisibilite"),
+            new Entry("Contraste renforcé", "Réglages", LISIBILITE, "contraste lisibilite"),
             new Entry("Bandeau d'accueil", A, ACCUEIL, "bandeau salutation bonjour bonsoir"),
             new Entry("Bouton Maison (Home Assistant)", A, BOUTONS, "maison home assistant domotique lumiere"),
             new Entry("Applis masquées", A, ACCUEIL, "masquees cachees applis"),
@@ -41,9 +42,9 @@ final class SettingsIndex {
             new Entry("Écran de nuit", V, VEILLE, "nuit horloge noir sommeil"),
             new Entry("Météo et ville", V, VEILLE, "meteo ville temps temperature"),
             new Entry("Économiseur d'écran de la TV", V, VEILLE, "economiseur ecran screensaver daydream"),
-            new Entry("Ambiances", AM, AMBIANCES, "ambiances cheminee feu pluie videos son"),
+            new Entry("Ambiances", V, AMBIANCES, "ambiances cheminee feu pluie videos son"),
             new Entry("Stockage", S, STORAGE, "stockage espace memoire plein vider supprimer cache"),
-            new Entry("Rechercher une mise à jour", S, SYSTEME, "mise a jour version update rechercher"),
+            new Entry("Rechercher une mise à jour", S, MAJ, "mise a jour version update rechercher"),
             new Entry("Notifications des applis", "Réglages", NOTIFS, "notifications notification alerte nouvelle sortie episode message cloche"),
             new Entry("Boutons de l'accueil", A, BOUTONS, "boutons bouton rond ronds masquer afficher cacher icones parametres tv profils ambiances entrees recherche cloche"),
             new Entry("Réglages de Lumen", "Réglages", ROOT, "reglages parametres options menu lumen"),
@@ -57,15 +58,17 @@ final class SettingsIndex {
             new Entry("Paysages Lumen animés et météo", F, PAYSAGES, "paysages animes meteo pluie neige saison decors"),
             new Entry("Qualité et espace des vidéos", F, FOND_AVANCE, "qualite 4k hd espace go videos theme villes telecharger"),
             new Entry("Journal d'erreurs et mesures", S, DIAG, "journal erreurs mesures diagnostic redemarrer parametres tv conseils"),
-            new Entry("Assistant de premier démarrage", S, SYSTEME, "assistant premier demarrage bienvenue configuration configurer recommencer profil cles"),
+            new Entry("Assistant de premier démarrage", S, DIAG, "assistant premier demarrage bienvenue configuration configurer recommencer profil cles"),
             new Entry("Installation", S, INSTALL, "installation installer adb accueil par defaut google launcher desactiver commandes"),
-            new Entry("Nouveautés de la version", S, SYSTEME, "nouveautes version changements quoi de neuf"),
-            new Entry("Touches de la télécommande", "Réglages", TOUCHES, "telecommande touche touches bouton boutons relier raccourci guide info couleur chiffre"),
+            new Entry("Nouveautés de la version", S, MAJ, "nouveautes version changements quoi de neuf"),
+            new Entry("Touches de la télécommande", S, TOUCHES, "telecommande touche touches bouton boutons relier raccourci guide info couleur chiffre"),
             new Entry("Réglages depuis le téléphone", "Réglages", PHONE, "telephone qr code smartphone telecommande"),
             new Entry("Maison", "Home Assistant", HOME, "maison home assistant lumieres scenes volets"),
             new Entry("À l'affiche", "Films et séries du moment", RECO, "affiche films series tendances populaire recommandations nouveautes top"),
             new Entry("Clé TMDB (films du moment)", A, AFFICHE, "cle tmdb api themoviedb films moment"),
             new Entry("Clé Pexels", F, FOND_AVANCE, "cle pexels api videos"),
+            new Entry("Fonds masqués", F, FOND_AVANCE, "fonds masques caches reafficher fond suivant"),
+            new Entry("Effets visuels", A, VIGNETTES, "effets visuels verre teinte lueur couleurs accordees animation"),
     };
 
     /** Réglages qui correspondent à la recherche (au plus max). */

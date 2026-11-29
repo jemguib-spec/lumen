@@ -81,7 +81,6 @@ Appui long sur une appli : déplacer, favoris, masquer, infos	Long-press an app:
 Aquarium	Aquarium
 Assistant de configuration Google	Google setup assistant
 Au démarrage	At start-up
-Au départ	Defaults
 Aucun	None
 Aucun appareil pilotable trouvé (lumières, chauffage, prises, scènes, volets…).	No controllable device found (lights, heating, plugs, scenes, blinds…).
 Aucun compte, aucune statistique, aucun identifiant envoyé.	No account, no statistics, no identifier sent.
@@ -126,7 +125,6 @@ Cherche « 	Search “
 Chercher dans l'appli	Search in the app
 Chercher sur la TV	Search on the TV
 Chercher « 	Search “
-Choisir	Choose
 Choisir les fonds	Choose backgrounds
 Choisir les vidéos	Choose videos
 Choisis « Lumen télécommande » et active-le	Pick “Lumen remote” and turn it on
@@ -207,10 +205,8 @@ Film	Film
 Films	Films
 Films du moment	Films right now
 Films du moment désactivés	Films right now disabled
-Films et séries	Films and series
 Films et séries de toutes les applis	Films and series from every app
 Films et séries du moment	Films and series right now
-Films et séries du moment, avec affiches, notes et bandes-annonces, filtrés sur les applis installées. Active la clé partagée du projet, ou saisis ta propre clé gratuite (themoviedb.org › Compte › Paramètres › API). Sans l'un ni l'autre, Lumen ne contacte jamais TMDB.	Films and series right now, with posters, ratings and trailers, filtered on the installed apps. Turn on the project's shared key, or enter your own free key (themoviedb.org › Account › Settings › API). Without either, Lumen never contacts TMDB.
 Flèches et OK, ou touches chiffrées	Arrows and OK, or number keys
 Fond d'écran	Background
 Fond d'écran (sans vidéo)	Background (no video)
@@ -237,7 +233,6 @@ Impossible d'ouvrir 	Cannot open
 Impossible d'ouvrir cette entrée	Cannot open this input
 Impossible de fermer 	Cannot close 
 Impossible de reprendre ce programme	Cannot resume this programme
-Informations	Information
 Infos indisponibles	Info unavailable
 Infos sur l'appli	App info
 Installation	Installation
@@ -267,20 +262,15 @@ Les deux codes diffèrent · recommencez	The two codes differ · start again
 Les films et séries les plus regardés en ce moment, sur toutes les plateformes ou seulement sur tes applis. 	The most watched films and series right now, on every platform or only on your apps. 
 Les listes viennent de TMDB (themoviedb.org) : Lumen ne lui envoie jamais ce que tu regardes.\n\n	Lists come from TMDB (themoviedb.org): Lumen never sends it what you watch.\n\n
 Les paysages Lumen n'ont pas d'auteur extérieur.	Lumen landscapes have no external author.
-Les paysages suivent le vrai lever et coucher du soleil de ta ville, calculés sur la TV. Animés : nuages, halo du soleil, scintillement de l'eau, étoiles filantes la nuit.	Landscapes follow the real sunrise and sunset of your city, computed on the TV. Animated: clouds, sun halo, shimmering water, shooting stars at night.
 Les photos arrivent	Photos are on their way
 Les photos arrivent un peu plus tard · nouvel essai bientôt	Photos will come a little later · retrying soon
-Les titres ouverts depuis « À l'affiche » nourrissent « Pour toi ». Ils restent sur la TV : seules des listes publiques sont demandées à TMDB, jamais ce que tu regardes.	Titles opened from “Now showing” feed “For you”. They stay on the TV: only public lists are requested from TMDB, never what you watch.
 Les épisodes en cours demandent Android 8 ou plus récent	Continue-watching needs Android 8 or newer
 Libre sur la TV : 	Free on the TV: 
 Licence	Licence
 Licence Pexels : utilisation gratuite ; le nom de l'auteur est affiché sur chaque vidéo.	Pexels licence: free to use; the author's name is shown on every video.
 Licence de Lumen	Lumen licence
-Licences	Licences
 Licences libres (CC0, CC BY, CC BY-SA, domaine public) · auteur et licence de chaque fond	Free licences (CC0, CC BY, CC BY-SA, public domain) · author and licence of every background
-Lisibilité	Readability
 Logiciel libre · GNU GPL version 3 ou ultérieure · code source : 	Free software · GNU GPL version 3 or later · source code: 
-Lueur sous l'appli sélectionnée	Glow under the selected app
 Lumen 	Lumen 
 Lumen a redémarré en mode sans échec après des erreurs	Lumen restarted in safe mode after errors
 Lumen est déjà l'économiseur d'écran	Lumen is already the screen saver
@@ -294,7 +284,6 @@ Masquer l'appli	Hide the app
 Meilleur résultat	Best match
 Mes applis	My apps
 Mes photos et vidéos	My photos and videos
-Mesures : temps de démarrage, images par seconde, mémoire et processeur, en haut à gauche. Tout reste sur la TV.	Measurements: start-up time, frames per second, memory and CPU, top left. Everything stays on the TV.
 Mesures à l'écran	On-screen measurements
 Mieux notés	Top rated
 Minuterie de sommeil	Sleep timer
@@ -360,7 +349,6 @@ Photos et vidéos Wikimedia Commons	Wikimedia Commons photos and videos
 Photos téléchargées	Photos downloaded
 Pile de la télécommande	Remote battery
 Place libérée	Space freed
-Plateformes	Platforms
 Pluie	Rain
 Plus	More
 Plus assez de place sur la TV (	Not enough space left on the TV (
@@ -444,8 +432,6 @@ Suivre l'heure de la journée	Follow the time of day
 Supprimer ce profil et ses réglages	Delete this profile and its settings
 Système	System
 Sécurité	Security
-Sélection	Selection
-Sélectionne une appli de l'accueil : ses épisodes en cours apparaissent au-dessus. ◀ depuis la première vignette ouvre les dernières applis utilisées.	Select an app on the home screen: its episodes in progress appear above it. ◀ from the first tile opens the last used apps.
 Série	Series
 Séries	Series
 Ta clé passe avant la clé partagée.	Your key takes precedence over the shared key.
@@ -465,7 +451,6 @@ Toutes les 	Every
 Toutes les applications	All apps
 Trop d'essais · réessayez dans 	Too many attempts · try again in 
 Très grande	Extra large
-Type	Type
 Téléchargement des photos en cours	Downloading photos
 Téléchargement des vidéos choisies…	Downloading the chosen videos…
 Téléchargement lancé	Download started
@@ -479,7 +464,6 @@ Uniquement pour les sources photo	Only for photo sources
 Utiliser ce profil	Use this profile
 Utiliser la clé partagée de Lumen	Use Lumen's shared key
 Vagues	Waves
-Verre teinté de la couleur de l'appli	Glass tinted with the app colour
 Verrouiller par code	Lock with a code
 Version 	Version 
 Vider · 	Clear · 
@@ -518,7 +502,6 @@ il y a %s h	%s h ago
 il y a %s jours	%s days ago
 hier	yesterday
 SIL Open Font License 1.1 · The Inter Project Authors	SIL Open Font License 1.1 · The Inter Project Authors
-Couleurs accordées au fond	Colours matched to the background
 Fond de l'épisode en cours	Background from the episode in progress
  ne répond pas	 is not responding
 Allumé	On
@@ -634,10 +617,8 @@ Bouton Sons sur l'accueil	Sounds button on the home screen
 Cette TV cache le réglage : voir la commande ci-dessous	This TV hides the setting: see the command below
 Cette notification ne s'ouvre pas	This notification can't be opened
 Chaque appli apparaît ici dès sa première notification : tu pourras alors la couper.	Each app shows up here after its first notification: you can then mute it.
-Dernières notifications	Latest notifications
 Durée à l'écran	Time on screen
 Désactivées	Off
-Essayer	Try it
 Exemple : c'est ainsi qu'une appli annonce une nouvelle sortie sur l'accueil.	Example: this is how an app announces a new release on the home screen.
 Image et écran	Picture and display
 Le bouton écran en haut de l'accueil ouvre les paramètres de la TV : réseau, Bluetooth, son, image	The screen button at the top of the home screen opens the TV settings: network, Bluetooth, sound, picture
@@ -646,7 +627,6 @@ Notifications	Notifications
 Notifications des applis	App notifications
 Nouvelle notification	New notification
 Nouvelle saison disponible	New season available
-Quand une appli annonce une nouvelle sortie, un épisode ou un message, Lumen l'affiche dans une petite carte à gauche de l'accueil, puis la garde dans le volet des notifications : ▲ depuis les boutons du haut, ou la cloche. Retour efface la carte. Rien n'est enregistré ni envoyé ; rien dans un profil enfant.	When an app announces a new release, an episode or a message, Lumen shows it in a small card on the left of the home screen, then keeps it in the notification shade: ▲ from the top buttons, or the bell. Back dismisses the card. Nothing is stored or sent; nothing in a kids profile.
 Réglages › Notifications : les nouvelles sorties et messages des applis s'affichent sur l'accueil	Settings › Notifications: new releases and messages from apps show up on the home screen
 Réseau et Internet	Network and Internet
 Résolution, mode d'image	Resolution, picture mode
@@ -661,14 +641,12 @@ Wi-Fi, câble	Wi-Fi, cable
 À jour · 	Up to date · 
 # 4.28.0 : boutons de l'accueil
 Boutons de l'accueil	Home screen buttons
-Chaque bouton rond du haut de l'accueil s'affiche ou se masque ici, pour ce profil. Les réglages restent accessibles par la touche Menu de la télécommande, ou ▼ puis la recherche « réglages ».	Show or hide each round button at the top of the home screen, for this profile. Settings stay reachable with the remote's Menu key, or ▼ then searching “settings”.
 Maison (Home Assistant)	Home (Home Assistant)
 Réglages toujours là : touche Menu, ou ▼ puis rechercher « réglages »	Settings still there: Menu key, or ▼ then search “settings”
 Réglages › Accueil et applis › Boutons de l'accueil : afficher ou masquer chaque bouton rond	Settings › Home and apps › Home screen buttons: show or hide each round button
 dès deux profils	from two profiles
 quand une appli en envoie	when an app sends one
 si la TV en a	if the TV has any
-◀ ▶ pour changer de jeu ou de volume : le son se fait entendre aussitôt. Seuls les sons de Lumen changent, pas le volume de la TV, des applis ni des vidéos. Le bouton Sons de l'accueil (Accueil et applis › Boutons de l'accueil) coupe ou remet les sons d'un appui.	◀ ▶ to change the sound set or volume: you hear it right away. Only Lumen's sounds change, not the volume of the TV, apps or videos. The Sounds button on the home screen (Home and apps › Home screen buttons) mutes or unmutes in one press.
 Activées	On
 # 4.29.0 : volet des notifications
 Les nouvelles sorties et messages des applis apparaîtront ici.	New releases and messages from apps will show up here.
@@ -907,3 +885,18 @@ GitHub injoignable · vérifie la connexion de la TV	GitHub unreachable · check
 Connexion sécurisée refusée · vérifie la date et l'heure de la TV	Secure connection refused · check the TV's date and time
 Plus assez de place sur la TV · Réglages › Système › Stockage	Not enough space on the TV · Settings › System › Storage
 Lumières éteintes	Lights off
+Avec le son	With sound
+Sans le son	Without sound
+Chaque bouton rond s'affiche ou se masque, pour ce profil. Réglages masqués : touche Menu.	Each round button shows or hides, for this profile. Settings hidden: Menu key.
+Effets visuels	Visual effects
+Films et séries du moment, filtrés sur tes applis : active la clé partagée, ou saisis ta clé TMDB.	Trending films and series, filtered on your apps: turn on the shared key, or enter your TMDB key.
+Langue de Lumen	Lumen language
+Langue et lisibilité	Language and readability
+Les nouveautés des applis s'affichent sur l'accueil, puis restent dans le volet (▲ depuis les boutons du haut).	App news shows on the home screen, then stays in the shade (▲ from the top buttons).
+Les paysages suivent le soleil de ta ville ; animés, les nuages et l'eau bougent.	Landscapes follow your city's sun; when animated, clouds and water move.
+Les épisodes en cours de l'appli sélectionnée s'affichent au-dessus.	Episodes in progress for the selected app show above.
+Mesures : démarrage, images par seconde et mémoire, en haut à gauche.	Metrics: start-up, frames per second and memory, top left.
+Mises à jour	Updates
+Veille et ambiances	Sleep and ambiences
+« Pour toi » reste sur la TV : TMDB ne sait jamais ce que tu regardes.	“For you” stays on the TV: TMDB never knows what you watch.
+◀ ▶ changent le jeu ou le volume : tu l'entends aussitôt. Seuls les sons de Lumen changent.	◀ ▶ change the set or volume: you hear it right away. Only Lumen's sounds change.

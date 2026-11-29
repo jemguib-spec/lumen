@@ -88,14 +88,15 @@ final class SettingsPanel {
     static final int ROOT = 0, FOND = 1, ACCUEIL = 2, VEILLE = 3, AMBIANCES = 4, SYSTEME = 5,
             ABOUT = 6, LICENCES = 7, CREDITS = 8, LICENCE_INTER = 9, CITIES = 10, HIDDEN = 11, SCREENSAVER = 12, LICENCE_GPL = 13, INSTALL = 14,
             PAYSAGES = 15, FOND_AVANCE = 16, VIGNETTES = 17, REPRENDRE = 18, LISIBILITE = 19, DIAG = 20, AFFICHE = 21, TOUCHES = 22, TOUCHE = 23, SONS = 24,
-            NOTIFS = 25, NOTIF_APPS = 26, BOUTONS = 27, SYNC = 28;
-    private static final String[] TITLES = {"Réglages", "Fond d'écran", "Accueil et applis", "Mode veille", "Ambiances",
-            "Système", "À propos", "Licences", "Crédits des fonds", "Police Inter", "Villes", "Applis masquées", "Économiseur d'écran", "Licence de Lumen", "Installation",
-            "Paysages Lumen", "Avancé", "Vignettes et disposition", "Reprendre", "Lisibilité", "Diagnostic", "À l'affiche", "Télécommande", "Fonction de la touche", "Sons",
-            "Notifications", "Applis qui notifient", "Boutons de l'accueil", "Autres TV"};
-    private static final int[] PARENT = {ROOT, ROOT, ROOT, ROOT, ROOT, ROOT, SYSTEME, SYSTEME, LICENCES, LICENCES, FOND, ACCUEIL, VEILLE, LICENCES, SYSTEME,
-            FOND, FOND, ACCUEIL, ACCUEIL, ACCUEIL, SYSTEME, ACCUEIL, ROOT, TOUCHES, ROOT,
-            ROOT, NOTIFS, ACCUEIL, SYSTEME};
+            NOTIFS = 25, NOTIF_APPS = 26, BOUTONS = 27, SYNC = 28, MAJ = 29;
+    private static final String[] TITLES = {"Réglages", "Fond d'écran", "Accueil et applis", "Veille et ambiances", "Ambiances",
+            "Système", "À propos", "À propos et licences", "Crédits des fonds", "Police Inter", "Villes", "Applis masquées", "Économiseur d'écran", "Licence de Lumen", "Installation",
+            "Paysages Lumen", "Avancé", "Vignettes et disposition", "Reprendre", "Langue et lisibilité", "Diagnostic", "À l'affiche", "Télécommande", "Fonction de la touche", "Sons",
+            "Notifications", "Applis qui notifient", "Boutons de l'accueil", "Autres TV", "Mises à jour"};
+    // Ambiances sous la veille, Télécommande dans Système, Langue et lisibilité à la racine, À propos sous les licences
+    private static final int[] PARENT = {ROOT, ROOT, ROOT, ROOT, VEILLE, ROOT, LICENCES, SYSTEME, LICENCES, LICENCES, FOND, ACCUEIL, VEILLE, LICENCES, DIAG,
+            FOND, FOND, ACCUEIL, ACCUEIL, ROOT, SYSTEME, ACCUEIL, SYSTEME, TOUCHES, ROOT,
+            ROOT, NOTIFS, ACCUEIL, SYSTEME, SYSTEME};
     private static boolean[] citiesChanged;
     private static int page = ROOT, lastRubric = -1;
     private static LinearLayout openCard;
@@ -250,20 +251,19 @@ final class SettingsPanel {
                     rubric(a, card, Glyph.IMAGE, L.t("Fond d'écran"), new MainActivity.Value() { @Override public String get() { return L.t(Prefs.SRC_NAMES[a.prefs.source()]); } }, FOND),
                     rubric(a, card, Glyph.HOME, "Accueil et applis", new MainActivity.Value() { @Override public String get() {
                         int st = a.prefs.tileStyle(); return st == Prefs.TILE_WORD ? L.t("Nom de l'appli") : st == Prefs.TILE_BANNER ? L.t("Bannières") : L.t("Icône et nom"); } }, ACCUEIL),
-                    rubric(a, card, Glyph.MOON, "Mode veille", new MainActivity.Value() { @Override public String get() {
+                    rubric(a, card, Glyph.MOON, "Veille et ambiances", new MainActivity.Value() { @Override public String get() {
                         int m = a.prefs.ambientMinutes(); return m <= 0 ? L.t("Jamais") : m + L.t(" min"); } }, VEILLE),
-                    rubric(a, card, Glyph.SPARK, L.t("Ambiances"), null, AMBIANCES),
                     rubric(a, card, Glyph.SOUND, L.t("Sons"), new MainActivity.Value() { @Override public String get() {
                         return a.prefs.sounds() ? L.t(SoundDesign.THEME_NAMES[a.prefs.soundTheme()]) + " · " + L.t(SoundDesign.VOLUME_NAMES[a.prefs.soundVolume()]) : L.t("Coupés"); } }, SONS),
                     rubric(a, card, Glyph.BELL, L.t("Notifications"), new MainActivity.Value() { @Override public String get() {
                         return !a.prefs.notifyOn() ? L.t("Désactivées") : NotifyService.granted(a) ? L.t("Activées") : L.t("À autoriser"); } }, NOTIFS),
                     null,
                     null,
-                    rubric(a, card, Glyph.SWITCH, L.t("Télécommande"), new MainActivity.Value() { @Override public String get() {
-                        int n = linkedKeys(a); return n == 0 ? "" : n + (n > 1 ? L.t(" touches reliées") : L.t(" touche reliée")); } }, TOUCHES),
+                    rubric(a, card, Glyph.DOC, "Langue et lisibilité", new MainActivity.Value() { @Override public String get() {
+                        int i = java.util.Arrays.asList(Lang.CODES).indexOf(a.prefs.lang()); return i < 0 ? "" : Lang.NAMES[i]; } }, LISIBILITE),
                     rubric(a, card, Glyph.GEAR, "Système", new MainActivity.Value() { @Override public String get() {
                         return a.updater.ready() != null ? L.t("Mise à jour prête") : L.t("Lumen ") + a.updater.currentVersion(); } }, SYSTEME)};
-                int[] targets = {FOND, ACCUEIL, VEILLE, AMBIANCES, SONS, NOTIFS, -3, -2, TOUCHES, SYSTEME};
+                int[] targets = {FOND, ACCUEIL, VEILLE, SONS, NOTIFS, -3, -2, LISIBILITE, SYSTEME};
                 for (int i = 0; i < rows.length; i++) {
                     if (rows[i] == null && targets[i] == -3) {
                         col.addView(a.listRow(L.t("Profils"), new MainActivity.Value() {
@@ -316,7 +316,6 @@ final class SettingsPanel {
                 col.addView(rubric(a, card, Glyph.IMAGE, L.t("Paysages Lumen"), new MainActivity.Value() {
                     @Override public String get() { return a.prefs.livingScenes() ? "Animés" : "Fixes"; }
                 }, PAYSAGES), a.rowLp());
-                col.addView(a.section(L.t("Choisir")));
                 col.addView(a.listRow(L.t("Choisir les fonds"), new MainActivity.Value() {
                     @Override public String get() { return "Galerie"; }
                 }, new View.OnClickListener() {
@@ -324,35 +323,6 @@ final class SettingsPanel {
                         // fonds vidéo : on choisit sur aperçus avant tout téléchargement
                         if (a.prefs.source() == Prefs.SRC_VIDEO) VideoPicker.open(a, Online.SCOPE_FONDS, null);
                         else GalleryPanel.openGallery(a);
-                    }
-                }), a.rowLp());
-                col.addView(a.listRow(L.t("Fonds vidéo"), new MainActivity.Value() {
-                    @Override public String get() { return "Aperçus"; }
-                }, new View.OnClickListener() {
-                    @Override public void onClick(View v) { VideoPicker.open(a, Online.SCOPE_FONDS, null); }
-                }), a.rowLp());
-                col.addView(a.listRow(L.t("Fond suivant"), null, new View.OnClickListener() {
-                    @Override public void onClick(View v) { a.wall.next(); a.showNotice("Fond suivant"); }
-                }), a.rowLp());
-                col.addView(a.listRow(L.t("Masquer ce fond"), null, new View.OnClickListener() {
-                    @Override public void onClick(View v) {
-                        WallItem c = a.wall.current();
-                        if (c == null) return;
-                        a.wall.hideCurrent();
-                        a.showNotice("« " + c.title + L.t(" » ne s'affichera plus"));
-                    }
-                }), a.rowLp());
-                col.addView(a.listRow(L.t("Fonds masqués"), new MainActivity.Value() {
-                    @Override public String get() {
-                        int n = a.prefs.hiddenWalls().size();
-                        return n == 0 ? L.t("Aucun") : n + L.t(" · Tout réafficher");
-                    }
-                }, new View.OnClickListener() {
-                    @Override public void onClick(View v) {
-                        if (a.prefs.hiddenWalls().isEmpty()) return;
-                        a.prefs.unhideAllWalls();
-                        a.wall.refreshList();
-                        a.showNotice(L.t("Tous les fonds sont de nouveau affichés"));
                     }
                 }), a.rowLp());
                 col.addView(a.section(L.t("Plus")));
@@ -385,10 +355,39 @@ final class SettingsPanel {
                 }, new Runnable() {
                     @Override public void run() { a.prefs.setSeasonal(!a.prefs.seasonal()); }
                 }), a.rowLp());
-                hint(a, col, L.t("Les paysages suivent le vrai lever et coucher du soleil de ta ville, calculés sur la TV. Animés : nuages, halo du soleil, scintillement de l'eau, étoiles filantes la nuit."));
+                hint(a, col, L.t("Les paysages suivent le soleil de ta ville ; animés, les nuages et l'eau bougent."));
                 break;
             }
             case FOND_AVANCE: {
+                col.addView(a.listRow(L.t("Fonds vidéo"), new MainActivity.Value() {
+                    @Override public String get() { return "Aperçus"; }
+                }, new View.OnClickListener() {
+                    @Override public void onClick(View v) { VideoPicker.open(a, Online.SCOPE_FONDS, null); }
+                }), a.rowLp());
+                col.addView(a.listRow(L.t("Fond suivant"), null, new View.OnClickListener() {
+                    @Override public void onClick(View v) { a.wall.next(); a.showNotice("Fond suivant"); }
+                }), a.rowLp());
+                col.addView(a.listRow(L.t("Masquer ce fond"), null, new View.OnClickListener() {
+                    @Override public void onClick(View v) {
+                        WallItem c = a.wall.current();
+                        if (c == null) return;
+                        a.wall.hideCurrent();
+                        a.showNotice("« " + c.title + L.t(" » ne s'affichera plus"));
+                    }
+                }), a.rowLp());
+                col.addView(a.listRow(L.t("Fonds masqués"), new MainActivity.Value() {
+                    @Override public String get() {
+                        int n = a.prefs.hiddenWalls().size();
+                        return n == 0 ? L.t("Aucun") : n + L.t(" · Tout réafficher");
+                    }
+                }, new View.OnClickListener() {
+                    @Override public void onClick(View v) {
+                        if (a.prefs.hiddenWalls().isEmpty()) return;
+                        a.prefs.unhideAllWalls();
+                        a.wall.refreshList();
+                        a.showNotice(L.t("Tous les fonds sont de nouveau affichés"));
+                    }
+                }), a.rowLp());
                 col.addView(toggle(a, L.t("Vidéos en 4K"), new GlassUi.Bool() {
                     @Override public boolean get() { return a.prefs.video4k(); }
                 }, new Runnable() {
@@ -471,9 +470,6 @@ final class SettingsPanel {
                 col.addView(rubric(a, card, Glyph.RESTART, L.t("Reprendre"), new MainActivity.Value() {
                     @Override public String get() { return a.prefs.topShelf() ? "Activé" : "Désactivé"; }
                 }, REPRENDRE), a.rowLp());
-                col.addView(rubric(a, card, Glyph.DOC, L.t("Lisibilité"), new MainActivity.Value() {
-                    @Override public String get() { return L.t(Prefs.TEXT_SCALE_NAMES[a.prefs.textScale()]) + (a.prefs.highContrast() ? " · contraste" : ""); }
-                }, LISIBILITE), a.rowLp());
                 col.addView(a.section(L.t("Services")));
                 col.addView(rubric(a, card, Glyph.SPARK, L.t("À l'affiche"), new MainActivity.Value() {
                     @Override public String get() { return a.prefs.tmdbKey().isEmpty() ? "Désactivé" : a.prefs.tmdbOwnKey().isEmpty() ? "Clé partagée" : "Ma clé"; }
@@ -512,25 +508,6 @@ final class SettingsPanel {
                     col.addView(a.listRow(L.t("Ouvrir À l'affiche"), null, new View.OnClickListener() {
                         @Override public void onClick(View v) { a.closeOverlay(false); RecoPanel.open(a); }
                     }), a.rowLp());
-                    col.addView(a.section(L.t("Au départ")));
-                    final String[] filterVals = {"mine", ""};
-                    col.addView(a.ui.choiceRow(L.t("Plateformes"), new String[]{L.t("Mes applis"), L.t("Partout")}, new GlassUi.IntValue() {
-                        @Override public int get() { return "".equals(a.prefs.recoFilter()) ? 1 : 0; }
-                    }, new GlassUi.IntSetter() {
-                        @Override public void set(int i) { a.prefs.setRecoFilter(filterVals[i]); }
-                    }), a.rowLp());
-                    final String[] modeVals = {Tmdb.POPULAR, Tmdb.NEW, Tmdb.TOP, Tmdb.FOR_YOU};
-                    col.addView(a.ui.choiceRow(L.t("Sélection"), new String[]{L.t("Populaire"), L.t("Nouveautés"), L.t("Mieux notés"), L.t("Pour toi")}, new GlassUi.IntValue() {
-                        @Override public int get() { return Math.max(0, java.util.Arrays.asList(modeVals).indexOf(a.prefs.recoMode())); }
-                    }, new GlassUi.IntSetter() {
-                        @Override public void set(int i) { a.prefs.setRecoMode(modeVals[i]); }
-                    }), a.rowLp());
-                    final String[] typeVals = {"", "movie", "tv"};
-                    col.addView(a.ui.choiceRow(L.t("Type"), new String[]{L.t("Films et séries"), L.t("Films"), L.t("Séries")}, new GlassUi.IntValue() {
-                        @Override public int get() { return Math.max(0, java.util.Arrays.asList(typeVals).indexOf(a.prefs.recoType())); }
-                    }, new GlassUi.IntSetter() {
-                        @Override public void set(int i) { a.prefs.setRecoType(typeVals[i]); }
-                    }), a.rowLp());
                     col.addView(a.section(L.t("Vie privée")));
                     col.addView(a.listRow(L.t("Historique « Pour toi »"), new MainActivity.Value() {
                         @Override public String get() { int n = a.prefs.recoHistory().size(); return n == 0 ? "Vide" : n + (n > 1 ? " titres" : " titre") + " · OK pour effacer"; }
@@ -540,9 +517,9 @@ final class SettingsPanel {
                     col.addView(a.iconRow(Glyph.TRASH, L.t("Tout désactiver"), null, new View.OnClickListener() {
                         @Override public void onClick(View v) { a.prefs.setTmdbKey(""); a.prefs.setTmdbSharedOk(false); a.prefs.clearRecoHistory(); page(a, card, AFFICHE); a.showNotice("À l'affiche désactivé · Lumen ne contacte plus TMDB"); }
                     }, true), a.rowLp());
-                    hint(a, col, L.t("Les titres ouverts depuis « À l'affiche » nourrissent « Pour toi ». Ils restent sur la TV : seules des listes publiques sont demandées à TMDB, jamais ce que tu regardes."));
+                    hint(a, col, L.t("« Pour toi » reste sur la TV : TMDB ne sait jamais ce que tu regardes."));
                 } else {
-                    hint(a, col, L.t("Films et séries du moment, avec affiches, notes et bandes-annonces, filtrés sur les applis installées. Active la clé partagée du projet, ou saisis ta propre clé gratuite (themoviedb.org › Compte › Paramètres › API). Sans l'un ni l'autre, Lumen ne contacte jamais TMDB."));
+                    hint(a, col, L.t("Films et séries du moment, filtrés sur tes applis : active la clé partagée, ou saisis ta clé TMDB."));
                 }
                 break;
             }
@@ -568,20 +545,16 @@ final class SettingsPanel {
                 }, new Runnable() {
                     @Override public void run() { a.prefs.setShowIcons(!a.prefs.showIcons()); }
                 }), a.rowLp());
-                col.addView(toggle(a, L.t("Verre teinté de la couleur de l'appli"), new GlassUi.Bool() {
-                    @Override public boolean get() { return a.prefs.tintTiles(); }
+                // verre teinté de l'appli, lueur sous l'appli sélectionnée, couleurs accordées au fond : d'un seul interrupteur
+                col.addView(toggle(a, L.t("Effets visuels"), new GlassUi.Bool() {
+                    @Override public boolean get() { return a.prefs.tintTiles() || a.prefs.appGlow() || a.prefs.tintUi(); }
                 }, new Runnable() {
-                    @Override public void run() { a.prefs.setTintTiles(!a.prefs.tintTiles()); }
-                }), a.rowLp());
-                col.addView(toggle(a, L.t("Lueur sous l'appli sélectionnée"), new GlassUi.Bool() {
-                    @Override public boolean get() { return a.prefs.appGlow(); }
-                }, new Runnable() {
-                    @Override public void run() { a.prefs.setAppGlow(!a.prefs.appGlow()); }
-                }), a.rowLp());
-                col.addView(toggle(a, L.t("Couleurs accordées au fond"), new GlassUi.Bool() {
-                    @Override public boolean get() { return a.prefs.tintUi(); }
-                }, new Runnable() {
-                    @Override public void run() { a.prefs.setTintUi(!a.prefs.tintUi()); }
+                    @Override public void run() {
+                        boolean on = !(a.prefs.tintTiles() || a.prefs.appGlow() || a.prefs.tintUi());
+                        a.prefs.setTintTiles(on);
+                        a.prefs.setAppGlow(on);
+                        a.prefs.setTintUi(on);
+                    }
                 }), a.rowLp());
                 hint(a, col, L.t("Les changements s'appliquent en refermant les réglages."));
                 break;
@@ -621,7 +594,7 @@ final class SettingsPanel {
                         } catch (Exception e) { a.showNotice(L.t("À autoriser par ADB : Réglages › Système › Installation")); }
                     }
                 }), a.rowLp());
-                hint(a, col, L.t("Sélectionne une appli de l'accueil : ses épisodes en cours apparaissent au-dessus. ◀ depuis la première vignette ouvre les dernières applis utilisées."));
+                hint(a, col, L.t("Les épisodes en cours de l'appli sélectionnée s'affichent au-dessus."));
                 break;
             }
             case LISIBILITE: {
@@ -662,7 +635,7 @@ final class SettingsPanel {
                 col.addView(a.listRow(L.t("Écouter"), null, new View.OnClickListener() {
                     @Override public void onClick(View v) { Sounds.get(a).preview(); }
                 }), a.rowLp());
-                hint(a, col, L.t("◀ ▶ pour changer de jeu ou de volume : le son se fait entendre aussitôt. Seuls les sons de Lumen changent, pas le volume de la TV, des applis ni des vidéos. Le bouton Sons de l'accueil (Accueil et applis › Boutons de l'accueil) coupe ou remet les sons d'un appui."));
+                hint(a, col, L.t("◀ ▶ changent le jeu ou le volume : tu l'entends aussitôt. Seuls les sons de Lumen changent."));
                 break;
             }
             case BOUTONS: {
@@ -687,7 +660,7 @@ final class SettingsPanel {
                         }
                     }), a.rowLp());
                 }
-                hint(a, col, L.t("Chaque bouton rond du haut de l'accueil s'affiche ou se masque ici, pour ce profil. Les réglages restent accessibles par la touche Menu de la télécommande, ou ▼ puis la recherche « réglages »."));
+                hint(a, col, L.t("Chaque bouton rond s'affiche ou se masque, pour ce profil. Réglages masqués : touche Menu."));
                 break;
             }
             case NOTIFS: {
@@ -717,16 +690,8 @@ final class SettingsPanel {
                 col.addView(rubric(a, card, Glyph.GRID, L.t("Applis qui notifient"), new MainActivity.Value() {
                     @Override public String get() { int n = a.prefs.notifyMuted().size(); return n == 0 ? L.t("Toutes") : n + (n > 1 ? L.t(" coupées") : L.t(" coupée")); }
                 }, NOTIF_APPS), a.rowLp());
-                col.addView(a.listRow(L.t("Dernières notifications"), new MainActivity.Value() {
-                    @Override public String get() { return String.valueOf(NotifyService.items().size()); }
-                }, new View.OnClickListener() {
-                    @Override public void onClick(View v) { a.closeOverlay(false); a.notify.openShade(); }
-                }), a.rowLp());
-                col.addView(a.listRow(L.t("Essayer"), null, new View.OnClickListener() {
-                    @Override public void onClick(View v) { a.notify.sample(); }
-                }), a.rowLp());
                 hint(a, col, granted
-                        ? L.t("Quand une appli annonce une nouvelle sortie, un épisode ou un message, Lumen l'affiche dans une petite carte à gauche de l'accueil, puis la garde dans le volet des notifications : ▲ depuis les boutons du haut, ou la cloche. Retour efface la carte. Rien n'est enregistré ni envoyé ; rien dans un profil enfant.")
+                        ? L.t("Les nouveautés des applis s'affichent sur l'accueil, puis restent dans le volet (▲ depuis les boutons du haut).")
                         : L.t("Android doit d'abord autoriser Lumen à lire les notifications. Si la TV ne propose pas l'écran d'autorisation, depuis un ordinateur : ") + NotifyService.adbCommand(a));
                 break;
             }
@@ -795,6 +760,9 @@ final class SettingsPanel {
                         page(a, card, SCREENSAVER); // Google TV cache ce choix : marche à suivre
                     }
                 }), a.rowLp());
+                col.addView(rubric(a, card, Glyph.SPARK, L.t("Ambiances"), new MainActivity.Value() {
+                    @Override public String get() { return a.prefs.ambianceSound() ? L.t("Avec le son") : L.t("Sans le son"); }
+                }, AMBIANCES), a.rowLp());
                 break;
             }
             case AMBIANCES: {
@@ -816,27 +784,9 @@ final class SettingsPanel {
             }
             case SYSTEME: {
                 a.updater.checkSoon(); // une nouvelle version se voit dès qu'on ouvre cette page
-                col.addView(a.listRow(L.t("Rechercher une mise à jour"), new MainActivity.Value() {
+                col.addView(rubric(a, card, Glyph.UPDATE, L.t("Mises à jour"), new MainActivity.Value() {
                     @Override public String get() { return a.updater.state(); }
-                }, new View.OnClickListener() {
-                    @Override public void onClick(View v) {
-                        if (a.updater.ready() != null) { a.closeOverlay(false); a.installUpdate(); } else a.updater.check(true);
-                    }
-                }), a.rowLp());
-                final String notesFor = a.updater.ready() != null ? a.updater.readyVersion() : a.updater.currentVersion();
-                final String notes = a.prefs.updateNotes(notesFor);
-                if (!notes.isEmpty()) {
-                    col.addView(a.listRow(L.t("Nouveautés"), new MainActivity.Value() {
-                        @Override public String get() { return notesFor; }
-                    }, new View.OnClickListener() {
-                        @Override public void onClick(View v) { About.showNotes(a, notesFor, notes); }
-                    }), a.rowLp());
-                }
-                col.addView(toggle(a, L.t("Mises à jour automatiques"), new GlassUi.Bool() {
-                    @Override public boolean get() { return a.prefs.autoUpdate(); }
-                }, new Runnable() {
-                    @Override public void run() { a.prefs.setAutoUpdate(!a.prefs.autoUpdate()); }
-                }), a.rowLp());
+                }, MAJ), a.rowLp());
                 col.addView(a.listRow(L.t("Stockage"), new MainActivity.Value() {
                     @Override public String get() { long[] s = a.online.storage(); return Online.human(s[0] + s[1] + s[2] + s[3]) + " utilisés"; }
                 }, new View.OnClickListener() {
@@ -867,20 +817,39 @@ final class SettingsPanel {
                 col.addView(rubric(a, card, Glyph.TV, L.t("Autres TV"), new MainActivity.Value() {
                     @Override public String get() { return a.pair.paired() ? L.t("Reliée à « ") + a.pair.peerName() + L.t(" »") : L.t("Relier deux TV"); }
                 }, SYNC), a.rowLp());
-                col.addView(a.section(L.t("Informations")));
-                col.addView(a.listRow(L.t("Assistant de premier démarrage"), new MainActivity.Value() {
-                    @Override public String get() { return L.t("Recommencer"); }
-                }, new View.OnClickListener() {
-                    @Override public void onClick(View v) { a.closeOverlay(false); Onboarding.restart(a); }
-                }), a.rowLp());
-                col.addView(rubric(a, card, Glyph.HOME, L.t("Installation"), new MainActivity.Value() {
-                    @Override public String get() { return Install.isHome(a) ? "Terminée" : "À finir"; }
-                }, INSTALL), a.rowLp());
+                col.addView(a.section(L.t("Plus")));
+                col.addView(rubric(a, card, Glyph.SWITCH, L.t("Télécommande"), new MainActivity.Value() {
+                    @Override public String get() { int n = linkedKeys(a); return n == 0 ? "" : n + (n > 1 ? L.t(" touches reliées") : L.t(" touche reliée")); }
+                }, TOUCHES), a.rowLp());
                 col.addView(rubric(a, card, Glyph.GEAR, L.t("Diagnostic"), new MainActivity.Value() {
                     @Override public String get() { int n = CrashLog.count(a); return n == 0 ? "Aucune erreur" : n + (n > 1 ? " erreurs" : " erreur"); }
                 }, DIAG), a.rowLp());
-                col.addView(rubric(a, card, Glyph.INFO, L.t("À propos"), null, ABOUT), a.rowLp());
-                col.addView(rubric(a, card, Glyph.DOC, L.t("Licences"), null, LICENCES), a.rowLp());
+                col.addView(rubric(a, card, Glyph.INFO, L.t("À propos et licences"), null, LICENCES), a.rowLp());
+                break;
+            }
+            case MAJ: {
+                a.updater.checkSoon();
+                col.addView(a.listRow(L.t("Rechercher une mise à jour"), new MainActivity.Value() {
+                    @Override public String get() { return a.updater.state(); }
+                }, new View.OnClickListener() {
+                    @Override public void onClick(View v) {
+                        if (a.updater.ready() != null) { a.closeOverlay(false); a.installUpdate(); } else a.updater.check(true);
+                    }
+                }), a.rowLp());
+                final String notesFor = a.updater.ready() != null ? a.updater.readyVersion() : a.updater.currentVersion();
+                final String notes = a.prefs.updateNotes(notesFor);
+                if (!notes.isEmpty()) {
+                    col.addView(a.listRow(L.t("Nouveautés"), new MainActivity.Value() {
+                        @Override public String get() { return notesFor; }
+                    }, new View.OnClickListener() {
+                        @Override public void onClick(View v) { About.showNotes(a, notesFor, notes); }
+                    }), a.rowLp());
+                }
+                col.addView(toggle(a, L.t("Mises à jour automatiques"), new GlassUi.Bool() {
+                    @Override public boolean get() { return a.prefs.autoUpdate(); }
+                }, new Runnable() {
+                    @Override public void run() { a.prefs.setAutoUpdate(!a.prefs.autoUpdate()); }
+                }), a.rowLp());
                 break;
             }
             case TOUCHES: {
@@ -923,15 +892,6 @@ final class SettingsPanel {
                 col.addView(a.listRow(L.t("Redémarrer Lumen"), null, new View.OnClickListener() {
                     @Override public void onClick(View v) { a.restartLumenNicely(); }
                 }), a.rowLp());
-                col.addView(a.listRow(L.t("Paramètres de la TV"), null, new View.OnClickListener() {
-                    @Override public void onClick(View v) {
-                        try {
-                            Intent i = new Intent(Settings.ACTION_SETTINGS);
-                            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                            a.startActivity(i);
-                        } catch (Exception e) { a.showNotice(L.t("Paramètres indisponibles")); }
-                    }
-                }), a.rowLp());
                 col.addView(toggle(a, L.t("Mesures à l'écran"), new GlassUi.Bool() {
                     @Override public boolean get() { return a.prefs.showPerf(); }
                 }, new Runnable() {
@@ -950,13 +910,24 @@ final class SettingsPanel {
                 }, new View.OnClickListener() {
                     @Override public void onClick(View v) { Tips.reset(a); a.showNotice("Les conseils reviendront aux prochains démarrages"); }
                 }), a.rowLp());
-                hint(a, col, L.t("Mesures : temps de démarrage, images par seconde, mémoire et processeur, en haut à gauche. Tout reste sur la TV."));
+                col.addView(a.listRow(L.t("Assistant de premier démarrage"), new MainActivity.Value() {
+                    @Override public String get() { return L.t("Recommencer"); }
+                }, new View.OnClickListener() {
+                    @Override public void onClick(View v) { a.closeOverlay(false); Onboarding.restart(a); }
+                }), a.rowLp());
+                col.addView(rubric(a, card, Glyph.HOME, L.t("Installation"), new MainActivity.Value() {
+                    @Override public String get() { return Install.isHome(a) ? "Terminée" : "À finir"; }
+                }, INSTALL), a.rowLp());
+                hint(a, col, L.t("Mesures : démarrage, images par seconde et mémoire, en haut à gauche."));
                 break;
             }
             case SYNC: SyncPanel.fill(a, col); break;
             case ABOUT: About.fillAbout(a, col); break;
             case INSTALL: Install.fill(a, card, col); break;
-            case LICENCES: About.fillLicences(a, card, col); break;
+            case LICENCES:
+                col.addView(rubric(a, card, Glyph.INFO, L.t("À propos"), null, ABOUT), a.rowLp());
+                About.fillLicences(a, card, col);
+                break;
             case CREDITS: About.fillCredits(a, col); break;
             case LICENCE_INTER: About.fillText(a, col, "fonts/LICENCE-Inter.txt"); break;
             case LICENCE_GPL: About.fillText(a, col, "LICENSE.txt"); break;
