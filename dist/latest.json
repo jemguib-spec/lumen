@@ -1,7 +1,7 @@
 {
-  "version": "4.38.3",
-  "size": 4183552,
-  "sha256": "6283d0ea741e080ff23f77224b72e6c92a5da977379096b54b1aa1bb557daa0b",
-  "file": "Lumen-4.38.3.apk",
-  "notes": "- Page Maison : la sélection reste sur ce que tu règles. Quand tu fermes la carte d'une lumière ou du chauffage, elle revient sur sa tuile, sans changer la pièce affichée derrière.\n- Tant qu'une carte est ouverte, les flèches restent dans la carte : on ne peut plus atterrir par erreur sur « Tout éteindre » ou une pièce derrière.\n- En remontant des tuiles vers les pièces, la sélection arrive sur la pièce affichée, pas sur la carte juste au-dessus (qui ouvrait une autre pièce). ◀ ▶ dans la rangée des pièces passent toujours de l'une à l'autre."
+  "version": "4.39.0",
+  "size": 4187648,
+  "sha256": "e656c73a51602890771f72f93bd046b114fb06eb940b498cfdc30259a8a7bcbe",
+  "file": "Lumen-4.39.0.apk",
+  "notes": "- Page Maison : chaque pièce a sa petite icône (canapé, lit, casserole, table, bureau, porte, arbre…), devinée de son nom. Quand d'autres pièces sont cachées à droite, un fondu et une flèche › le montrent.\n- Les appareils qui ne répondent pas (« Indisponible ») passent à la fin, grisés.\n- Les noms des appareils sont plus gros. Une lumière allumée prend franchement la couleur de son ampoule : un blanc reste un blanc, au lieu de tout faire virer au rose-orangé.\n- Sur l'accueil, sous la date : la maison en un coup d'œil (« 20,5° · 24 lumières »). OK dessus ouvre la page Maison.\n- Mises à jour : un message clair au lieu de « Vérification impossible » (GitHub injoignable, plus assez de place, date de la TV, GitHub qui demande d'attendre). Une version annoncée mais pas encore servie par GitHub est réessayée toute seule 10 minutes plus tard. La raison exacte d'un échec est notée dans Réglages › Système › Diagnostic › Journal d'erreurs."
 }
