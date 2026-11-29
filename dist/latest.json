@@ -1,7 +1,7 @@
 {
-  "version": "4.47.0",
+  "version": "4.47.1",
   "size": 4240896,
-  "sha256": "d0cddebd99155b806010305396e4d7c410d15ae7a59ad52e4e86c59930fdaa10",
-  "file": "Lumen-4.47.0.apk",
-  "notes": "- **Ciné-Match : une vraie catégorie « Déjà vu »** (▼). Au lieu du tampon « NON », la carte demande « Tu as aimé ? » : ◀ Pas aimé, ▼ Bof, ▶ Adoré. Un film déjà vu et adoré en dit plus qu'un simple « oui » : il compte davantage, et ses titres proches seront proposés. Un déjà-vu n'est plus jamais reproposé. Retour revient à la carte.\n- **Ciné-Match apprend vraiment à te connaître** :\n  - l'hésitation compte : un « oui » immédiat pèse plus qu'un « oui » après un long moment, et un « non » hésitant pèse moins (il veut dire « peut-être ») ;\n  - regarder la bande-annonce (▲) est un petit signe d'intérêt ;\n  - au début, Lumen varie les genres d'une carte à l'autre pour apprendre plus vite ce que tu aimes.\n- **Tu vois ce qu'il a appris** : sur la carte, « ♥ Parce que tu aimes : Science-Fiction · Christopher Nolan · Années 2010 ». Sur l'écran de départ : « Lumen te connaît (42 votes) · Tu aimes : … · Moins : … »."
+  "sha256": "ef1f7dee5d2d878512c845a8cf89fa95142180d143a170de4f713a07ce4921a5",
+  "file": "Lumen-4.47.1.apk",
+  "notes": "- Ciné-Match : l'accueil ne se voit plus derrière. Seule l'image du film en cours est en fond, sur un noir profond.\n- Quand un panneau est ouvert (Ciné-Match, À l'affiche, Réglages, Maison…), la sélection ne peut plus en sortir : la pastille de la maison sous l'heure n'est plus atteignable derrière.\n- Ciné-Match : pendant le choix Films / Séries, le duel ou le gagnant, la sélection ne peut plus disparaître sur une zone invisible."
 }
