@@ -98,9 +98,13 @@ final class SwipePanel {
     private void show(boolean ask) {
         root = a.openOverlay(new Runnable() { @Override public void run() { if (live == SwipePanel.this) { live = null; PhoneDuo.stop(); } } });
         live = this;
+        // fond opaque : seule l'image du film se voit derrière la carte, jamais l'accueil
+        View base = new View(a);
+        base.setBackgroundColor(0xFF05070B);
+        root.addView(base, MainActivity.match());
         backdrop = new ImageView(a);
         backdrop.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        backdrop.setAlpha(0.35f);
+        backdrop.setAlpha(0.45f);
         root.addView(backdrop, MainActivity.match());
         View shade = new View(a);
         shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{0xF205070B, 0xCC05070B, 0x9905070B}));
@@ -180,13 +184,13 @@ final class SwipePanel {
         }
         box.addView(row);
         stageBox.addView(box, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
-        duelMode = true; // les flèches passent d'une pastille à l'autre (pas de vote)
+        setDuel(true); // les flèches passent d'une pastille à l'autre (pas de vote)
         hint.setText(L.t("OK pour commencer"));
         if (focus != null) focus.requestFocus();
     }
 
     private void start() {
-        duelMode = false;
+        setDuel(false);
         title.setText(L.t("Ciné-Match") + ("movie".equals(type) ? "  ·  " + L.t("Films") : "tv".equals(type) ? "  ·  " + L.t("Séries") : ""));
         hint.setText(L.t("◀ Non     ▶ Oui     ▼ Déjà vu     ▲ Bande-annonce     OK On regarde ça"));
         stageKeys.requestFocus();
@@ -195,6 +199,15 @@ final class SwipePanel {
     }
 
     private View stageKeys;
+
+    /**
+     * Pastilles à l'écran (Films / Séries, duel, gagnant) : les flèches passent de l'une à l'autre et la
+     * vue des touches (invisible) ne peut plus recevoir la sélection ; sinon elle la garde pour voter.
+     */
+    private void setDuel(boolean on) {
+        duelMode = on;
+        if (stageKeys != null) stageKeys.setFocusable(!on);
+    }
 
     private boolean onSwipeKey(int code, KeyEvent ev) {
         if (duelMode) return false;
@@ -637,17 +650,17 @@ final class SwipePanel {
         LinearLayout row = new LinearLayout(a);
         row.setGravity(Gravity.CENTER);
         final View duel = pill(row, L.t("Le duel"), new Runnable() { @Override public void run() { duel(new ArrayList<>(liked)); } });
-        pill(row, L.t("Continuer"), new Runnable() { @Override public void run() { duelMode = false; stageKeys.requestFocus(); next(); } });
+        pill(row, L.t("Continuer"), new Runnable() { @Override public void run() { setDuel(false); stageKeys.requestFocus(); next(); } });
         box.addView(row);
         stageBox.addView(box, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
-        duelMode = true;
+        setDuel(true);
         hint.setText("");
         duel.requestFocus();
     }
 
     /** Deux affiches côte à côte : ◀ garde celle de gauche, ▶ celle de droite ; la gagnante affronte la suivante. */
     private void duel(final List<Tmdb.Title> left) {
-        duelMode = true;
+        setDuel(true);
         if (left.size() == 1) { winner(left.get(0)); return; }
         stageBox.removeAllViews();
         final Tmdb.Title x = left.get(0), y = left.get(1);
@@ -740,7 +753,7 @@ final class SwipePanel {
         });
         pill(row, L.t("Bande-annonce"), new Runnable() { @Override public void run() { trailer(t); } });
         pill(row, L.t("Rejouer"), new Runnable() {
-            @Override public void run() { duelMode = false; liked.clear(); updateCount(); hint.setText(L.t("◀ Non     ▶ Oui     ▼ Déjà vu     ▲ Bande-annonce     OK On regarde ça")); stageKeys.requestFocus(); next(); }
+            @Override public void run() { setDuel(false); liked.clear(); updateCount(); hint.setText(L.t("◀ Non     ▶ Oui     ▼ Déjà vu     ▲ Bande-annonce     OK On regarde ça")); stageKeys.requestFocus(); next(); }
         });
         box.addView(row);
         stageBox.addView(box, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));

@@ -1592,9 +1592,21 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         growFrom(o, focusBeforeOverlay);
         homeLayer.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
         appsLayer.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        // et tout le reste derrière (heure et pastille de la maison, légende…) : on n'agit que sur le panneau ouvert
+        blockedBehind.clear();
+        for (int i = 0; i < root.getChildCount(); i++) {
+            View c = root.getChildAt(i);
+            if (c == o || c == homeLayer || c == appsLayer || !(c instanceof ViewGroup)) continue;
+            ViewGroup g = (ViewGroup) c;
+            blockedBehind.put(g, g.getDescendantFocusability());
+            g.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        }
         overlay = o;
         return o;
     }
+
+    /** Groupes de l'écran bloqués pendant qu'un panneau est ouvert, avec leur réglage d'avant. */
+    private final java.util.Map<ViewGroup, Integer> blockedBehind = new java.util.HashMap<>();
 
     /** Centre (à l'écran) du bouton qui a ouvert le panneau ; le panneau y retourne en se fermant. */
     private float[] overlayOrigin;
@@ -1641,6 +1653,8 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         if (overlay == null) return;
         final FrameLayout o = overlay;
         overlay = null;
+        for (java.util.Map.Entry<ViewGroup, Integer> b : blockedBehind.entrySet()) b.getKey().setDescendantFocusability(b.getValue());
+        blockedBehind.clear();
         appsLayer.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
         if (!appsOpen) homeLayer.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
         Runnable cb = onOverlayClosed;

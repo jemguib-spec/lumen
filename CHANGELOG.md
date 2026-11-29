@@ -2,6 +2,12 @@
 
 Chaque version a sa section « ## version ». `tools/publish.sh` publie le texte de la section dans la GitHub Release et dans `dist/latest.json` : c'est ce que la TV affiche dans Réglages › Système › Nouveautés.
 
+## 4.47.1
+
+- Ciné-Match : l'accueil ne se voit plus derrière. Seule l'image du film en cours est en fond, sur un noir profond.
+- Quand un panneau est ouvert (Ciné-Match, À l'affiche, Réglages, Maison…), la sélection ne peut plus en sortir : la pastille de la maison sous l'heure n'est plus atteignable derrière.
+- Ciné-Match : pendant le choix Films / Séries, le duel ou le gagnant, la sélection ne peut plus disparaître sur une zone invisible.
+
 ## 4.47.0
 
 - **Ciné-Match : une vraie catégorie « Déjà vu »** (▼). Au lieu du tampon « NON », la carte demande « Tu as aimé ? » : ◀ Pas aimé, ▼ Bof, ▶ Adoré. Un film déjà vu et adoré en dit plus qu'un simple « oui » : il compte davantage, et ses titres proches seront proposés. Un déjà-vu n'est plus jamais reproposé. Retour revient à la carte.
