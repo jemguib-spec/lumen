@@ -28,21 +28,53 @@ final class RemoteKeys {
      * codes Android ; sur les télécommandes infrarouges, codes matériels « s… ») → paquet de l'appli.
      * Sans l'accueil Google, ils ne faisaient plus rien : Lumen ouvre l'appli lui-même.
      */
-    static String appButton(String id) {
+    static String appButton(String id) { return appButton(id, ""); }
+
+    static final String NETFLIX = "com.netflix.ninja", YOUTUBE = "com.google.android.youtube.tv",
+            PRIME = "com.amazon.amazonvideo.livingroom", DISNEY = "com.disney.disneyplus";
+
+    /**
+     * Appli d'un bouton d'appli, selon la marque (Build.MANUFACTURER) : relevés communautaires sur les
+     * vraies télécommandes. Les codes varient d'un modèle à l'autre : un bouton absent de la table
+     * se relie en un geste (« Relier ce bouton ? », « Configurer mes boutons »).
+     */
+    static String appButton(String id, String manufacturer) {
         if (id == null) return null;
-        switch (id) {
-            case "k4062": case "s566": return "com.netflix.ninja";
-            case "k4065": case "s569": return "com.google.android.youtube.tv";
-            case "k4099": return "com.amazon.amazonvideo.livingroom";
-            case "k4160": return "com.apple.atve.androidtv.appletv";
-            case "k4163": return "tv.pluto.android";
-            case "k4061": return "com.disney.disneyplus";
-            default: return null;
+        String m = manufacturer == null ? "" : manufacturer.toLowerCase(java.util.Locale.ROOT);
+        int k = keyOf(id), sc = scanOf(id);
+        // TCL (télécommandes Bluetooth RC813… : codes propres ; infrarouges : codes matériels)
+        switch (k) {
+            case 4062: return NETFLIX;
+            case 4065: return YOUTUBE;
+            case 4099: return PRIME;
+            case 4160: return "com.apple.atve.androidtv.appletv";
+            case 4163: return "tv.pluto.android";
+            case 4061: return DISNEY;
+            default: break;
         }
+        if (k == -1 && m.contains("tcl")) {
+            if (sc == 566) return NETFLIX;
+            if (sc == 569) return YOUTUBE;
+        }
+        // Sony BRAVIA : 196 porte plusieurs applis, le code matériel tranche
+        if (m.contains("sony")) {
+            if (k == 196 && sc == 485) return YOUTUBE;
+            if (k == 196 && sc == 490) return PRIME;
+            if (k == 196 && sc == 491) return DISNEY;
+            if (k == 189) return PRIME;
+            if (k == 201) return YOUTUBE;
+        }
+        if (m.contains("xiaomi") && k == 193) return NETFLIX;   // Mi Box S : BUTTON_6
+        if (m.contains("nvidia") && k == 199) return NETFLIX;   // SHIELD : BUTTON_12
+        // télécommandes Google TV (Chromecast, Streamer, et nombre de TV) : YouTube 190, Netflix 191
+        if (k == 191) return NETFLIX;
+        if (k == 190) return YOUTUBE;
+        if (sc == 393) return NETFLIX;                          // KEY_VIDEO : Netflix sur SHIELD et Mi Box
+        return null;
     }
 
     /** L'engrenage ⚙ : 176 (Android), 83 (télécommandes TCL Google TV), s561 (TCL infrarouge). */
-    static boolean settingsKey(String id) { return "k176".equals(id) || "k83".equals(id) || "s561".equals(id); }
+    static boolean settingsKey(String id) { int k = keyOf(id); return k == 176 || k == 83 || "s561".equals(id); }
 
     /**
      * Rôle d'une touche jamais reliée, sur l'accueil de Lumen seulement (ailleurs, l'appli à l'écran
@@ -68,7 +100,52 @@ final class RemoteKeys {
      */
     static String id(int keyCode, int scanCode) {
         if (keyCode == 0) return scanCode > 0 ? "s" + scanCode : null;
-        return mappable(keyCode) ? "k" + keyCode : null;
+        if (!mappable(keyCode)) return null;
+        // boutons « manette » 1 à 16 : plusieurs marques y mettent plusieurs boutons d'appli (Sony : YouTube,
+        // Prime Video et Disney+ sur le même 196) ; le code matériel les distingue : « k196s485 »
+        return ambiguous(keyCode) && scanCode > 0 && scanCode < 100000 ? "k" + keyCode + "s" + scanCode : "k" + keyCode;
+    }
+
+    /** Codes partagés par plusieurs boutons selon la marque (KEYCODE_BUTTON_1 à 16). */
+    static boolean ambiguous(int keyCode) { return keyCode >= 188 && keyCode <= 203; }
+
+    /** « k196s485 » → « k196 » (identifiant sans le code matériel) ; inchangé sinon. */
+    static String base(String id) {
+        if (id == null || id.length() < 2 || id.charAt(0) != 'k') return id;
+        int s = id.indexOf('s');
+        return s > 0 ? id.substring(0, s) : id;
+    }
+
+    /** Fonction reliée à une touche : celle du bouton précis, sinon celle de son code (liaisons d'avant la 4.42). */
+    static String find(Map<String, String> keys, String id) {
+        if (keys == null || id == null) return null;
+        String a = keys.get(id);
+        return a != null ? a : keys.get(base(id));
+    }
+
+    /** Code Android d'un identifiant (-1 pour un code matériel seul). */
+    static int keyOf(String id) {
+        if (id == null || id.length() < 2 || id.charAt(0) != 'k') return -1;
+        return digits(base(id), 1);
+    }
+
+    /** Code matériel d'un identifiant (-1 s'il n'en a pas). */
+    static int scanOf(String id) {
+        if (id == null || id.length() < 2) return -1;
+        if (id.charAt(0) == 's') return digits(id, 1);
+        int s = id.indexOf('s');
+        return s > 0 ? digits(id, s + 1) : -1;
+    }
+
+    private static int digits(String t, int from) {
+        if (t == null || from >= t.length() || t.length() - from > 6) return -1;
+        int n = 0;
+        for (int i = from; i < t.length(); i++) {
+            char ch = t.charAt(i);
+            if (ch < '0' || ch > '9') return -1;
+            n = n * 10 + (ch - '0');
+        }
+        return n;
     }
 
     /** Codes Android (KeyEvent.KEYCODE_…) d'une télécommande qui n'ont pas de rôle dans Lumen. */
@@ -91,9 +168,13 @@ final class RemoteKeys {
 
     /** Nom affiché d'une touche à partir de son identifiant. */
     static String name(String id) {
-        int n = number(id);
+        int n = number(base(id));
         if (id == null || n < 0) return L.t("Touche inconnue");
         if (id.charAt(0) == 's') return L.t("Touche spéciale ") + n;
+        String app = appButton(id);
+        if (NETFLIX.equals(app)) return L.t("Bouton Netflix");
+        if (YOUTUBE.equals(app)) return L.t("Bouton YouTube");
+        if (PRIME.equals(app)) return L.t("Bouton Prime Video");
         if (n >= 7 && n <= 16) return L.t("Touche ") + (n - 7);
         if (n >= 131 && n <= 142) return L.t("Touche ") + "F" + (n - 130);
         if (n >= 188 && n <= 203) return L.t("Bouton ") + (n - 187);
@@ -169,9 +250,11 @@ final class RemoteKeys {
     }
 
     static boolean validId(String id) {
-        int n = number(id);
-        if (n <= 0) return false;
-        return id.charAt(0) == 's' || mappable(n);
+        if (id == null || id.length() < 2 || id.length() > 14) return false;
+        if (id.charAt(0) == 's') { int n = number(id); return n > 0; }
+        int k = keyOf(id);
+        if (k <= 0 || !mappable(k)) return false;
+        return id.equals("k" + k) || (ambiguous(k) && scanOf(id) > 0 && id.equals("k" + k + "s" + scanOf(id)));
     }
 
     private static int number(String id) {

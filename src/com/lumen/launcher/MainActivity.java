@@ -1052,7 +1052,7 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
     private String pendingRemoteKey;
 
     private boolean onRemoteKey(String id, KeyEvent e, boolean down) {
-        String action = prefs.remoteKeys().get(id);
+        String action = RemoteKeys.find(prefs.remoteKeys(), id);
         // ⚙ quand l'accueil Google est désactivé : la TV n'en fait plus rien, même « laissée à la TV »
         String d = action == null ? RemoteService.defaultAction(this, id, true) : RemoteKeys.NONE.equals(action) ? RemoteService.defaultAction(this, id) : null;
         if (d != null) action = d;
@@ -1101,7 +1101,7 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
             askRemoteKeyId = null;
             // la TV a ouvert quelque chose (Paramètres, une appli…) ou l'écran a changé : on ne demande rien
             if (id == null || !resumedNow || !hasWindowFocus() || overlay != null || movingTile != null
-                    || ambientOn || idle || ambiance != null || prefs.remoteKeys().containsKey(id)) return;
+                    || ambientOn || idle || ambiance != null || RemoteKeys.find(prefs.remoteKeys(), id) != null) return;
             RemoteKeyPanel.ask(MainActivity.this, id);
         }
     };

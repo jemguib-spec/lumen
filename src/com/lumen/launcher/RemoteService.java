@@ -178,12 +178,25 @@ public class RemoteService extends AccessibilityService {
 
     /** Fonction d'une touche jamais reliée : l'engrenage ouvre les Paramètres de la TV quand l'accueil Google ne le fait plus. */
     static String defaultAction(Context c, String id) {
-        if (!googleHomeOff(c)) return null; // l'accueil Google s'en charge
-        if (RemoteKeys.settingsKey(id)) return RemoteKeys.TV_SETTINGS;
-        // bouton d'appli (Netflix, Prime Video, YouTube…) : l'appli, si elle est installée
-        String pkg = RemoteKeys.appButton(id);
+        boolean googleOff = googleHomeOff(c);
+        // ⚙ : seulement sans l'accueil Google (sinon il ouvre son propre panneau)
+        if (RemoteKeys.settingsKey(id)) return googleOff ? RemoteKeys.TV_SETTINGS : null;
+        // bouton d'appli (Netflix, Prime Video, YouTube…) : dès que Lumen est l'accueil, quelle que soit la
+        // marque (Philips, Sony, Hisense… ont aussi leur propre accueil) ; au pire l'appli s'ouvre deux fois
+        if (!googleOff && !isLumenHome(c)) return null;
+        String pkg = RemoteKeys.appButton(id, Build.MANUFACTURER);
         String key = pkg == null ? null : launchKey(c, pkg);
         return key == null ? null : RemoteKeys.APP_PREFIX + key;
+    }
+
+    private static volatile long homeAt;
+    private static volatile boolean lumenHome;
+
+    /** Lumen est-il l'écran d'accueil choisi ? (relu au plus une fois par minute) */
+    static boolean isLumenHome(Context c) {
+        long now = System.currentTimeMillis();
+        if (now - homeAt > 60_000) { lumenHome = Install.isHome(c); homeAt = now; }
+        return lumenHome;
     }
 
     /** « paquet/activité » de l'écran d'accueil TV d'une appli installée et activée, ou null. */
@@ -224,7 +237,7 @@ public class RemoteService extends AccessibilityService {
             return true;
         }
         Prefs p = new Prefs(this);
-        String action = p.remoteKeys().get(id);
+        String action = RemoteKeys.find(p.remoteKeys(), id);
         // jamais reliée : rôle par défaut ; « laissée à la TV » : seul l'engrenage est repris (la TV n'en fait plus rien)
         String d = action == null ? defaultAction(this, id, home) : RemoteKeys.NONE.equals(action) ? defaultAction(this, id) : null;
         if (d != null) action = d;

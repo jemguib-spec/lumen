@@ -2,6 +2,13 @@
 
 Chaque version a sa section « ## version ». `tools/publish.sh` publie le texte de la section dans la GitHub Release et dans `dist/latest.json` : c'est ce que la TV affiche dans Réglages › Système › Nouveautés.
 
+## 4.42.0
+
+- Boutons Netflix, Prime Video, YouTube et ⚙ pour toutes les marques, plus seulement TCL : Google (Chromecast, Google TV Streamer et TV avec télécommande Google : YouTube 190, Netflix 191), Sony BRAVIA (dont les modèles qui envoient le même code pour YouTube, Prime Video et Disney+), Xiaomi Mi Box, NVIDIA SHIELD, TCL. ⚙ ouvre les Paramètres de la TV.
+- Deux boutons qui envoient le même code sont maintenant distingués par leur code matériel : relier l'un ne relie plus l'autre. Les boutons déjà reliés restent reliés.
+- Les boutons d'appli marchent dès que Lumen est l'écran d'accueil, y compris sur les TV dont l'accueil d'origine n'est pas celui de Google (Philips…).
+- Pour une télécommande dont Lumen ne connaît pas les codes : appuie sur le bouton depuis l'accueil, Lumen propose Netflix, Prime Video, YouTube en premier ; ou Réglages › Système › Télécommande › Configurer mes boutons.
+
 ## 4.41.1
 
 - Boutons ⚙, Netflix, Prime Video et YouTube des télécommandes TCL Google TV : Lumen reconnaît enfin leurs vrais codes. L'engrenage envoie le code 83 (pas 176), et Prime Video, Apple TV et Pluto TV envoient des codes au-delà de 4095, que Lumen ignorait. Ils ouvrent maintenant directement Netflix, Prime Video, YouTube (et Apple TV, Pluto TV, Disney+ s'ils sont installés), sans rien demander, et ⚙ ouvre les Paramètres de la TV. Le bouton TCL Channel reste géré par la TV.

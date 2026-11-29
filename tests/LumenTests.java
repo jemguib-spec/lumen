@@ -800,8 +800,25 @@ public class LumenTests {
                 && "k4099".equals(RemoteKeys.id(4099, 752)) && "k4160".equals(RemoteKeys.id(4160, 652))
                 && RemoteKeys.settingsKey("k83") && RemoteKeys.settingsKey("k176") && RemoteKeys.settingsKey("s561")
                 && "com.netflix.ninja".equals(RemoteKeys.appButton("k4062")) && "com.amazon.amazonvideo.livingroom".equals(RemoteKeys.appButton("k4099"))
-                && "com.google.android.youtube.tv".equals(RemoteKeys.appButton("k4065")) && "com.netflix.ninja".equals(RemoteKeys.appButton("s566"))
+                && "com.google.android.youtube.tv".equals(RemoteKeys.appButton("k4065")) && "com.netflix.ninja".equals(RemoteKeys.appButton("s566", "TCL"))
                 && RemoteKeys.appButton("k172") == null && RemoteKeys.validId("k4099"));
+        // toutes marques : boutons qui partagent un code (Sony 196) distingués par le code matériel
+        java.util.Map<String, String> old = new java.util.HashMap<>();
+        old.put("k191", RemoteKeys.APP_PREFIX + "com.netflix.ninja/.Main");
+        check("télécommande : boutons au même code distingués, anciennes liaisons toujours lues",
+                "k196s485".equals(RemoteKeys.id(196, 485)) && "k196s490".equals(RemoteKeys.id(196, 490)) && "k196".equals(RemoteKeys.id(196, 0))
+                && RemoteKeys.validId("k196s485") && !RemoteKeys.validId("k4062s242") && !RemoteKeys.validId("k196s")
+                && "k196".equals(RemoteKeys.base("k196s485")) && RemoteKeys.scanOf("k196s485") == 485 && RemoteKeys.keyOf("k196s485") == 196
+                && RemoteKeys.find(old, "k191s758") != null && RemoteKeys.find(old, "k190s1") == null
+                && "k196s485".equals(RemoteKeys.parse(RemoteKeys.with("", "k196s485", RemoteKeys.APPS)).keySet().iterator().next()));
+        check("télécommande : boutons d'appli selon la marque (Google, Sony, Xiaomi, NVIDIA, TCL)",
+                RemoteKeys.YOUTUBE.equals(RemoteKeys.appButton("k190s119", "Google")) && RemoteKeys.NETFLIX.equals(RemoteKeys.appButton("k191s758", "Sony"))
+                && RemoteKeys.YOUTUBE.equals(RemoteKeys.appButton("k196s485", "Sony")) && RemoteKeys.PRIME.equals(RemoteKeys.appButton("k196s490", "Sony"))
+                && RemoteKeys.DISNEY.equals(RemoteKeys.appButton("k196s491", "Sony")) && RemoteKeys.appButton("k196s485", "Philips") == null
+                && RemoteKeys.PRIME.equals(RemoteKeys.appButton("k189s652", "Sony")) && RemoteKeys.NETFLIX.equals(RemoteKeys.appButton("k193s393", "Xiaomi"))
+                && RemoteKeys.NETFLIX.equals(RemoteKeys.appButton("k199s393", "NVIDIA")) && RemoteKeys.NETFLIX.equals(RemoteKeys.appButton("k4062", "TCL"))
+                && RemoteKeys.NETFLIX.equals(RemoteKeys.appButton("s566", "TCL")) && RemoteKeys.appButton("s566", "Philips") == null
+                && RemoteKeys.settingsKey("k176") && RemoteKeys.settingsKey("k83"));
         check("télécommande : bouton propre au fabricant de la TV repérable", "k2001".equals(RemoteKeys.id(2001, 0)) && RemoteKeys.validId("k2001"));
         check("télécommande : ancien nom des Paramètres de la TV toujours lu", RemoteKeys.validAction(RemoteKeys.ANDROID_SETTINGS)
                 && RemoteKeys.tvSettings(RemoteKeys.ANDROID_SETTINGS) && RemoteKeys.tvSettings(RemoteKeys.TV_SETTINGS));

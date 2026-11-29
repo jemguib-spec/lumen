@@ -38,7 +38,7 @@ final class RemoteKeyPanel {
         card.removeAllViews();
         a.rowRefreshers.clear();
         LinearLayout col = SettingsPanel.scrollColumn(a, card, 44);
-        final String current = a.prefs.remoteKeys().get(id);
+        final String current = RemoteKeys.find(a.prefs.remoteKeys(), id);
         TextView title = a.text(44, "sans-serif-light", Palette.TEXT);
         title.setText((inSettings ? "‹  " : "") + RemoteKeys.name(id));
         title.setPadding(a.u(32), 0, a.u(32), a.u(8));
@@ -131,7 +131,7 @@ final class RemoteKeyPanel {
         title.setText(L.t("Autres fonctions"));
         title.setPadding(a.u(32), a.u(24), 0, a.u(20));
         col.addView(title);
-        final String current = a.prefs.remoteKeys().get(id);
+        final String current = RemoteKeys.find(a.prefs.remoteKeys(), id);
         View focus = null;
         for (final String action : RemoteKeys.MORE) {
             if (RemoteKeys.HOME.equals(action) && !a.prefs.haConfigured()) continue; // pas de Home Assistant : pas de page Maison
@@ -157,7 +157,7 @@ final class RemoteKeyPanel {
         title.setText(L.t("Ouvrir une appli"));
         title.setPadding(a.u(32), a.u(24), 0, a.u(20));
         col.addView(title);
-        final String current = RemoteKeys.appKey(a.prefs.remoteKeys().get(id));
+        final String current = RemoteKeys.appKey(RemoteKeys.find(a.prefs.remoteKeys(), id));
         View focus = back;
         for (final AppRepo.App app : a.repo.all()) {
             if (!a.prefs.appAllowed(app.key) || !RemoteKeys.validAction(RemoteKeys.APP_PREFIX + app.key)) continue;
