@@ -28,7 +28,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * « Coup de cœur » : un titre à la fois, en grand. ◀ non, ▶ oui, ▼ déjà vu, ▲ bande-annonce,
+ * Ciné-Match : d'abord Films, Séries ou les deux (le dernier choix est présélectionné), puis un titre à la fois, en grand. ◀ non, ▶ oui, ▼ déjà vu, ▲ bande-annonce,
  * OK « on regarde ça ». Chaque vote apprend tes goûts (TasteModel) et choisit le titre suivant
  * parmi un réservoir varié (populaires et mieux notés sur tes applis, proches de ce que tu aimes,
  * tes genres préférés). Après quelques « oui », un duel entre tes coups de cœur désigne celui
@@ -52,6 +52,9 @@ final class SwipePanel {
     private final Map<String, TasteModel.Traits> fullTraits = new HashMap<>();
     private final List<Tmdb.Title> liked = new ArrayList<>();
     private int page = 1, likesSinceDuel;
+    /** « movie », « tv » ou « » (les deux) : choisi à l'ouverture. */
+    private String type;
+    private TextView title;
     private boolean loading;
 
     private FrameLayout root, stageBox;
@@ -75,14 +78,17 @@ final class SwipePanel {
         away.addAll(a.prefs.recoSet("swiped"));
     }
 
-    static void open(MainActivity a) {
+    static void open(MainActivity a) { open(a, true); }
+
+    /** ask : demander d'abord Films, Séries ou les deux (sans : le dernier choix, ex. lancé depuis le téléphone). */
+    static void open(MainActivity a, boolean ask) {
         if (a.prefs.tmdbKey().isEmpty()) { RecoPanel.open(a); return; } // pas de clé : À l'affiche explique comment en avoir une
-        new SwipePanel(a).show();
+        new SwipePanel(a).show(ask);
     }
 
     // ------------------------------------------------------------------ écran
 
-    private void show() {
+    private void show(boolean ask) {
         root = a.openOverlay(new Runnable() { @Override public void run() { if (live == SwipePanel.this) { live = null; PhoneDuo.stop(); } } });
         live = this;
         backdrop = new ImageView(a);
@@ -93,7 +99,7 @@ final class SwipePanel {
         shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{0xF205070B, 0xCC05070B, 0x9905070B}));
         root.addView(shade, MainActivity.match());
 
-        TextView title = a.text(44, "sans-serif-light", Palette.TEXT);
+        title = a.text(44, "sans-serif-light", Palette.TEXT);
         title.setText(L.t("Ciné-Match"));
         FrameLayout.LayoutParams tl = MainActivity.wrap(Gravity.TOP | Gravity.START);
         tl.leftMargin = a.u(112);
@@ -126,6 +132,47 @@ final class SwipePanel {
         keys.requestFocus();
         stageKeys = keys;
         updateCount();
+        type = a.prefs.matchType();
+        if (ask) chooseType(); else start();
+    }
+
+    /** Films, Séries ou les deux : trois pastilles, le dernier choix déjà sélectionné (un seul OK pour commencer). */
+    private void chooseType() {
+        stageBox.removeAllViews();
+        LinearLayout box = new LinearLayout(a);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER_HORIZONTAL);
+        TextView t = a.text(46, "sans-serif-light", Palette.TEXT);
+        t.setText(L.t("Ce soir, plutôt…"));
+        t.setGravity(Gravity.CENTER);
+        box.addView(t);
+        TextView s = a.text(26, "sans-serif", Palette.TEXT_2);
+        s.setText(L.t("Un titre à la fois : ◀ non, ▶ oui. Lumen apprend tes goûts."));
+        s.setGravity(Gravity.CENTER);
+        s.setPadding(0, a.u(12), 0, a.u(36));
+        box.addView(s);
+        LinearLayout row = new LinearLayout(a);
+        row.setGravity(Gravity.CENTER);
+        String[][] choices = {{"movie", L.t("Films")}, {"tv", L.t("Séries")}, {"", L.t("Les deux")}};
+        View focus = null;
+        for (final String[] c : choices) {
+            View p = pill(row, c[1], new Runnable() {
+                @Override public void run() { type = c[0]; a.prefs.setMatchType(type); start(); }
+            });
+            if (c[0].equals(type)) focus = p;
+        }
+        box.addView(row);
+        stageBox.addView(box, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        duelMode = true; // les flèches passent d'une pastille à l'autre (pas de vote)
+        hint.setText(L.t("OK pour commencer"));
+        if (focus != null) focus.requestFocus();
+    }
+
+    private void start() {
+        duelMode = false;
+        title.setText(L.t("Ciné-Match") + ("movie".equals(type) ? "  ·  " + L.t("Films") : "tv".equals(type) ? "  ·  " + L.t("Séries") : ""));
+        hint.setText(L.t("◀ Non     ▶ Oui     ▲ Bande-annonce     ▼ Déjà vu     OK On regarde ça"));
+        stageKeys.requestFocus();
         message(L.t("Je cherche des titres pour toi…"));
         refill(true);
     }
@@ -178,10 +225,10 @@ final class SwipePanel {
                 List<String[]> where = new ArrayList<>(mine);
                 if (where.isEmpty()) where.add(null); // pas d'appli connue : partout
                 try {
-                    if (kid) got.addAll(Tmdb.discoverMine(key, "", Tmdb.POPULAR, mine, "enfants"));
+                    if (kid) got.addAll(Tmdb.discoverMine(key, type, Tmdb.POPULAR, mine, "enfants"));
                     else {
                         for (String[] pr : where) {
-                            for (String ty : new String[]{"movie", "tv"}) {
+                            for (String ty : type.isEmpty() ? new String[]{"movie", "tv"} : new String[]{type}) {
                                 try { got.addAll(Tmdb.discoverPage(key, ty, pr, "", p, "popularity.desc")); } catch (Exception ignored) { }
                                 try { got.addAll(Tmdb.discoverPage(key, ty, pr, "", p, "vote_average.desc")); } catch (Exception ignored) { }
                                 if (!genres.isEmpty()) {
@@ -205,6 +252,7 @@ final class SwipePanel {
                 for (Tmdb.Title t : got) {
                     String id = t.type + ":" + t.id;
                     if (away.contains(id) || shown.contains(id) || !ids.add(id) || t.poster.isEmpty()) continue;
+                    if (!type.isEmpty() && !type.equals(t.type)) continue; // les titres proches peuvent être de l'autre type
                     add.add(t);
                 }
                 a.h.post(new Runnable() {

@@ -182,9 +182,11 @@ final class RecoPanel {
         ps.setHorizontalScrollBarEnabled(false);
         ps.setOverScrollMode(View.OVER_SCROLL_NEVER);
         ps.setClipChildren(false);
+        ps.setClipToPadding(false);
         posters = new LinearLayout(a);
         posters.setGravity(Gravity.CENTER_VERTICAL);
         posters.setClipChildren(false);
+        posters.setClipToPadding(false); // sinon l'affiche sélectionnée, agrandie vers le haut, est coupée au bord de la marge
         // en haut : la place de l'affiche sélectionnée, agrandie de 8 % vers le haut (+ un vrai espace sous le titre de la rangée)
         posters.setPadding(a.u(112), a.u(44), a.u(112), a.u(16));
         ps.addView(posters);

@@ -43,7 +43,7 @@ final class SyncState {
             // applis
             "favorites", "hidden_apps", "locked_apps",
             // À l'affiche
-            "reco_filter", "reco_mode", "reco_type", "reco_hist", "tmdb_shared_ok",
+            "reco_filter", "reco_mode", "reco_type", "reco_match_type", "reco_hist", "tmdb_shared_ok",
             "reco_mood", "reco_list", "reco_likes", "reco_nope", "reco_seen", "home_reco", "reco_taste", "reco_swiped",
             // maison, profils, sécurité, système
             "ha_url", "ha_cert", "ha_cine_open", "ha_film", "ha_pause", "ha_pinned", "ha_home", "ha_cine_apps",

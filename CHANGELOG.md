@@ -2,6 +2,11 @@
 
 Chaque version a sa section « ## version ». `tools/publish.sh` publie le texte de la section dans la GitHub Release et dans `dist/latest.json` : c'est ce que la TV affiche dans Réglages › Système › Nouveautés.
 
+## 4.46.3
+
+- **Ciné-Match : Films, Séries ou les deux.** En ouvrant Ciné-Match, trois choix : Films, Séries, Les deux. Le dernier choix est déjà sélectionné : un seul OK pour commencer. Il est rappelé dans le titre (« Ciné-Match · Films »). Lancé depuis le téléphone (à deux), Ciné-Match reprend directement le dernier choix.
+- À l'affiche : l'affiche sélectionnée n'est plus coupée en haut.
+
 ## 4.46.2
 
 - À l'affiche : un peu plus d'espace entre les boutons du titre (Regarder, Bande-annonce, Ma liste, Plus…) : le bouton sélectionné ne touche plus son voisin.

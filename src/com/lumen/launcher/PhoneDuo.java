@@ -31,7 +31,7 @@ final class PhoneDuo {
         tv = phone = null;
         matches = 0;
         lastMatch = "";
-        if (SwipePanel.live == null) SwipePanel.open(a);
+        if (SwipePanel.live == null) SwipePanel.open(a, false); // le dernier choix Films / Séries : on commence tout de suite
         else { Tmdb.Title t = SwipePanel.live.current(); if (t != null) card(t, null); }
         a.showNotice(L.t("À deux : chacun vote, la TV montre les matchs"), 4000);
         return "{\"ok\":true}";

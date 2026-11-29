@@ -451,6 +451,9 @@ final class Prefs {
         return "likes".equals(which) ? "reco_likes" : "nope".equals(which) ? "reco_nope" : "swiped".equals(which) ? "reco_swiped" : "reco_seen";
     }
     String recoType() { return sp.getString("reco_type", ""); }
+    /** Ciné-Match : « movie », « tv » ou « » (les deux). */
+    String matchType() { return sp.getString("reco_match_type", ""); }
+    void setMatchType(String t) { sp.edit().putString("reco_match_type", t).apply(); }
     void setRecoType(String t) { sp.edit().putString("reco_type", t).apply(); }
 
     /** Téléphones déjà acceptés sur la TV (empreintes, jamais l'identifiant lui-même). */
