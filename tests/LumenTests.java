@@ -712,6 +712,22 @@ public class LumenTests {
                 m1 != null && m1.match && "rire".equals(m1.mood) && m2 != null && m2.match && m3 != null && m3.match && "surprise".equals(m3.mood)
                 && m4 != null && m4.match && "tv".equals(m4.type) && "court".equals(m4.mood)
                 && !RecoQuery.parse("un film comme Inception", TmdbPolicy.PROVIDERS).match && !RecoQuery.parse("une comédie sur Netflix", TmdbPolicy.PROVIDERS).match);
+        long fnow = 1_800_000_000_000L;
+        String feedRaw = Feed.add("", new Feed.Item(fnow - 1000, Feed.SEASON, "Nouvelle saison de Lupin", "sur Netflix", "reco:tv:96677"), fnow);
+        feedRaw = Feed.add(feedRaw, new Feed.Item(fnow - 500, Feed.HOUSE, "Fenêtre\touverte", "Salon\n", "home"), fnow);
+        feedRaw = Feed.add(feedRaw, new Feed.Item(fnow, Feed.SEASON, "Nouvelle saison de Lupin", "sur Netflix", "reco:tv:96677"), fnow);
+        java.util.List<Feed.Item> fl = Feed.parse(feedRaw, fnow);
+        check("fil de Lumen : le plus récent d'abord, pas de doublon dans la journée, champs nettoyés",
+                fl.size() == 2 && fl.get(0).title.equals("Nouvelle saison de Lupin") && fl.get(1).title.equals("Fenêtre ouverte") && fl.get(1).text.equals("Salon"));
+        check("fil de Lumen : une semaine au plus, 20 au plus, retirer, non lus",
+                Feed.parse(feedRaw, fnow + Feed.WEEK + 10).isEmpty() && Feed.parse(Feed.remove(feedRaw, fnow, fnow), fnow).isEmpty() == false
+                && Feed.remove(feedRaw, -1, fnow).isEmpty() && Feed.unread(feedRaw, fnow - 600, fnow) == 2 && Feed.unread(feedRaw, fnow, fnow) == 0
+                && Feed.parse("x\ty\n12\tz", fnow).isEmpty());
+        String feedMany = "";
+        for (int i = 0; i < 30; i++) feedMany = Feed.add(feedMany, new Feed.Item(fnow - i * 60_000L, Feed.LIST, "t" + i, "", ""), fnow);
+        check("fil de Lumen : 20 nouvelles au plus", Feed.parse(feedMany, fnow).size() == Feed.MAX);
+        check("volet : ordre selon l'heure", "matin".equals(Feed.moment(8)) && "soir".equals(Feed.moment(20)) && "nuit".equals(Feed.moment(23))
+                && "nuit".equals(Feed.moment(1)) && "jour".equals(Feed.moment(14)));
         java.util.Map<String, Integer> seas = SeasonPolicy.parse("1399=8;x;66732=4;bad=zz");
         check("nouvelle saison : saisons connues enregistrées, alerte seulement pour une saison qui vient d'arriver",
                 seas.size() == 2 && seas.get("1399") == 8 && SeasonPolicy.parse(SeasonPolicy.serialize(seas)).equals(seas)

@@ -1607,6 +1607,13 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         return o;
     }
 
+    /** Une nouvelle pour le fil du volet (nouvelle saison, Ma liste, maison, mise à jour) ; la cloche la compte. */
+    void feed(String kind, String title, String text, String action) {
+        long now = System.currentTimeMillis();
+        prefs.setFeed(Feed.add(prefs.feed(), new Feed.Item(now, kind, title, text, action), now));
+        if (notify != null) notify.updateBell();
+    }
+
     /** Groupes de l'écran bloqués pendant qu'un panneau est ouvert, avec leur réglage d'avant. */
     private final java.util.Map<ViewGroup, Integer> blockedBehind = new java.util.HashMap<>();
 

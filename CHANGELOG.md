@@ -2,6 +2,18 @@
 
 Chaque version a sa section « ## version ». `tools/publish.sh` publie le texte de la section dans la GitHub Release et dans `dist/latest.json` : c'est ce que la TV affiche dans Réglages › Système › Nouveautés.
 
+## 4.49.0
+
+Le volet (▲ depuis les boutons du haut, ou la cloche) devient un **centre de contrôle du moment** :
+
+- **Le fil de Lumen** remplace les « notifications » presque toujours vides : nouvelle saison d'une série que tu aimes, titre de Ma liste arrivé sur tes applis, alerte de la maison, mise à jour installée. Gardé une semaine ; OK ouvre la fiche, la page Maison ou les nouveautés. La cloche de l'accueil apparaît quand il y a du nouveau. Les notifications des applis s'y ajoutent quand il y en a.
+- **Reprendre** : le dernier épisode ou film en cours, OK le relance directement.
+- **Ce soir pour toi** : le titre que Lumen te conseille le plus en ce moment, sur tes applis, avec « Parce que tu aimes… ». À côté, Ciné-Match.
+- **La maison en un coup d'œil** (Home Assistant) : température et lumières (OK : la page Maison), tes scènes et « Tout éteindre », qui s'appliquent sans fermer le volet.
+- **Réglages rapides avec leur état** : minuterie (« Veille dans 25 min »), ambiances, qui regarde, sons, Paramètres de la TV, entrées.
+- **Météo compacte** : une ligne dans l'en-tête (« 12° · Pluie · demain 15° »), OK affiche les prochains jours.
+- **Selon l'heure** : le matin la météo d'abord ; le soir « Ce soir pour toi » et la maison en premier ; tard, la minuterie. Pour un enfant : le temps d'écran qui reste.
+
 ## 4.48.1
 
 - **Questions de validation redessinées** (Ciné-Match ▼ Déjà vu, « Faisons connaissance », « Alors, … ? » après un film) : de vraies tuiles de choix, chacune avec son pictogramme et sa couleur (✕ rouge Pas aimé, – gris Bof ou Pas vu, ♥ vert Adoré) et la touche à presser. La tuile choisie s'allume en couleur pleine et grandit un instant avant que la carte parte : on voit ce qu'on a répondu.

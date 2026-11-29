@@ -53,7 +53,7 @@ final class WatchList {
                         if (!first && !arrived.isEmpty()) {
                             String name = label;
                             for (String[] p : TmdbPolicy.installed(have)) if (p[0].equals(arrived.get(0))) name = p[2];
-                            news.add(new String[]{it.name, name});
+                            news.add(new String[]{it.name, name, it.id});
                         }
                         it.on = on.isEmpty() ? NONE : android.text.TextUtils.join(",", on);
                     }
@@ -68,6 +68,7 @@ final class WatchList {
                         a.prefs.setRecoList(cur);
                         for (String[] n : news) {
                             String title = n[0] + L.t(" est arrivé sur ") + n[1];
+                            a.feed(Feed.LIST, title, L.t("Ma liste"), "reco:" + n[2]);
                             if (a.resumedNow) a.showNotice(title + L.t(" · Ma liste"), 6000);
                             else RemoteService.showBanner(title, L.t("Ma liste"), 0xFFFFC77A, 8000);
                         }

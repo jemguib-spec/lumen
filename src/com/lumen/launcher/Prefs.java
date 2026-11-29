@@ -470,6 +470,11 @@ final class Prefs {
     void setRecoSeasons(String v) { sp.edit().putString("reco_seasons", v).apply(); }
     long recoSeasonsChecked() { return sp.getLong("reco_seasons_check", 0); }
     void setRecoSeasonsChecked(long t) { sp.edit().putLong("reco_seasons_check", t).apply(); }
+    /** Fil de Lumen du volet (Feed) et dernière ouverture du volet. */
+    String feed() { return sp.getString("lumen_feed", ""); }
+    void setFeed(String v) { sp.edit().putString("lumen_feed", v).apply(); }
+    long feedSeen() { return sp.getLong("lumen_feed_seen", 0); }
+    void setFeedSeen(long t) { sp.edit().putLong("lumen_feed_seen", t).apply(); }
     /** Ciné-Match : « Faisons connaissance » déjà fait (par profil). */
     boolean matchCalibrated() { return sp.getBoolean("reco_match_calib", false); }
     void setMatchCalibrated(boolean b) { sp.edit().putBoolean("reco_match_calib", b).apply(); }

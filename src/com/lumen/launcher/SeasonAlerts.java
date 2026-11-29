@@ -51,7 +51,7 @@ final class SeasonAlerts {
                                 t.id = id;
                                 String where = "";
                                 try { for (String[] p : Tmdb.providersOf(key, t)) if (have.contains(p[0])) { where = p[2]; break; } } catch (Exception ignored) { }
-                                news.add(new String[]{s[0], String.valueOf(seasons), where});
+                                news.add(new String[]{s[0], String.valueOf(seasons), where, id});
                             }
                             if (seasons > 0) known.put(id, seasons);
                         } catch (Exception ignored) { }
@@ -64,6 +64,7 @@ final class SeasonAlerts {
                         a.prefs.setRecoSeasons(SeasonPolicy.serialize(known));
                         for (String[] x : news) {
                             String msg = L.t("Nouvelle saison de ") + x[0] + " (" + L.t("saison ") + x[1] + ")" + (x[2].isEmpty() ? "" : L.t(" sur ") + x[2]);
+                            a.feed(Feed.SEASON, L.t("Nouvelle saison de ") + x[0], L.t("saison ") + x[1] + (x[2].isEmpty() ? "" : L.t(" sur ") + x[2]), "reco:tv:" + x[3]);
                             if (a.resumedNow) a.showNotice(msg, 7000);
                             else RemoteService.showBanner(msg, L.t("Séries que tu aimes"), 0xFFFFC77A, 8000);
                         }

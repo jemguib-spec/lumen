@@ -107,6 +107,7 @@ final class HouseAlerts {
             @Override public void run() {
                 String title = L.t(AlertPolicy.title(kind)) + (AlertPolicy.BELL.equals(kind) ? "" : " : " + name);
                 String sub = AlertPolicy.BELL.equals(kind) ? name : L.t("Maison");
+                a.feed(Feed.HOUSE, title, sub, "home");
                 if (a.resumedNow) {
                     Sounds.get(a).tock();
                     a.showNotice(title, 8000);

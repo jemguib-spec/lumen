@@ -70,6 +70,7 @@ final class UpdateFlow {
             a.prefs.setUpdatePending("");
             String notes = a.prefs.updateNotes(now);
             a.showNotice(L.t("Lumen est à jour · ") + now + (notes.isEmpty() ? "" : L.t(" · Réglages › Système › Nouveautés")));
+            a.feed(Feed.UPDATE, L.t("Lumen est à jour · ") + now, notes.isEmpty() ? "" : notes.replaceAll("\\*\\*", "").replace("- ", ""), "notes");
         } else if (!hasUpdateVeil()) {
             a.prefs.setUpdatePending(""); // installation annulée
         }

@@ -602,7 +602,6 @@ Ajoute tes applis ici : ▼ Toutes les applications, puis appui long sur OK › 
 Android doit d'abord autoriser Lumen à lire les notifications. Si la TV ne propose pas l'écran d'autorisation, depuis un ordinateur : 	Android must first allow Lumen to read notifications. If the TV doesn't offer the permission screen, from a computer: 
 Appli verrouillée par code	App locked with a code
 Applis qui notifient	Apps that notify
-Aucune notification	No notifications
 Autorisez « Lumen » dans la liste	Allow “Lumen” in the list
 Autorisé	Allowed
 Bluetooth	Bluetooth
@@ -642,10 +641,7 @@ quand une appli en envoie	when an app sends one
 si la TV en a	if the TV has any
 Activées	On
 # 4.29.0 : volet des notifications
-Les nouvelles sorties et messages des applis apparaîtront ici.	New releases and messages from apps will show up here.
 OK : autoriser Lumen à lire les notifications	OK: allow Lumen to read notifications
-OK pour ouvrir · ▼ pour fermer	OK to open · ▼ to close
-Seulement de l'accueil	From the home screen only
 Tout effacer	Clear all
 # 4.30.0 : météo dans le volet
 Averses	Showers
@@ -794,9 +790,6 @@ Chauffage et climatisation	Heating and air conditioning
 Chauffage éteint	Heating off
 Choisir les appareils affichés	Choose the devices shown
 Coche ce que la page Maison affiche : chauffage, températures, lumières, prises… Rien de coché : Lumen choisit pour toi.	Tick what the Home page shows: heating, temperatures, lights, plugs… Nothing ticked: Lumen chooses for you.
-Couper les sons	Mute sounds
-Raccourcis	Shortcuts
-Remettre les sons	Turn sounds back on
 Températures et humidité	Temperatures and humidity
 Tout décocher (choix automatique)	Untick all (automatic choice)
 automatique	automatic
@@ -1078,3 +1071,21 @@ Tu as aimé 	Did you like
 Ta réponse compte plus qu'un simple oui ou non.	Your answer counts more than a simple yes or no.
 Retour : revenir à la carte	Back: return to the card
 Retour : passer cette étape	Back: skip this step
+Ce soir pour toi	Tonight for you
+Ciné-Match t'aide à trouver	Movie Match helps you find one
+Il reste 	Left: 
+Je cherche…	Looking…
+Lumen	Lumen
+Maintenant	Now
+Minuterie de veille	Sleep timer
+Nouvelle saison	New season
+Nouvelles et notifications	News and notifications
+OK pour ouvrir · Retour pour fermer	OK to open · Back to close
+Pas d'idée ?	No idea?
+Rien de neuf pour l'instant	Nothing new for now
+Réglages rapides	Quick settings
+Temps d'écran	Screen time
+Un titre à la fois : ◀ non, ▶ oui	One title at a time: ◀ no, ▶ yes
+changer	switch
+demain 	tomorrow 
+Autoriser l'accès	Allow access
