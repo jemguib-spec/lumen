@@ -1,7 +1,7 @@
 {
-  "version": "4.42.0",
-  "size": 4199936,
-  "sha256": "ab7691cb6a77b1c71f1db6ff56ff7cd6adf9b1b0f9ca325c380d9635308f8522",
-  "file": "Lumen-4.42.0.apk",
-  "notes": "- Boutons Netflix, Prime Video, YouTube et ⚙ pour toutes les marques, plus seulement TCL : Google (Chromecast, Google TV Streamer et TV avec télécommande Google : YouTube 190, Netflix 191), Sony BRAVIA (dont les modèles qui envoient le même code pour YouTube, Prime Video et Disney+), Xiaomi Mi Box, NVIDIA SHIELD, TCL. ⚙ ouvre les Paramètres de la TV.\n- Deux boutons qui envoient le même code sont maintenant distingués par leur code matériel : relier l'un ne relie plus l'autre. Les boutons déjà reliés restent reliés.\n- Les boutons d'appli marchent dès que Lumen est l'écran d'accueil, y compris sur les TV dont l'accueil d'origine n'est pas celui de Google (Philips…).\n- Pour une télécommande dont Lumen ne connaît pas les codes : appuie sur le bouton depuis l'accueil, Lumen propose Netflix, Prime Video, YouTube en premier ; ou Réglages › Système › Télécommande › Configurer mes boutons."
+  "version": "4.43.0",
+  "size": 4208128,
+  "sha256": "ab53995fc29884c7273f573f1f1476b6707efd8c52a088173abaebc42b595119",
+  "file": "Lumen-4.43.0.apk",
+  "notes": "- À l'affiche : une rangée d'**envies** sous les filtres : Rire, Frissons, Émotion, En famille, Court (films de moins d'1 h 40, épisodes courts), et les genres Action, Animation, Policier, Science-fiction, Documentaire, Horreur. Elle s'applique à Populaire, Top 10, Nouveautés et Mieux notés.\n- Nouveaux onglets : **Top 10** et **Ma liste**.\n- Sur la fiche d'un titre : **Ajouter à ma liste**, **J'aime**, **Pas pour moi**, **Déjà vu**. Les titres déjà vus ou écartés ne sont plus proposés. « Pour toi » part d'abord de ce que tu aimes, puis de ce que tu as ouvert.\n- **Alerte Ma liste** : quand un titre de ta liste arrive sur une de tes applis (Netflix, Prime Video…), Lumen te prévient, sur l'accueil ou par un bandeau par-dessus l'appli à l'écran. Vérifié toutes les 6 heures au plus, et juste après un ajout.\n- Fiche plus riche : durée, nombre de saisons, âge conseillé (classification française), distribution principale, et **la saga** du film en un appui."
 }
