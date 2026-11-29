@@ -1,7 +1,7 @@
 {
-  "version": "4.45.0",
+  "version": "4.45.1",
   "size": 4228608,
-  "sha256": "7e4aa39287bd38cc744cca4ff57863130376b523ff26669e10f0e6cb68a76b95",
-  "file": "Lumen-4.45.0.apk",
-  "notes": "- **Coup de cœur** (premier onglet d'À l'affiche) : un titre à la fois, en grand. ◀ non, ▶ oui, ▼ déjà vu, ▲ bande-annonce, OK « on regarde ça » (ouvre l'appli). Le titre suivant est choisi selon tes goûts, avec un peu d'exploration pour ne pas tourner en rond. Seulement ce qui est sur tes applis.\n- **Le duel** : après 4 « oui », Lumen propose de choisir celui de ce soir. Deux affiches côte à côte, tu gardes la meilleure, jusqu'au gagnant : « Regarder sur Netflix », bande-annonce ou rejouer.\n- **Des recommandations qui apprennent** : chaque « oui » ou « non » (et « J'aime » / « Pas pour moi » sur les fiches) apprend tes goûts sur la TV : genres, mots-clés (braquage, voyage dans le temps…), époque, durée, langue, acteurs, réalisateur, grand public ou pépite. « Pour toi » est classé selon ce profil. Il devient pertinent après une quinzaine de votes. Chaque profil a ses goûts, qui ne quittent pas la TV.\n- **À deux** : sur la page du téléphone, « Choisir un film à deux ». Une personne vote avec la télécommande, l'autre sur le téléphone, pour le même titre. Deux « oui » : « Match ! » sur la TV et le titre rejoint le duel."
+  "sha256": "302fabc7482c0246a469b3a8e6d737a7c27180a670fc0d86aee4abd3061483cc",
+  "file": "Lumen-4.45.1.apk",
+  "notes": "- Accueil : en montant (▲) depuis les applis, la sélection va de nouveau sur les boutons ronds du haut (Réglages, Maison…) au lieu d'ouvrir le volet des notifications. Le volet s'ouvre seulement avec ▲ depuis ces boutons. La pastille « 20,5° · lumières » sous l'heure reste accessible avec ▶ depuis le dernier bouton."
 }
