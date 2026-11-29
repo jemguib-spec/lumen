@@ -1,7 +1,7 @@
 {
-  "version": "4.43.0",
-  "size": 4208128,
-  "sha256": "ab53995fc29884c7273f573f1f1476b6707efd8c52a088173abaebc42b595119",
-  "file": "Lumen-4.43.0.apk",
-  "notes": "- À l'affiche : une rangée d'**envies** sous les filtres : Rire, Frissons, Émotion, En famille, Court (films de moins d'1 h 40, épisodes courts), et les genres Action, Animation, Policier, Science-fiction, Documentaire, Horreur. Elle s'applique à Populaire, Top 10, Nouveautés et Mieux notés.\n- Nouveaux onglets : **Top 10** et **Ma liste**.\n- Sur la fiche d'un titre : **Ajouter à ma liste**, **J'aime**, **Pas pour moi**, **Déjà vu**. Les titres déjà vus ou écartés ne sont plus proposés. « Pour toi » part d'abord de ce que tu aimes, puis de ce que tu as ouvert.\n- **Alerte Ma liste** : quand un titre de ta liste arrive sur une de tes applis (Netflix, Prime Video…), Lumen te prévient, sur l'accueil ou par un bandeau par-dessus l'appli à l'écran. Vérifié toutes les 6 heures au plus, et juste après un ajout.\n- Fiche plus riche : durée, nombre de saisons, âge conseillé (classification française), distribution principale, et **la saga** du film en un appui."
+  "version": "4.44.0",
+  "size": 4212224,
+  "sha256": "186e114a9310b4b967fd5e5fe397de173e3355127e1fa47e154bdf966dcb3d97",
+  "file": "Lumen-4.44.0.apk",
+  "notes": "- Sur l'accueil, au-dessus de « Reprendre » : **Ce soir sur tes applis**, les titres populaires du moment sur tes applis (sans ceux déjà vus ou écartés). OK ouvre leur fiche. Désactivable dans Réglages › Accueil et applis.\n- **Profil enfant** : À l'affiche est maintenant permis, avec seulement l'envie « Enfants » : films tous publics (classification française) et séries jeunesse ou d'animation, sur les applis du profil. Ni « Pour toi » ni la recherche de la TV. La nouvelle envie « Enfants » existe aussi pour les autres profils.\n- **Recherche et voix** : « une comédie sur Netflix », « des séries policières sur Prime », « films d'horreur », « un film comme Inception ». Une ligne « À l'affiche » apparaît dans les résultats et ouvre la liste réglée ainsi (ou les titres proches d'Inception)."
 }
