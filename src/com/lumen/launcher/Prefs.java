@@ -429,6 +429,9 @@ final class Prefs {
     void clearRecoHistory() { sp.edit().remove("reco_hist").apply(); }
 
     /** Type dans « À l'affiche » : "" = films et séries, "movie" ou "tv". */
+    /** Rangée « Ce soir sur tes applis » sur l'accueil. */
+    boolean homeReco() { return sp.getBoolean("home_reco", true); }
+    void setHomeReco(boolean b) { sp.edit().putBoolean("home_reco", b).apply(); }
     /** Envie choisie dans « À l'affiche » (RecoMoods), « » : toutes. */
     String recoMood() { String m = sp.getString("reco_mood", ""); return RecoMoods.valid(m) ? m : ""; }
     void setRecoMood(String m) { sp.edit().putString("reco_mood", RecoMoods.valid(m) ? m : "").apply(); }

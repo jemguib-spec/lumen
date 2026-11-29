@@ -257,6 +257,14 @@ final class Tmdb {
         return d;
     }
 
+    /** Le titre le plus connu qui correspond à ce nom (« Inception »), ou null. */
+    static Title search(String key, String query) throws Exception {
+        String q = query == null ? "" : query.trim();
+        if (q.length() < 2 || q.length() > 80) return null;
+        List<Title> l = parse(get("/search/multi?query=" + java.net.URLEncoder.encode(q, "UTF-8") + "&include_adult=false", key), null, null);
+        return l.isEmpty() ? null : l.get(0);
+    }
+
     /** Les films d'une saga, dans l'ordre de sortie. */
     static List<Title> collection(String key, String id) throws Exception {
         if (!id.matches("[0-9]{1,10}")) return new ArrayList<>();

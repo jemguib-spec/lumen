@@ -20,6 +20,7 @@ final class RecoMoods {
             {"frissons", "Frissons", "27|53", "9648|80", "", ""},
             {"emotion", "Émotion", "18|10749", "18", "", ""},
             {"famille", "En famille", "10751|16", "10751|16|10762", "", ""},
+            {"enfants", "Enfants", "10751|16", "10762|16", "", ""},
             {"court", "Court", "", "", "100", "30"},
             {"action", "Action", "28", "10759", "", ""},
             {"animation", "Animation", "16", "16", "", ""},
@@ -30,7 +31,7 @@ final class RecoMoods {
     };
 
     /** Noms affichés (traduits à l'affichage ; vérifiés par tools/i18n_check.py). */
-    static final String[] NAMES = {"Toutes les envies", "Rire", "Frissons", "Émotion", "En famille", "Court", "Action",
+    static final String[] NAMES = {"Toutes les envies", "Rire", "Frissons", "Émotion", "En famille", "Enfants", "Court", "Action",
             "Animation", "Policier", "Science-fiction", "Documentaire", "Horreur"};
 
     static String[] find(String code) {
@@ -54,6 +55,8 @@ final class RecoMoods {
         if (!genres.isEmpty()) q.append("&with_genres=").append(genres.replace("|", "%7C"));
         String runtime = movie ? m[4] : m[5];
         if (!runtime.isEmpty()) q.append("&with_runtime.lte=").append(runtime).append("&with_runtime.gte=").append(movie ? "60" : "10");
+        // enfants : films « tous publics » (classification française) ; séries jeunesse et animation
+        if ("enfants".equals(m[0]) && movie) q.append("&certification_country=FR&certification=U");
         // des titres que l'on a envie de regarder : un minimum d'avis et une note correcte
         q.append("&vote_average.gte=6");
         return q.toString();

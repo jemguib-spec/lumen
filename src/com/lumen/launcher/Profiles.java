@@ -38,7 +38,7 @@ final class Profiles {
             "reco_filter", "reco_mode", "reco_type", "reco_hist", "top_shelf", "shelf_posters",
             "ha_button", "sound_button", "btn_notifs", "btn_search", "btn_ambiances",
             "btn_inputs", "btn_profiles", "btn_apps", "btn_tv", "btn_settings", "ha_home", "ha_pinned", "inputs_home_v1", "lang", "avatar",
-            "screen_limit", "screen_used", "reco_mood", "reco_list", "reco_likes", "reco_nope", "reco_seen")));
+            "screen_limit", "screen_used", "reco_mood", "reco_list", "reco_likes", "reco_nope", "reco_seen", "home_reco")));
 
     static boolean personal(String key) { return key != null && PERSONAL.contains(key); }
 

@@ -694,7 +694,7 @@ public class LumenTests {
                 && RecoMoods.types("horreur", "").equals(java.util.Arrays.asList("movie")) && RecoMoods.types("rire", "").size() == 2
                 && RecoMoods.query("court", "movie").contains("with_runtime.lte=100") && "".equals(RecoMoods.query("", "tv"))
                 && RecoMoods.query("inconnue", "movie").isEmpty() && !RecoMoods.valid("x") && RecoMoods.valid("famille")
-                && RecoMoods.NAMES.length == RecoMoods.ALL.length && RecoMoods.NAMES[5].equals(RecoMoods.ALL[5][1]) && RecoMoods.NAMES[11].equals(RecoMoods.ALL[11][1]));
+                && RecoMoods.NAMES.length == RecoMoods.ALL.length && RecoMoods.NAMES[6].equals(RecoMoods.ALL[6][1]) && RecoMoods.NAMES[12].equals(RecoMoods.ALL[12][1]));
         java.util.List<RecoLists.Item> ml = RecoLists.toggle(new java.util.ArrayList<RecoLists.Item>(), new RecoLists.Item("movie:603", "Matrix\tX", "/abc.jpg", "1999", ""));
         ml = RecoLists.toggle(ml, new RecoLists.Item("tv:1399", "Game of Thrones", "/b.jpg", "2011", "com.netflix.ninja"));
         java.util.List<RecoLists.Item> back = RecoLists.parse(RecoLists.serialize(ml));
@@ -706,6 +706,18 @@ public class LumenTests {
                 RecoLists.arrived("com.a", java.util.Arrays.asList("com.a", "com.b")).equals(java.util.Arrays.asList("com.b"))
                 && RecoLists.arrived("·", java.util.Arrays.asList("com.a")).size() == 1 && RecoLists.arrived("com.a", java.util.Arrays.asList("com.a")).isEmpty()
                 && RecoLists.parseSet("movie:1,bad,tv:2").size() == 2);
+        RecoQuery.Ask q1 = RecoQuery.parse("une comédie sur Netflix", TmdbPolicy.PROVIDERS);
+        RecoQuery.Ask q2 = RecoQuery.parse("un film comme Inception", TmdbPolicy.PROVIDERS);
+        RecoQuery.Ask q3 = RecoQuery.parse("des séries policières sur prime", TmdbPolicy.PROVIDERS);
+        RecoQuery.Ask q4 = RecoQuery.parse("Films d'horreur", TmdbPolicy.PROVIDERS);
+        check("recherche : phrases de films et séries comprises (envie, type, appli, « comme … »)",
+                q1 != null && "rire".equals(q1.mood) && "com.netflix.ninja".equals(q1.provider) && q1.type.isEmpty()
+                && q2 != null && "movie".equals(q2.type) && "inception".equals(q2.like)
+                && q3 != null && "tv".equals(q3.type) && "policier".equals(q3.mood) && "com.amazon.amazonvideo.livingroom".equals(q3.provider)
+                && q4 != null && "movie".equals(q4.type) && "horreur".equals(q4.mood)
+                && RecoQuery.parse("netflix", TmdbPolicy.PROVIDERS) == null && RecoQuery.parse("plex", TmdbPolicy.PROVIDERS) == null
+                && RecoQuery.parse("lumière salon", TmdbPolicy.PROVIDERS) == null
+                && RecoMoods.query("enfants", "movie").contains("certification=U") && !RecoMoods.query("enfants", "tv").contains("certification"));
         java.util.List<HomeAssistant.Entity> heat = java.util.Arrays.asList(thermo, temp, hum, tempNoRoom);
         check("HA capteurs : sans choix, seulement les thermomètres des pièces ; choisis, tous",
                 HomeAssistant.shown(heat, new java.util.HashSet<String>(), 10).size() == 2

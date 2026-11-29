@@ -634,6 +634,13 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         buildSceneBar();
         LinearLayout.LayoutParams shl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         shl.bottomMargin = u(6);
+        // « Ce soir sur tes applis » (À l'affiche), au-dessus de « Reprendre »
+        View tonight = HomeReco.build(this);
+        if (tonight != null) {
+            LinearLayout.LayoutParams tnl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            tnl.bottomMargin = u(14);
+            rowsBox.addView(tonight, tnl);
+        }
         rowsBox.addView(shelf.view, shl); // « Reprendre » au-dessus des applis
         LinearLayout.LayoutParams fll = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         fll.bottomMargin = u(4);

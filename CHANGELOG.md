@@ -2,6 +2,12 @@
 
 Chaque version a sa section « ## version ». `tools/publish.sh` publie le texte de la section dans la GitHub Release et dans `dist/latest.json` : c'est ce que la TV affiche dans Réglages › Système › Nouveautés.
 
+## 4.44.0
+
+- Sur l'accueil, au-dessus de « Reprendre » : **Ce soir sur tes applis**, les titres populaires du moment sur tes applis (sans ceux déjà vus ou écartés). OK ouvre leur fiche. Désactivable dans Réglages › Accueil et applis.
+- **Profil enfant** : À l'affiche est maintenant permis, avec seulement l'envie « Enfants » : films tous publics (classification française) et séries jeunesse ou d'animation, sur les applis du profil. Ni « Pour toi » ni la recherche de la TV. La nouvelle envie « Enfants » existe aussi pour les autres profils.
+- **Recherche et voix** : « une comédie sur Netflix », « des séries policières sur Prime », « films d'horreur », « un film comme Inception ». Une ligne « À l'affiche » apparaît dans les résultats et ouvre la liste réglée ainsi (ou les titres proches d'Inception).
+
 ## 4.43.0
 
 - À l'affiche : une rangée d'**envies** sous les filtres : Rire, Frissons, Émotion, En famille, Court (films de moins d'1 h 40, épisodes courts), et les genres Action, Animation, Policier, Science-fiction, Documentaire, Horreur. Elle s'applique à Populaire, Top 10, Nouveautés et Mieux notés.

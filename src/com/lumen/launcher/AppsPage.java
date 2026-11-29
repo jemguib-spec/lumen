@@ -316,6 +316,20 @@ final class AppsPage {
         }, "lumen-ha").start();
     }
 
+    /** « Comédies · Films · Netflix », « Dans le même esprit que « Dune » ». */
+    private static String recoLabel(RecoQuery.Ask k) {
+        if (!k.like.isEmpty()) return L.t("Dans le même esprit que ") + "« " + k.like + " »";
+        StringBuilder b = new StringBuilder();
+        if (!k.mood.isEmpty()) {
+            String[] m = RecoMoods.find(k.mood);
+            if (m != null) b.append(L.t(m[1]));
+        }
+        String ty = "movie".equals(k.type) ? L.t("Films") : "tv".equals(k.type) ? L.t("Séries") : L.t("Films et séries");
+        b.append(b.length() > 0 ? "  ·  " : "").append(ty);
+        if (!k.provider.isEmpty()) for (String[] p : TmdbPolicy.PROVIDERS) if (p[0].equals(k.provider)) b.append("  ·  ").append(p[2]);
+        return b.toString();
+    }
+
     /** Recherches récentes (proposées quand le champ est vide). */
     private void remember(String q) { if (q != null && q.trim().length() >= 2) a.prefs.addSearch(q.trim()); }
 
@@ -436,7 +450,26 @@ final class AppsPage {
             List<SettingsIndex.Entry> sets = SettingsIndex.search(q, 6);
             List<HomeAssistant.Entity> house = houseMatches(q);
             List<Integer> moods = ambianceMatches(q);
-            boolean none = at == null && found.isEmpty() && shows.isEmpty() && sets.isEmpty() && house.isEmpty() && moods.isEmpty();
+            // « un film comme Inception », « une comédie sur Netflix » : À l'affiche réglé ainsi
+            final RecoQuery.Ask ask = a.prefs.tmdbKey().isEmpty() ? null : RecoQuery.parse(q, TmdbPolicy.PROVIDERS);
+            boolean none = at == null && found.isEmpty() && shows.isEmpty() && sets.isEmpty() && house.isEmpty() && moods.isEmpty() && ask == null;
+            if (ask != null) {
+                sections.addView(sectionLabel(L.t("À l'affiche")));
+                LinearLayout rr = a.iconRow(Glyph.SPARK, recoLabel(ask), new MainActivity.Value() { @Override public String get() { return "›"; } },
+                        new View.OnClickListener() {
+                            @Override public void onClick(View v) {
+                                remember(q0());
+                                // le service demandé s'il est sur la TV ; sinon tes applis, ou partout
+                                java.util.Set<String> pk = new java.util.HashSet<>();
+                                for (AppRepo.App x : a.repo.all()) if (!x.isInput() && a.prefs.appAllowed(x.key)) pk.add(x.pkg);
+                                String filter = !ask.provider.isEmpty() && pk.contains(ask.provider) ? ask.provider
+                                        : ask.provider.isEmpty() && !TmdbPolicy.installed(pk).isEmpty() ? "mine" : "";
+                                RecoPanel.openWith(a, filter, ask.type, ask.mood, ask.like);
+                            }
+                        }, false);
+                resultRow(rr);
+                if (bestView == null) bestView = rr;
+            }
             if (!found.isEmpty() || none)
                 sections.addView(sectionLabel(none ? L.t("Rien ne correspond à « ") + q.trim() + L.t(" » · un autre mot, ou « Chercher dans… » ci-dessous pour chercher dans une appli") : found.size() + (found.size() > 1 ? L.t(" applis") : L.t(" appli"))));
             LinearLayout line = null;
