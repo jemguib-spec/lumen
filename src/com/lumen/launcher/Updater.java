@@ -94,7 +94,11 @@ final class Updater {
             @Override public void run() {
                 retrySoon = false;
                 try { state = run1(); }
-                catch (Exception e) { state = L.t("Vérification impossible · réessaie plus tard"); }
+                catch (Exception e) {
+                    // la vraie raison dans Réglages › Système › Diagnostic › Journal d'erreurs, et un message qui aide
+                    CrashLog.note(ctx, "Mise à jour : " + e);
+                    state = why(e);
+                }
                 finally {
                     busy = false;
                     // nouvel essai dans 10 min plutôt que dans 6 h si le fichier n'était pas encore à jour
@@ -103,6 +107,17 @@ final class Updater {
                 }
             }
         }, "lumen-update").start();
+    }
+
+    /** Message clair pour un échec de la recherche de mise à jour. */
+    static String why(Exception e) {
+        String m = String.valueOf(e.getMessage());
+        if (e instanceof Net.HttpError && ((Net.HttpError) e).busy()) return L.t("GitHub demande d'attendre · réessaie dans une heure");
+        if (e instanceof java.net.UnknownHostException || e instanceof java.net.ConnectException || e instanceof java.net.SocketTimeoutException)
+            return L.t("GitHub injoignable · vérifie la connexion de la TV");
+        if (e instanceof javax.net.ssl.SSLException) return L.t("Connexion sécurisée refusée · vérifie la date et l'heure de la TV");
+        if (m.contains("ENOSPC") || m.contains("No space")) return L.t("Plus assez de place sur la TV · Réglages › Système › Stockage");
+        return L.t("Vérification impossible · réessaie plus tard");
     }
 
     /** Clé partagée du projet (dist/services.json) ; silencieux si le fichier manque. */
