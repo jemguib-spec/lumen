@@ -2,6 +2,12 @@
 
 Chaque version a sa section « ## version ». `tools/publish.sh` publie le texte de la section dans la GitHub Release et dans `dist/latest.json` : c'est ce que la TV affiche dans Réglages › Système › Nouveautés.
 
+## 4.38.1
+
+- Lumières : OK maintenu sur une lumière ouvre sa carte. L'intensité s'affiche en grand avec une barre de sa couleur, gros boutons − et +, et quatre intensités en un appui (Veilleuse 10 %, Tamisée 30 %, Normale 70 %, Pleine 100 %). Si la lumière les connaît, il y a aussi les blancs (chaud, doux, neutre, froid) et six couleurs. La carte s'éclaire de la couleur de la lumière.
+- Chauffage : la température et « Pièce » sont bien centrées dans le cadran, sur la tuile comme sur la carte, et ne chevauchent plus l'arc. « OK pour régler » est centré aussi.
+- Carte de la pièce choisie : la ligne d'état (« 25 lumières · Chauffe ») est maintenant bien lisible.
+
 ## 4.38.0
 
 - Nouvelle page Maison, plus belle et rangée par pièces. En haut : la maison en une phrase (lumières allumées, température, chauffage), la météo dehors et l'heure. Dessous : tes scènes en pastilles, avec « Tout éteindre » au bout de la rangée.

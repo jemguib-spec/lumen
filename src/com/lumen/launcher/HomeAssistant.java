@@ -125,6 +125,11 @@ final class HomeAssistant {
         /** Chauffage : préréglages proposés par le thermostat (« comfort », « eco »…) et celui en cours (« » si aucun). */
         String[] presets = new String[0];
         String preset = "";
+        /** Lumière : blancs réglables (chaud à froid), en kelvins entre minK et maxK, et blanc actuel (-1 : inconnu). */
+        boolean whites;
+        int minK = 2200, maxK = 6500, kelvin = -1;
+        /** Lumière : couleurs possibles (rvb, teinte…). */
+        boolean colors;
         /** Capteur : valeur lue (NaN si ce n'est pas un nombre) et son unité (« °C », « % »…). */
         double value = Double.NaN;
         String unit = "";
@@ -259,6 +264,20 @@ final class HomeAssistant {
     static void post(String base, String token, String[] req) throws Exception {
         if (req == null) throw new IOException("Appareil refusé");
         request(base, token, "POST", req[0], req[1]);
+    }
+
+    /** { chemin, corps } pour un blanc de k kelvins (borné à ce que la lumière sait faire) ; null si elle n'a qu'un blanc. */
+    static String[] kelvinRequest(Entity e, int k) {
+        if (!validEntityId(e.id) || !"light".equals(e.domain) || !e.whites) return null;
+        k = Math.max(e.minK, Math.min(e.maxK, k));
+        return new String[]{"/api/services/light/turn_on", "{\"entity_id\":\"" + e.id + "\",\"color_temp_kelvin\":" + k + "}"};
+    }
+
+    /** { chemin, corps } pour une couleur (0xRRGGBB) ; null si la lumière n'a pas de couleurs. */
+    static String[] colorRequest(Entity e, int rgb) {
+        if (!validEntityId(e.id) || !"light".equals(e.domain) || !e.colors) return null;
+        return new String[]{"/api/services/light/turn_on", "{\"entity_id\":\"" + e.id + "\",\"rgb_color\":["
+                + ((rgb >> 16) & 0xFF) + "," + ((rgb >> 8) & 0xFF) + "," + (rgb & 0xFF) + "]}"};
     }
 
     static void setTemperature(String base, String token, Entity e, double t) throws Exception {

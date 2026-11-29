@@ -27,6 +27,8 @@ final class HaTile extends FrameLayout {
         void level(HomeAssistant.Entity e, int pct);
         /** OK sur un chauffage : ouvrir sa carte de réglage. */
         void climate(HomeAssistant.Entity e);
+        /** OK maintenu sur une lumière : ouvrir sa carte (intensité, blancs, couleurs). */
+        void light(HomeAssistant.Entity e);
     }
 
     /** Chauffage qui chauffe (orangé) ou refroidit (bleuté). */
@@ -145,6 +147,7 @@ final class HaTile extends FrameLayout {
             @Override public boolean onLongClick(View v) {
                 if (e.readOnly()) { a.showNotice(e.name + "  ·  " + stateText(false)); return true; }
                 if ("climate".equals(e.domain)) { Sounds.get(a).tock(); listener.climate(e); return true; }
+                if ("light".equals(e.domain) && !"unavailable".equals(e.state)) { Sounds.get(a).tock(); listener.light(e); return true; }
                 if (!HomeAssistant.adjustable(e)) { a.showNotice(L.t("Cet appareil s'allume ou s'éteint, sans réglage")); return true; }
                 Sounds.get(a).tock();
                 adjusting = true;

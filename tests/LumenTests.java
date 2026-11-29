@@ -640,6 +640,14 @@ public class LumenTests {
         check("HA tout éteindre : toute la maison, ou seulement les lumières allumées d'une liste",
                 offAll[1].equals("{\"entity_id\":\"all\"}") && offRoom[1].equals("{\"entity_id\":[\"light.salon\"]}")
                 && HomeAssistant.lightsOffRequest(java.util.Arrays.asList(lampOff)) == null);
+        HomeAssistant.Entity bulb = new HomeAssistant.Entity("light.plafonnier", "Plafonnier", "on", 70);
+        check("HA lumière : sans blancs ni couleurs annoncés, rien d'autre que l'intensité", HomeAssistant.kelvinRequest(bulb, 2700) == null && HomeAssistant.colorRequest(bulb, 0xFF0000) == null);
+        bulb.whites = true; bulb.colors = true; bulb.minK = 2700; bulb.maxK = 5000;
+        check("HA lumière : blanc borné à ce qu'elle sait faire, couleur en rvb",
+                HomeAssistant.kelvinRequest(bulb, 2200)[1].equals("{\"entity_id\":\"light.plafonnier\",\"color_temp_kelvin\":2700}")
+                && HomeAssistant.kelvinRequest(bulb, 6000)[1].endsWith(":5000}")
+                && HomeAssistant.colorRequest(bulb, 0xA47BFF)[1].equals("{\"entity_id\":\"light.plafonnier\",\"rgb_color\":[164,123,255]}")
+                && HomeAssistant.colorRequest(thermo, 0xFF0000) == null);
         java.util.List<HomeAssistant.Entity> heat = java.util.Arrays.asList(thermo, temp, hum, tempNoRoom);
         check("HA capteurs : sans choix, seulement les thermomètres des pièces ; choisis, tous",
                 HomeAssistant.shown(heat, new java.util.HashSet<String>(), 10).size() == 2

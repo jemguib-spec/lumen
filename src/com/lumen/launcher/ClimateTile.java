@@ -80,13 +80,16 @@ final class ClimateTile extends FrameLayout {
         LinearLayout mid = new LinearLayout(a);
         mid.setOrientation(LinearLayout.VERTICAL);
         mid.setGravity(Gravity.CENTER);
-        big = a.text(Math.round(size / a.unit * 0.30f), "sans-serif-thin", Palette.TEXT);
+        // textes centrés dans le cadran (en largeur propre : sinon collés à gauche, sur l'arc)
+        big = a.text(Math.round(size / a.unit * 0.24f), "sans-serif-thin", Palette.TEXT);
         big.setIncludeFontPadding(false);
         big.setSingleLine(true);
-        mid.addView(big);
+        mid.addView(big, new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
         room = a.text(19, "sans-serif", Palette.TEXT_2);
         room.setSingleLine(true);
-        mid.addView(room);
+        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+        rl.topMargin = a.u(6);
+        mid.addView(room, rl);
         dialBox.addView(mid, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT, Gravity.CENTER));
         LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(size, size);
         dl.topMargin = a.u(6);
@@ -97,7 +100,7 @@ final class ClimateTile extends FrameLayout {
         col.addView(new View(a), new LinearLayout.LayoutParams(1, 0, 1f));
         TextView how = a.text(18, "sans-serif", Palette.TEXT_3);
         how.setText(L.t("OK pour régler"));
-        col.addView(how);
+        col.addView(how, new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
         card.addView(col, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         addView(card, new LayoutParams(w, h));
 

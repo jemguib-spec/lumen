@@ -241,6 +241,7 @@ final class HomePanel {
                             for (HaTile t : tiles) t.update(live.get(t.entityId()));
                             for (ClimateTile t : climateTiles) t.update(live.get(t.entityId()));
                             if (climate != null && climate.showing()) climate.update(live.get(climate.entityId()));
+                            if (lightCard != null && lightCard.showing()) lightCard.update(live.get(lightCard.entityId()));
                         }
                     }
                 });
@@ -360,7 +361,8 @@ final class HomePanel {
                 int ink = selected || f ? Palette.ON_SELECTED : Palette.TEXT;
                 name.setTextColor(ink);
                 temp.setTextColor(ink);
-                what.setTextColor(selected || f ? Palette.ON_SELECTED_2 : Palette.TEXT_2);
+                // sur la carte claire, l'état reste bien lisible (gris foncé, pas le gris pâle des réglages)
+                what.setTextColor(selected || f ? Palette.mix(Palette.ON_SELECTED, Palette.SELECTED, 0.28f) : Palette.TEXT_2);
                 c.setContentDescription(name.getText() + ", " + temp.getText() + ", " + what.getText());
             }
         };
@@ -544,7 +546,7 @@ final class HomePanel {
         if (!climates.isEmpty() || !devices.isEmpty()) body.addView(block, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         if (!devices.isEmpty() || !climates.isEmpty()) {
             TextView hint = a.text(20, "sans-serif", Palette.TEXT_3);
-            hint.setText(L.t("◀ ▶ pièces et appareils   ·   OK allumer ou éteindre   ·   OK maintenu régler l'intensité"));
+            hint.setText(L.t("◀ ▶ pièces et appareils   ·   OK allumer ou éteindre   ·   OK maintenu : intensité et couleur"));
             hint.setPadding(0, a.u(30), 0, 0);
             body.addView(hint);
         } else if (!room.isEmpty()) {
@@ -651,9 +653,28 @@ final class HomePanel {
             send(new Call() { @Override public void run(String url, String token) throws Exception { HomeAssistant.setLevel(url, token, e, pct); } }, 900);
         }
         @Override public void climate(HomeAssistant.Entity e) { climateCard().open(e); }
+        @Override public void light(HomeAssistant.Entity e) { lightCard().open(e); }
     };
 
     private ClimateCard climate;
+    private LightCard lightCard;
+
+    /** Carte d'une lumière, posée sur la page comme celle du chauffage. */
+    private LightCard lightCard() {
+        if (lightCard == null) lightCard = new LightCard(a, page, new LightCard.Actions() {
+            @Override public void level(final HomeAssistant.Entity e, final int pct) {
+                send(new Call() { @Override public void run(String url, String token) throws Exception { HomeAssistant.setLevel(url, token, e, pct); } }, 900);
+            }
+            @Override public void kelvin(final HomeAssistant.Entity e, final int k) {
+                send(new Call() { @Override public void run(String url, String token) throws Exception { HomeAssistant.post(url, token, HomeAssistant.kelvinRequest(e, k)); } }, 900);
+            }
+            @Override public void color(final HomeAssistant.Entity e, final int rgb) {
+                send(new Call() { @Override public void run(String url, String token) throws Exception { HomeAssistant.post(url, token, HomeAssistant.colorRequest(e, rgb)); } }, 900);
+            }
+            @Override public void toggle(HomeAssistant.Entity e) { actions.toggle(e); }
+        }, body, tabs, scenesBox);
+        return lightCard;
+    }
 
     /** Carte du chauffage, posée sur la page (la page Maison reste ouverte derrière). */
     private ClimateCard climateCard() {

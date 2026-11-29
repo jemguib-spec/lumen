@@ -92,8 +92,8 @@ final class HaStates {
             String name = at == null ? "" : at.optString("friendly_name", "");
             if (name.trim().isEmpty()) name = id.substring(id.indexOf('.') + 1).replace('_', ' ');
             name = HomeAssistant.clean(name, 60);
-            int level = -1, color = 0;
-            boolean dim = false, group = false;
+            int level = -1, color = 0, minK = 2200, maxK = 6500, kelvin = -1;
+            boolean dim = false, group = false, whites = false, colorful = false;
             if (at != null) {
                 if (id.startsWith("light.")) {
                     // un groupe annonce ses ampoules (« entity_id ») ; les pièces et zones Hue se déclarent comme telles
@@ -102,7 +102,15 @@ final class HaStates {
                     if (at.has("brightness") && !at.isNull("brightness")) level = (int) Math.round(at.optDouble("brightness", 0) * 100 / 255.0);
                     JSONArray modes = at.optJSONArray("supported_color_modes");
                     if (modes == null) dim = level >= 0;
-                    else for (int m = 0; m < modes.length(); m++) if (!"onoff".equals(modes.optString(m))) dim = true;
+                    else for (int m = 0; m < modes.length(); m++) {
+                        String md = modes.optString(m);
+                        if (!"onoff".equals(md)) dim = true;
+                        if ("color_temp".equals(md)) whites = true;
+                        if ("hs".equals(md) || "rgb".equals(md) || "rgbw".equals(md) || "rgbww".equals(md) || "xy".equals(md)) colorful = true;
+                    }
+                    if (at.has("min_color_temp_kelvin") && !at.isNull("min_color_temp_kelvin")) minK = at.optInt("min_color_temp_kelvin", minK);
+                    if (at.has("max_color_temp_kelvin") && !at.isNull("max_color_temp_kelvin")) maxK = at.optInt("max_color_temp_kelvin", maxK);
+                    if (at.has("color_temp_kelvin") && !at.isNull("color_temp_kelvin")) kelvin = at.optInt("color_temp_kelvin", -1);
                     JSONArray rgb = at.optJSONArray("rgb_color");
                     if (rgb != null && rgb.length() >= 3) color = 0xFF000000 | (byteOf(rgb, 0) << 16) | (byteOf(rgb, 1) << 8) | byteOf(rgb, 2);
                     else if (at.has("color_temp_kelvin") && !at.isNull("color_temp_kelvin")) color = HomeAssistant.kelvinColor(at.optInt("color_temp_kelvin", 3000));
@@ -121,6 +129,12 @@ final class HaStates {
             }
             String state = HomeAssistant.clean(o.optString("state", ""), 30);
             HomeAssistant.Entity e = new HomeAssistant.Entity(id, name, state, level, color, area, dim, group);
+            if (id.startsWith("light.")) {
+                e.whites = whites;
+                e.colors = colorful;
+                if (minK >= 1000 && maxK <= 12000 && minK < maxK) { e.minK = minK; e.maxK = maxK; }
+                e.kelvin = kelvin;
+            }
             if (at != null && id.startsWith("climate.")) {
                 e.current = num(at, "current_temperature");
                 e.target = num(at, "temperature"); // NaN en mode « plage » (deux consignes) : pas de réglage depuis la TV
