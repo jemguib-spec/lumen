@@ -990,8 +990,12 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
             View f = getCurrentFocus();
             // Geste bas sur l'accueil → toutes les applis
             if (!appsOpen && code == KeyEvent.KEYCODE_DPAD_DOWN && f != null && isInside(f, homeLayer)) {
-                View next = f.focusSearch(View.FOCUS_DOWN);
+                // la pastille de la maison (sous l'heure, hors de l'accueil) ne compte pas : depuis les boutons
+                // ronds, ▼ mène aux applis de l'accueil, pas à « Toutes les applis »
+                View raw = f.focusSearch(View.FOCUS_DOWN);
+                View next = raw == houseSummary && raw != null ? searchSkippingSummary(f, View.FOCUS_DOWN) : raw;
                 if (next == null || !isInside(next, homeLayer)) { openApps(); return true; }
+                if (raw != next) { next.requestFocus(); return true; }
             }
             // Geste gauche depuis la première vignette d'une ligne → panneau « Reprendre »
             if (!appsOpen && code == KeyEvent.KEYCODE_DPAD_LEFT && f instanceof Tile && isInside(f, rowsBox)) {
@@ -1009,6 +1013,8 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
             // ▲ depuis les applis : vers les boutons ronds, pas vers la pastille de la maison (sous l'heure)
             if (!appsOpen && code == KeyEvent.KEYCODE_DPAD_UP && f != null && isInside(f, homeLayer) && !isInside(f, topButtons)
                     && houseSummary != null && f.focusSearch(View.FOCUS_UP) == houseSummary) {
+                View up = searchSkippingSummary(f, View.FOCUS_UP);
+                if (up != null && isInside(up, homeLayer)) { up.requestFocus(); return true; }
                 for (int i = topButtons.getChildCount() - 1; i >= 0; i--) {
                     View b = topButtons.getChildAt(i);
                     if (b.getVisibility() == View.VISIBLE && b.isFocusable()) { b.requestFocus(); return true; }
@@ -1117,6 +1123,15 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
             RemoteKeyPanel.ask(MainActivity.this, id);
         }
     };
+
+    /** Élément suivant dans cette direction, en ignorant la pastille de la maison (rangée hors de l'accueil). */
+    private View searchSkippingSummary(View from, int direction) {
+        if (houseSummary == null) return from.focusSearch(direction);
+        boolean was = houseSummary.isFocusable();
+        houseSummary.setFocusable(false);
+        try { return from.focusSearch(direction); }
+        finally { houseSummary.setFocusable(was); }
+    }
 
     static boolean isInside(View v, View parent) {
         while (v != null) {
