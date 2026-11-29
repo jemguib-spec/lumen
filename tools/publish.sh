@@ -32,7 +32,9 @@ APK="Lumen-$NEW.apk"
 SIZE=$(stat -c %s build/Lumen.apk)
 SHA=$(sha256sum build/Lumen.apk | cut -d' ' -f1)
 mkdir -p dist
-rm -f dist/Lumen-*.apk
+# on garde la version précédente : une TV qui lit encore l'ancien latest.json (cache de GitHub)
+# trouve toujours son fichier ; les plus anciennes sont retirées
+for f in dist/Lumen-*.apk; do [ -e "$f" ] && [ "$f" != "dist/Lumen-$OLD.apk" ] && rm -f "$f"; done
 URL=""
 if [ "$GH" = 1 ]; then
   URL="https://github.com/jemguib-spec/lumen/releases/download/v$NEW/$APK"

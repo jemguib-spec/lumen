@@ -126,7 +126,16 @@ final class Updater {
         if (!UpdatePolicy.sha256Ok(sha) || size <= 0 || size > UpdatePolicy.MAX_BYTES) return L.t("Mise à jour ") + v + L.t(" mal décrite");
         prefs.setUpdateNotes(v, UpdatePolicy.notes(r.optString("notes")));
         File tmp = new File(dir(), "download.apk");
-        Net.download(UpdatePolicy.apkUrl(r.optString("file", null), v, r.optString("url", null)) + "?v=" + v, tmp, UpdatePolicy.MAX_BYTES, null);
+        try {
+            Net.download(UpdatePolicy.apkUrl(r.optString("file", null), v, r.optString("url", null)) + "?v=" + v, tmp, UpdatePolicy.MAX_BYTES, null);
+        } catch (Net.HttpError e) {
+            // juste après une publication, GitHub annonce la version avant de servir son fichier (404),
+            // ou demande d'attendre (429, 503) : ce n'est pas une panne, on réessaie dans 10 min
+            if (e.code != 404 && !e.busy()) throw e;
+            tmp.delete();
+            retrySoon = true;
+            return L.t("Mise à jour ") + v + L.t(" en cours de publication · nouvel essai dans 10 min");
+        }
         if (tmp.length() != size || !sha.equals(sha256(tmp))) {
             // juste après une publication, GitHub sert parfois encore l'ancien fichier quelques minutes
             tmp.delete();
