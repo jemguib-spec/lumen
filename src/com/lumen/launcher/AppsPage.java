@@ -401,6 +401,7 @@ final class AppsPage {
         if (e.page == SettingsIndex.STORAGE) { StoragePanel.open(a); return; }
         if (e.page == SettingsIndex.HOME) { HomePanel.open(a); return; }
         if (e.page == SettingsIndex.RECO) { RecoPanel.open(a); return; }
+        if (e.page == SettingsIndex.MATCH) { SwipePanel.open(a); return; }
         SettingsPanel.reopenPage = e.page;
         SettingsPanel.openSettings(a);
     }

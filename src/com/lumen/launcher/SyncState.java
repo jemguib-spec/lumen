@@ -38,7 +38,7 @@ final class SyncState {
             // accueil, boutons, notifications
             "home_cols", "home_rows", "greeting", "top_shelf", "shelf_posters", "habits_on", "habits", "recents", "searches",
             "notif_on", "notif_secs", "notif_muted", "inputs_home_v1",
-            "btn_notifs", "btn_search", "btn_ambiances", "btn_inputs", "btn_profiles", "btn_apps", "btn_tv", "btn_settings",
+            "btn_notifs", "btn_search", "btn_match", "btn_ambiances", "btn_inputs", "btn_profiles", "btn_apps", "btn_tv", "btn_settings",
             "sound_button", "ha_button",
             // applis
             "favorites", "hidden_apps", "locked_apps",

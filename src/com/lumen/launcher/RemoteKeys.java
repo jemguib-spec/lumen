@@ -16,12 +16,12 @@ final class RemoteKeys {
 
     /** Fonctions que l'on peut relier à une touche ; « app:clé » ouvre une appli. */
     static final String NONE = "none", SETTINGS = "settings", BACK = "back", APPS = "apps", SEARCH = "search",
-            RECO = "reco", RESUME = "resume", HOME = "maison", VEILLE = "veille", AMBIANCE = "ambiance", TV_SETTINGS = "tv", ANDROID_SETTINGS = "android", SOUNDS = "sons", INPUTS = "entrees";
+            RECO = "reco", MATCH = "match", RESUME = "resume", HOME = "maison", VEILLE = "veille", AMBIANCE = "ambiance", TV_SETTINGS = "tv", ANDROID_SETTINGS = "android", SOUNDS = "sons", INPUTS = "entrees";
     static final String APP_PREFIX = "app:";
     /** Toutes les fonctions proposées. TV_SETTINGS est en tête du panneau ; les autres sont dans « Autres fonctions » (MORE). */
-    static final String[] ACTIONS = {TV_SETTINGS, SETTINGS, BACK, APPS, SEARCH, RESUME, RECO, HOME, VEILLE, AMBIANCE, SOUNDS, INPUTS};
+    static final String[] ACTIONS = {TV_SETTINGS, SETTINGS, BACK, APPS, SEARCH, RESUME, RECO, MATCH, HOME, VEILLE, AMBIANCE, SOUNDS, INPUTS};
     /** Sous « Autres fonctions » : ce qui sert moins souvent. */
-    static final String[] MORE = {APPS, INPUTS, RESUME, SETTINGS, BACK, SEARCH, RECO, HOME, VEILLE, AMBIANCE, SOUNDS};
+    static final String[] MORE = {APPS, INPUTS, RESUME, SETTINGS, BACK, SEARCH, RECO, MATCH, HOME, VEILLE, AMBIANCE, SOUNDS};
 
     /**
      * Boutons d'appli des télécommandes TCL Google TV (relevés sur une télécommande Bluetooth RC813 :
@@ -222,6 +222,7 @@ final class RemoteKeys {
             case SEARCH: return L.t("Recherche vocale");
             case RESUME: return L.t("Reprendre");
             case RECO: return L.t("À l'affiche");
+            case MATCH: return L.t("Ciné-Match");
             case HOME: return L.t("Maison");
             case VEILLE: return L.t("Mode veille");
             case AMBIANCE: return L.t("Ambiances");

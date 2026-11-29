@@ -84,6 +84,10 @@ final class HomeBuilder {
         Tile find = Tile.button(a, Glyph.SEARCH, L.t("Rechercher"), bs);
         find.setFocusListener(a.homeFocus);
         find.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { a.openSearch(); } });
+        // Ciné-Match : trouver un film en quelques ◀ ▶ (seulement quand À l'affiche est activé)
+        Tile match = Tile.button(a, Glyph.HEART, L.t("Ciné-Match"), bs);
+        match.setFocusListener(a.homeFocus);
+        match.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { SwipePanel.open(a); } });
         Tile house = a.houseButton = Tile.button(a, Glyph.HOME, L.t("Maison"), bs);
         house.setFocusListener(a.homeFocus);
         house.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { HomePanel.open(a); } });
@@ -108,14 +112,14 @@ final class HomeBuilder {
         Tile set = Tile.button(a, Glyph.SLIDERS, L.t("Réglages"), bs);
         set.setFocusListener(a.homeFocus);
         set.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { SettingsPanel.openSettings(a); } });
-        for (Tile b : new Tile[]{bell, find, amb, inputs, house, who, all, tvSet, snd, set}) {
+        for (Tile b : new Tile[]{bell, find, match, amb, inputs, house, who, all, tvSet, snd, set}) {
             LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             bl.leftMargin = a.u(18);
             a.topButtons.addView(b, bl);
         }
-        String[] ids = {HomeButtons.NOTIFS, HomeButtons.SEARCH, HomeButtons.AMBIANCES, HomeButtons.INPUTS, HomeButtons.HOUSE,
+        String[] ids = {HomeButtons.NOTIFS, HomeButtons.SEARCH, HomeButtons.MATCH, HomeButtons.AMBIANCES, HomeButtons.INPUTS, HomeButtons.HOUSE,
                 HomeButtons.PROFILES, HomeButtons.APPS, HomeButtons.TV, HomeButtons.SOUNDS, HomeButtons.SETTINGS};
-        Tile[] tiles = {bell, find, amb, inputs, house, who, all, tvSet, snd, set};
+        Tile[] tiles = {bell, find, match, amb, inputs, house, who, all, tvSet, snd, set};
         for (int i = 0; i < ids.length; i++) a.buttons.put(ids[i], tiles[i]);
         a.updateSoundButton();  // pictogramme selon l'état des sons
         a.updateInputsButton(); // puis chaque bouton : activé dans les réglages, et utile en ce moment

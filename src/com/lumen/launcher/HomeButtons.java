@@ -6,21 +6,21 @@ package com.lumen.launcher;
  * Les boutons ronds du haut de l'accueil, dans leur ordre à l'écran. Chacun s'affiche ou se masque
  * dans Réglages › Accueil et applis › Boutons de l'accueil (par profil). Certains ne s'affichent
  * en plus que s'ils servent : la cloche quand une appli a envoyé une notification, Entrées si la TV
- * en a, Profils dès deux profils. Java pur, testé.
+ * en a, Profils dès deux profils, Ciné-Match quand À l'affiche est activé. Java pur, testé.
  */
 final class HomeButtons {
     private HomeButtons() { }
 
-    static final String NOTIFS = "notifs", SEARCH = "search", AMBIANCES = "ambiances", INPUTS = "inputs", HOUSE = "house",
+    static final String NOTIFS = "notifs", SEARCH = "search", MATCH = "match", AMBIANCES = "ambiances", INPUTS = "inputs", HOUSE = "house",
             PROFILES = "profiles", APPS = "apps", TV = "tv", SOUNDS = "sounds", SETTINGS = "settings";
 
     /** Ordre à l'écran, de gauche à droite. */
-    static final String[] IDS = {NOTIFS, SEARCH, AMBIANCES, INPUTS, HOUSE, PROFILES, APPS, TV, SOUNDS, SETTINGS};
+    static final String[] IDS = {NOTIFS, SEARCH, MATCH, AMBIANCES, INPUTS, HOUSE, PROFILES, APPS, TV, SOUNDS, SETTINGS};
     /** Noms dans le réglage (traduits à l'affichage). */
-    static final String[] NAMES = {"Notifications", "Rechercher", "Ambiances", "Entrées", "Maison (Home Assistant)",
+    static final String[] NAMES = {"Notifications", "Rechercher", "Ciné-Match", "Ambiances", "Entrées", "Maison (Home Assistant)",
             "Profils", "Toutes les applications", "Paramètres de la TV", "Sons", "Réglages"};
     /** Condition en plus du réglage, dite dans la ligne (vide : toujours affiché s'il est activé). */
-    static final String[] WHEN = {"quand une appli en envoie", "", "", "si la TV en a", "",
+    static final String[] WHEN = {"quand une appli en envoie", "", "si À l'affiche est activé", "", "si la TV en a", "",
             "dès deux profils", "", "", "", ""};
 
     static int index(String id) {

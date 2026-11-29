@@ -94,7 +94,7 @@ final class SwipePanel {
         root.addView(shade, MainActivity.match());
 
         TextView title = a.text(44, "sans-serif-light", Palette.TEXT);
-        title.setText(L.t("Coup de cœur"));
+        title.setText(L.t("Ciné-Match"));
         FrameLayout.LayoutParams tl = MainActivity.wrap(Gravity.TOP | Gravity.START);
         tl.leftMargin = a.u(112);
         tl.topMargin = a.u(56);

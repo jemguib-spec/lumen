@@ -2,6 +2,14 @@
 
 Chaque version a sa section « ## version ». `tools/publish.sh` publie le texte de la section dans la GitHub Release et dans `dist/latest.json` : c'est ce que la TV affiche dans Réglages › Système › Nouveautés.
 
+## 4.46.0
+
+- **À l'affiche, en plein écran et rangé** : en haut, une seule ligne d'onglets (Ciné-Match, Pour toi, Populaire, Top 10, Nouveautés, Ma liste) et un seul bouton **Filtres** qui rappelle ce qui est choisi (« Mes applis · Films · Rire »). Au milieu, le titre sélectionné en grand sur son image, avec **Regarder sur…**, **Bande-annonce**, **+ Ma liste** et **Plus…**. En bas, une rangée d'affiches (◀ ▶). ▲ depuis les affiches mène aux boutons du titre, puis aux onglets.
+- **Filtres** : Où (Mes applis, Partout, chaque appli), Type (Tout, Films, Séries) et Envie (Rire, Frissons, Policier…) dans un volet à droite ; les affiches se mettent à jour en le refermant.
+- **La fiche** d'un titre (OK sur une affiche, ou Plus…) glisse depuis la droite : applis qui le proposent, J'aime, Pas pour moi, Déjà vu, la saga, titres similaires. Retour ou ◀ la referme.
+- **Ciné-Match** : le mode « un titre à la fois, ◀ non ▶ oui » s'appelle maintenant Ciné-Match. Il est mis en avant : premier onglet d'À l'affiche (en rose), nouveau **bouton rond ♥ sur l'accueil** (masquable dans Réglages › Accueil et applis › Boutons de l'accueil), une fonction à relier à une touche de la télécommande, et « Ciné-Match » dans la recherche. Sur le téléphone : « Ciné-Match à deux ».
+- « Mieux notés » est retiré des onglets pour alléger l'écran.
+
 ## 4.45.2
 
 - Accueil : en descendant (▼) depuis les boutons ronds du haut, la sélection va de nouveau sur tes applis de l'accueil au lieu d'ouvrir « Toutes les applis ». Depuis la dernière rangée d'applis, ▼ ouvre toujours « Toutes les applis ».

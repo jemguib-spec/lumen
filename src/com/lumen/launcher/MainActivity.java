@@ -94,6 +94,7 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
             case HomeButtons.NOTIFS: return notify.pending() > 0;
             case HomeButtons.INPUTS: return hasInputs;
             case HomeButtons.PROFILES: return prefs.hasProfiles();
+            case HomeButtons.MATCH: return !prefs.tmdbKey().isEmpty();
             default: return true;
         }
     }
@@ -1040,13 +1041,12 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
             View next = f == null ? null : f.focusSearch(View.FOCUS_DOWN);
             if (next == null || !isInside(next, overlay)) { closeOverlay(true); return true; }
         }
-        // ◀ dans « À l'affiche » : on ferme seulement si rien n'est à gauche (les filtres défilent)
+        // ◀ dans « À l'affiche » (plein écran) : au bord gauche d'un volet (fiche, filtres), il se referme ;
+        // au bord de l'écran, rien (Retour ferme) : revenir en arrière dans les affiches ne doit pas tout fermer
         if (recoOpen && down && code == KeyEvent.KEYCODE_DPAD_LEFT) {
             View f = getCurrentFocus();
-            View n0 = f == null ? null : f.focusSearch(View.FOCUS_LEFT);
-            if ((n0 == null || !isInside(n0, overlay)) && RecoPanel.back()) return true; // fiche → liste
             View next = f == null ? null : f.focusSearch(View.FOCUS_LEFT);
-            if (next == null || !isInside(next, overlay)) { closeOverlay(true); return true; }
+            if (next == null || !isInside(next, overlay)) { if (e.getRepeatCount() == 0) RecoPanel.back(); return true; }
         }
         // ◀ dans une sous-page des réglages : retour à la page précédente
         if (down && code == KeyEvent.KEYCODE_DPAD_LEFT && overlay != null && e.getRepeatCount() == 0

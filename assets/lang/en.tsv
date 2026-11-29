@@ -242,7 +242,6 @@ Je n'ai pas compris	I did not catch that
 Jeux	Games
 Journal d'erreurs	Error log
 Journal d'erreurs et mesures	Error log and measurements
-LES MIEUX NOTÉS 	TOP RATED 
 LES NOUVEAUTÉS 	NEW RELEASES 
 LES PLUS POPULAIRES 	MOST POPULAR 
 LES PLUS REGARDÉS CETTE SEMAINE	MOST WATCHED THIS WEEK
@@ -284,7 +283,6 @@ Meilleur résultat	Best match
 Mes applis	My apps
 Mes photos et vidéos	My photos and videos
 Mesures à l'écran	On-screen measurements
-Mieux notés	Top rated
 Minuterie de sommeil	Sleep timer
 Mise à jour	Update
 Mise à jour 	Update 
@@ -394,13 +392,11 @@ Reprendre · 	Resume ·
 Retirer des favoris	Remove from favourites
 Retirer la clé	Remove the key
 Retour	Back
-Retour à la liste	Back to the list
 Revoir les conseils	Show the tips again
 Reçu depuis le téléphone	Received from the phone
 Rien de nouveau pour l'instant	Nothing new for now
 Rien de proche pour l'instant	Nothing similar for now
 Rien ne correspond à « 	Nothing matches “
-Rien à afficher avec ce filtre · essaie « Partout » ou un autre type	Nothing to show with this filter · try “Everywhere” or another type
 Rien à reprendre pour l'instant.\nOuvre une appli depuis Lumen : elle apparaîtra ici, la plus récente en premier.	Nothing to resume for now.\nOpen an app from Lumen: it will appear here, most recent first.
 Rubriques	Sections
 Réessayer	Try again
@@ -958,10 +954,8 @@ La saga	The saga
 MA LISTE	MY LIST
 Ma liste	My list
 Noté : « Pour toi » en tiendra compte	Noted: “For you” will take it into account
-Ouvre ou aime quelques films et séries (« J'aime » sur leur fiche) : Lumen te proposera ensuite des titres à ton goût, calculés sur la TV.	Open or like a few films and series (“I like it” on their page): Lumen will then suggest titles to your taste, worked out on the TV.
 Pas pour moi	Not for me
 Retiré de ta liste	Removed from your list
-Ta liste est vide : sur la fiche d'un titre, « Ajouter à ma liste ». Lumen te prévient quand il arrive sur tes applis.	Your list is empty: on a title's page, “Add to my list”. Lumen tells you when it arrives on your apps.
 Top 10	Top 10
 Tous publics	All ages
 Écarté : il ne sera plus proposé	Dismissed: it won't be suggested again
@@ -982,8 +976,6 @@ Films et séries	Films and series
  coups de cœur !	 favourites!
  duel(s) restant(s)	 duel(s) left
 CE SOIR	TONIGHT
-Coup de cœur	Movie match
-Coup de cœur ♥	Movie match ♥
 Je cherche d'autres titres…	Looking for more titles…
 Je cherche des titres pour toi…	Looking for titles for you…
 Le duel	The duel
@@ -1005,3 +997,19 @@ ou	or
 À l'affiche n'est pas activé sur la TV	Trending is not turned on on the TV
 ◀ Non     ▶ Oui     ▲ Bande-annonce     ▼ Déjà vu     OK On regarde ça	◀ No     ▶ Yes     ▲ Trailer     ▼ Already seen     OK Let's watch it
 ◀ ▶ choisir     OK garder     	◀ ▶ choose     OK keep     
+Aime quelques films et séries (Ciné-Match, ou « J'aime » dans Plus…) : Lumen te proposera ensuite des titres à ton goût, calculés sur la TV.	Like a few films and series (Movie Match, or “Like” under More…): Lumen will then suggest titles to your taste, worked out on the TV.
+Ce titre n'est sur aucune de tes applis	This title isn't on any of your apps
+Ciné-Match	Movie Match
+Ciné-Match ♥	Movie Match ♥
+Dans ma liste	In my list
+ENVIE	MOOD
+Filtres	Filters
+OÙ	WHERE
+Plus…	More…
+Recherche de la bande-annonce…	Looking for the trailer…
+Regarder	Watch
+Rien à afficher avec ces filtres · essaie « Partout » ou un autre type	Nothing to show with these filters · try “Everywhere” or another type
+TYPE	TYPE
+Ta liste est vide : sur un titre, « + Ma liste ». Lumen te prévient quand il arrive sur tes applis.	Your list is empty: on a title, “+ My list”. Lumen lets you know when it arrives on your apps.
+Voir les titres	Show titles
+si À l'affiche est activé	if Now showing is on

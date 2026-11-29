@@ -199,6 +199,7 @@ final class RemoteKeyPanel {
             case RemoteKeys.SEARCH: return Glyph.MIC;
             case RemoteKeys.RESUME: return Glyph.PLAY;
             case RemoteKeys.RECO: return Glyph.SPARK;
+            case RemoteKeys.MATCH: return Glyph.HEART;
             case RemoteKeys.HOME: return Glyph.HOME;
             case RemoteKeys.VEILLE: return Glyph.MOON;
             case RemoteKeys.AMBIANCE: return Glyph.IMAGE;
@@ -230,6 +231,7 @@ final class RemoteKeyPanel {
             case RemoteKeys.SEARCH: a.startVoiceSearch(); break;
             case RemoteKeys.RESUME: ResumePanel.openResume(a); break;
             case RemoteKeys.RECO: RecoPanel.open(a); break;
+            case RemoteKeys.MATCH: SwipePanel.open(a); break; // sans clé : la page d'activation d'À l'affiche
             case RemoteKeys.HOME:
                 if (a.prefs.haConfigured()) HomePanel.open(a); else a.showNotice(L.t("Home Assistant n'est pas relié"));
                 break;
