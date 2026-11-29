@@ -38,7 +38,8 @@ final class HomePanel {
 
     private final MainActivity a;
     private FrameLayout page;
-    private LinearLayout tabs, body;
+    private LinearLayout tabs, body, scenesBox;
+    private final List<ClimateTile> climateTiles = new ArrayList<>();
     private TextView status;
     private List<HomeAssistant.Entity> all = new ArrayList<>(), shown = new ArrayList<>();
     private final List<HaTile> tiles = new ArrayList<>();
@@ -72,16 +73,45 @@ final class HomePanel {
         page.addView(col, MainActivity.match());
         o.addView(page, MainActivity.match());
 
-        TextView title = a.text(48, "sans-serif-light", Palette.TEXT);
+        // en-tête : « Maison » et la maison en une phrase ; à droite, le temps dehors et l'heure
+        LinearLayout header = new LinearLayout(a);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.BOTTOM);
+        LinearLayout left = new LinearLayout(a);
+        left.setOrientation(LinearLayout.VERTICAL);
+        TextView title = a.text(66, "sans-serif-thin", Palette.TEXT);
         title.setText(L.t("Maison"));
-        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        tl.leftMargin = tl.rightMargin = a.u(SIDE);
-        col.addView(title, tl);
-        status = a.text(22, "sans-serif", Palette.TEXT_2);
-        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        sl.topMargin = a.u(8);
-        sl.leftMargin = sl.rightMargin = a.u(SIDE);
-        col.addView(status, sl);
+        left.addView(title);
+        status = a.text(25, "sans-serif-light", Palette.TEXT_2);
+        status.setSingleLine(true);
+        status.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        sl.topMargin = a.u(12);
+        left.addView(status, sl);
+        header.addView(left, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        if (a.weather.hasCity()) header.addView(weatherChip(), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        android.widget.TextClock clock = new android.widget.TextClock(a);
+        clock.setFormat24Hour("H:mm");
+        clock.setFormat12Hour("h:mm");
+        clock.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 62 * a.unit);
+        clock.setTypeface(Fonts.get("sans-serif-thin", android.graphics.Typeface.NORMAL));
+        clock.setTextColor(Palette.TEXT);
+        clock.setIncludeFontPadding(false);
+        LinearLayout.LayoutParams kl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        kl.leftMargin = a.u(36);
+        header.addView(clock, kl);
+        LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        hl.leftMargin = hl.rightMargin = a.u(SIDE);
+        col.addView(header, hl);
+
+        // scènes de la maison en pastilles, sous l'en-tête
+        scenesBox = new LinearLayout(a);
+        scenesBox.setOrientation(LinearLayout.VERTICAL);
+        scenesBox.setClipChildren(false);
+        scenesBox.setClipToPadding(false);
+        scenesBox.setPadding(a.u(SIDE), a.u(26), a.u(SIDE), 0);
+        scenesBox.setVisibility(View.GONE);
+        col.addView(scenesBox, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         HorizontalScrollView ts = new HorizontalScrollView(a);
         ts.setHorizontalScrollBarEnabled(false);
@@ -89,7 +119,10 @@ final class HomePanel {
         ts.setClipToPadding(false);
         tabs = new LinearLayout(a);
         tabs.setOrientation(LinearLayout.HORIZONTAL);
-        tabs.setPadding(a.u(SIDE), a.u(22), a.u(SIDE), a.u(4));
+        tabs.setPadding(a.u(SIDE), a.u(30), a.u(SIDE), a.u(18));
+        tabs.setClipChildren(false);
+        tabs.setClipToPadding(false);
+        ts.setClipChildren(false);
         tabs.setVisibility(View.GONE);
         ts.addView(tabs);
         col.addView(ts, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -123,6 +156,42 @@ final class HomePanel {
         page.setFocusable(true);
         page.requestFocus();
         load(true);
+    }
+
+    /** Pastille « Dehors 6 °C » avec le pictogramme du ciel : la météo de la ville de Lumen, sans requête de plus. */
+    private View weatherChip() {
+        LinearLayout c = new LinearLayout(a);
+        c.setOrientation(LinearLayout.HORIZONTAL);
+        c.setGravity(Gravity.CENTER_VERTICAL);
+        c.setPadding(a.u(22), a.u(12), a.u(26), a.u(12));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(a.u(Radius.PILL));
+        bg.setColor(0x12FFFFFF);
+        bg.setStroke(Math.max(1, a.u(1.5f)), 0x1FFFFFFF);
+        c.setBackground(bg);
+        final Glyph g = new Glyph(Glyph.CLOUD, Palette.TEXT);
+        ImageView iv = new ImageView(a);
+        iv.setImageDrawable(g);
+        LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(a.u(30), a.u(30));
+        il.rightMargin = a.u(12);
+        c.addView(iv, il);
+        final TextView t = a.text(23, "sans-serif", Palette.TEXT);
+        t.setText(L.t("Dehors"));
+        c.addView(t);
+        c.setVisibility(View.INVISIBLE);
+        final View chip = c;
+        a.weather.forecast(new Weather.ForecastCallback() {
+            @Override public void onForecast(final Forecast f) {
+                a.h.post(new Runnable() {
+                    @Override public void run() {
+                        g.setType(NotifyUi.glyphFor(f.code));
+                        t.setText(L.t("Dehors ") + Forecast.degrees(f.temp));
+                        chip.setVisibility(View.VISIBLE);
+                    }
+                });
+            }
+        });
+        return c;
     }
 
     /** Ligne d'action (réessayer, ouvrir le téléphone) : étroite, à gauche, sous le message. */
@@ -170,6 +239,7 @@ final class HomePanel {
                             Map<String, HomeAssistant.Entity> live = new HashMap<>();
                             for (HomeAssistant.Entity e : got) live.put(e.id, e);
                             for (HaTile t : tiles) t.update(live.get(t.entityId()));
+                            for (ClimateTile t : climateTiles) t.update(live.get(t.entityId()));
                             if (climate != null && climate.showing()) climate.update(live.get(climate.entityId()));
                         }
                     }
@@ -182,21 +252,34 @@ final class HomePanel {
     private void pick() {
         shown = HomeAssistant.shown(all, a.prefs.haPinned(), MAX_SHOWN, everyBulb);
         summary();
+        buildScenes();
         buildTabs();
         buildBody(true);
     }
 
-    /** Sous le titre, l'état de la maison en une phrase ; il suit les relectures. */
+    /**
+     * Sous le titre, la maison en une phrase, qui suit les relectures : « 3 lumières allumées ·
+     * 20,5 °C au salon · Chauffage en marche ».
+     */
     private void summary() {
         if (choosing) return;
         if (shown.isEmpty()) { status.setText(L.t("Aucun appareil pilotable trouvé (lumières, chauffage, prises, scènes, volets…).")); return; }
         int on = HomeAssistant.lightsOn(all);
-        String lights = on == 0 ? L.t("Toutes les lumières sont éteintes") : on == 1 ? L.t("1 lumière allumée") : on + L.t(" lumières allumées");
-        // le chauffage en une phrase, à côté des lumières : « Chauffage : 2 en marche »
+        StringBuilder b = new StringBuilder(on == 0 ? L.t("Toutes les lumières sont éteintes") : on == 1 ? L.t("1 lumière allumée") : on + L.t(" lumières allumées"));
+        // une température de pièce : celle du chauffage d'abord (souvent le salon), sinon un thermomètre rangé dans une pièce
+        String where = "";
+        double t = Double.NaN;
+        for (HomeAssistant.Entity e : all) if ("climate".equals(e.domain) && !Double.isNaN(e.current)) { t = e.current; where = e.area; break; }
+        if (Double.isNaN(t)) for (HomeAssistant.Entity e : all)
+            if ("sensor".equals(e.domain) && "temperature".equals(e.kind) && !Double.isNaN(e.value) && !e.area.isEmpty()) { t = e.value; where = e.area; break; }
+        if (!Double.isNaN(t)) b.append("   ·   ").append(HomeAssistant.number(t, "°C", L.french()))
+                .append(where.isEmpty() ? "" : " · " + where);
         int heat = 0, climates = 0;
         for (HomeAssistant.Entity e : all) if ("climate".equals(e.domain)) { climates++; if (e.on()) heat++; }
-        status.setText(climates == 0 ? lights : lights + "   ·   " + (heat == 0 ? L.t("Chauffage éteint") : L.t("Chauffage : ") + heat + L.t(" en marche")));
-        status.setTextColor(on == 0 ? Palette.TEXT_2 : Palette.TEXT);
+        if (climates > 0) b.append("   ·   ").append(heat == 0 ? L.t("Chauffage éteint") : L.t("Chauffage en marche"));
+        status.setText(b.toString());
+        status.setTextColor(Palette.TEXT_2);
+        for (Runnable r : roomRefresh) r.run();
     }
 
     private void retryRow() {
@@ -213,118 +296,262 @@ final class HomePanel {
         r.requestFocus();
     }
 
-    // ------------------------------------------------------------------ onglets des pièces
+    // ------------------------------------------------------------------ cartes des pièces
+
+    /** Remise à jour des cartes des pièces (température, état) à chaque relecture. */
+    private final List<Runnable> roomRefresh = new ArrayList<>();
 
     private void buildTabs() {
         tabs.removeAllViews();
         chips.clear();
+        roomRefresh.clear();
         TreeSet<String> rooms = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
         // toutes les pièces de la maison qui ont un appareil pilotable, pas seulement celles des appareils choisis
         for (HomeAssistant.Entity e : all) if (!e.area.isEmpty()) rooms.add(e.area);
         if (rooms.size() < 2) { room = ""; tabs.setVisibility(View.GONE); return; }
         if (!rooms.contains(room)) room = "";
         tabs.setVisibility(View.VISIBLE);
-        chip(L.t("Toute la maison"), "");
-        for (String r : rooms) chip(r, r);
+        roomCard(L.t("Toute la maison"), "");
+        for (String r : rooms) roomCard(r, r);
     }
 
-    private void chip(String label, final String value) {
-        final TextView c = a.text(22, "sans-serif-medium", Palette.TEXT);
-        c.setText(label);
-        c.setSingleLine(true);
+    /**
+     * Carte d'une pièce : son nom, sa température, et ce qui s'y passe (« 3 lumières · Chauffe »,
+     * « Volet fermé », « Humidité 62 % »…). La sélectionner l'ouvre, comme on feuillette ; la pièce
+     * ouverte reste claire quand on descend vers ses appareils.
+     */
+    private void roomCard(String label, final String value) {
+        final LinearLayout c = new LinearLayout(a);
+        c.setOrientation(LinearLayout.VERTICAL);
         c.setFocusable(true);
         c.setTag(value);
-        c.setPadding(a.u(26), a.u(12), a.u(26), a.u(12));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(a.u(Radius.PILL));
+        c.setPadding(a.u(26), a.u(20), a.u(26), a.u(20));
+        final GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(a.u(Radius.HA_TILE));
         c.setBackground(bg);
-        styleChip(c, false);
+        LinearLayout top = new LinearLayout(a);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(Gravity.BOTTOM);
+        final TextView name = a.text(25, "sans-serif-medium", Palette.TEXT);
+        name.setText(label);
+        name.setSingleLine(true);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        top.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        final TextView temp = a.text(38, "sans-serif-light", Palette.TEXT);
+        temp.setSingleLine(true);
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tl.leftMargin = a.u(12);
+        top.addView(temp, tl);
+        c.addView(top, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        c.addView(new View(a), new LinearLayout.LayoutParams(1, 0, 1f));
+        final TextView what = a.text(19, "sans-serif", Palette.TEXT_2);
+        what.setSingleLine(true);
+        what.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        c.addView(what);
+        final Runnable refresh = new Runnable() {
+            @Override public void run() {
+                List<HomeAssistant.Entity> in = value.isEmpty() ? all : HomeAssistant.inRoom(all, value);
+                double t = value.isEmpty() ? Double.NaN : HomeAssistant.roomTemp(in);
+                temp.setText(Double.isNaN(t) ? "" : HomeAssistant.number(t, "°", L.french()).replace(" °", "°"));
+                what.setText(roomStatus(in));
+                boolean selected = room.equals(value), f = c.isFocused();
+                bg.setColor(selected || f ? Palette.SELECTED : 0x12FFFFFF);
+                bg.setStroke(Math.max(1, a.u(f ? 3 : 1.5f)), f ? 0xFFFFFFFF : selected ? 0x00FFFFFF : 0x1FFFFFFF);
+                int ink = selected || f ? Palette.ON_SELECTED : Palette.TEXT;
+                name.setTextColor(ink);
+                temp.setTextColor(ink);
+                what.setTextColor(selected || f ? Palette.ON_SELECTED_2 : Palette.TEXT_2);
+                c.setContentDescription(name.getText() + ", " + temp.getText() + ", " + what.getText());
+            }
+        };
+        roomRefresh.add(refresh);
+        refresh.run();
         c.setOnFocusChangeListener(new View.OnFocusChangeListener() {
             @Override public void onFocusChange(View v, boolean f) {
                 if (f) Sounds.get(a).tick();
-                // l'onglet sélectionné s'ouvre tout seul, comme on feuillette
+                c.animate().scaleX(f ? 1.04f : 1f).scaleY(f ? 1.04f : 1f).setDuration(Motion.FAST).setInterpolator(Motion.EASE).start();
+                // la carte sélectionnée ouvre sa pièce tout de suite, comme on feuillette
                 if (f && !value.equals(room)) { room = value; buildBody(false); }
-                for (TextView x : chips) styleChip(x, x.isFocused());
+                for (Runnable r : roomRefresh) r.run();
             }
         });
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.rightMargin = a.u(12);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(a.u(300), a.u(136 * Math.max(1f, a.textScale)));
+        lp.rightMargin = a.u(22);
         tabs.addView(c, lp);
-        chips.add(c);
     }
 
-    private void styleChip(TextView c, boolean focused) {
-        boolean selected = room.equals(c.getTag());
-        GradientDrawable bg = (GradientDrawable) c.getBackground();
-        bg.setColor(focused ? Palette.SELECTED : selected ? 0x40FFFFFF : 0x14FFFFFF);
-        bg.setStroke(Math.max(1, a.u(1.5f)), selected && !focused ? Palette.TEXT_3 : 0x1FFFFFFF);
-        c.setTextColor(focused ? Palette.ON_SELECTED : selected ? 0xFFFFFFFF : Palette.TEXT_2);
+    /** Ce qui se passe dans une pièce, en quelques mots. */
+    private String roomStatus(List<HomeAssistant.Entity> in) {
+        int lights = 0, plugs = 0;
+        boolean heating = false, closed = false;
+        double hum = Double.NaN;
+        for (HomeAssistant.Entity e : in) {
+            if ("light".equals(e.domain) && e.on() && !e.group) lights++;
+            else if ("switch".equals(e.domain) && e.on()) plugs++;
+            else if ("climate".equals(e.domain) && ("heating".equals(e.action) || "heat".equals(e.state) && e.action.isEmpty())) heating = true;
+            else if ("cover".equals(e.domain) && "closed".equals(e.state)) closed = true;
+            else if ("sensor".equals(e.domain) && "humidity".equals(e.kind) && Double.isNaN(hum)) hum = e.value;
+        }
+        if (lights == 0) for (HomeAssistant.Entity e : in) if ("light".equals(e.domain) && e.on()) lights++; // seulement des groupes
+        StringBuilder b = new StringBuilder();
+        if (lights > 0) b.append(lights == 1 ? L.t("1 lumière") : lights + L.t(" lumières"));
+        if (heating) b.append(b.length() > 0 ? "   " : "").append(L.t("Chauffe"));
+        if (b.length() > 0) return b.toString();
+        if (plugs > 0) return plugs == 1 ? L.t("1 prise allumée") : plugs + L.t(" prises allumées");
+        if (closed) return L.t("Volet fermé");
+        if (!Double.isNaN(hum)) return L.t("Humidité ") + HomeAssistant.number(hum, "%", L.french());
+        return L.t("Tout est éteint");
     }
 
-    // ------------------------------------------------------------------ scènes et tuiles
+    // ------------------------------------------------------------------ scènes
+
+    /** Scènes de toute la maison, en pastilles, et « Tout éteindre » au bout de la rangée. */
+    private void buildScenes() {
+        scenesBox.removeAllViews();
+        pills.clear();
+        List<HomeAssistant.Entity> scenes = new ArrayList<>();
+        boolean anyLight = false;
+        for (HomeAssistant.Entity e : shown) if (e.trigger()) scenes.add(e);
+        for (HomeAssistant.Entity e : all) if ("light".equals(e.domain)) anyLight = true;
+        String last = a.prefs.haLastScene();
+        int screenW = a.root.getWidth() > 0 ? a.root.getWidth() : a.u(1920);
+        int wide = screenW - a.u(SIDE * 2), used = 0, free = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED);
+        LinearLayout line = null;
+        for (final HomeAssistant.Entity e : scenes) {
+            GlassUi.Pill p = new GlassUi.Pill(a, e.name, e.id.equals(last), new View.OnClickListener() {
+                @Override public void onClick(View v) { launch(e, v); }
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.rightMargin = a.u(16);
+            // à la ligne quand la pastille ne tient plus : aucune ne sort de l'écran, quel que soit son nom
+            p.measure(free, free);
+            if (line == null || used + p.getMeasuredWidth() > wide) { line = sceneLine(); used = 0; }
+            used += p.getMeasuredWidth() + lp.rightMargin;
+            line.addView(p, lp);
+            pills.put(e.id, p);
+        }
+        if (anyLight) {
+            GlassUi.Pill off = new GlassUi.Pill(a, L.t("Tout éteindre"), false, new View.OnClickListener() {
+                @Override public void onClick(View v) { allOff(v); }
+            });
+            off.measure(free, free);
+            if (line == null || used + off.getMeasuredWidth() > wide) { line = sceneLine(); used = 0; }
+            line.addView(new View(a), new LinearLayout.LayoutParams(0, 1, 1f)); // poussée au bout de la rangée
+            line.addView(off, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+        scenesBox.setVisibility(scenesBox.getChildCount() == 0 ? View.GONE : View.VISIBLE);
+    }
+
+    private LinearLayout sceneLine() {
+        LinearLayout l = new LinearLayout(a);
+        l.setOrientation(LinearLayout.HORIZONTAL);
+        l.setGravity(Gravity.CENTER_VERTICAL);
+        l.setClipChildren(false);
+        l.setClipToPadding(false);
+        l.setPadding(0, a.u(8), 0, a.u(8));
+        scenesBox.addView(l, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return l;
+    }
+
+    /** « Tout éteindre » : toutes les lumières de la maison d'un coup. */
+    private void allOff(View from) {
+        Ripple.play(a, from);
+        if (!a.prefs.haLastScene().isEmpty()) { a.prefs.setHaLastScene(""); for (GlassUi.Pill p : pills.values()) p.setActive(false); }
+        send(new Call() {
+            @Override public void run(String url, String token) throws Exception { HomeAssistant.post(url, token, HomeAssistant.lightsOffRequest(null)); }
+        }, 700);
+        a.showNotice(L.t("Toutes les lumières s'éteignent"));
+    }
+
+    // ------------------------------------------------------------------ appareils
 
     private void buildBody(boolean focusFirst) {
         a.rowRefreshers.clear();
         body.removeAllViews();
         tiles.clear();
-        pills.clear();
-        List<HomeAssistant.Entity> scenes = new ArrayList<>(), devices = new ArrayList<>();
+        climateTiles.clear();
+        List<HomeAssistant.Entity> climates = new ArrayList<>(), devices = new ArrayList<>();
         // une pièce montre ses propres appareils : ceux choisis sur le téléphone s'il y en a dans la
         // pièce, sinon tout ce qu'elle contient (ses groupes de lumières avant ses ampoules)
         final List<HomeAssistant.Entity> here = room.isEmpty() ? all : HomeAssistant.inRoom(all, room);
         for (HomeAssistant.Entity e : room.isEmpty() ? shown : HomeAssistant.shown(here, a.prefs.haPinned(), MAX_SHOWN, everyBulb)) {
-            if (e.trigger()) scenes.add(e); else devices.add(e);
+            if (e.trigger()) continue; // les scènes sont en haut
+            if ("climate".equals(e.domain)) climates.add(e); else devices.add(e);
         }
-        // peu d'appareils : des tuiles plus grandes, qui occupent l'écran
-        final int COLS = devices.size() <= 8 ? 4 : 5;
-        View first = null;
-        String last = a.prefs.haLastScene();
-        LinearLayout line = null;
         int screenW = a.root.getWidth() > 0 ? a.root.getWidth() : a.u(1920);
-        int wide = screenW - a.u(SIDE * 2), used = 0, free = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED);
-        for (int i = 0; i < scenes.size(); i++) {
-            if (i == 0) body.addView(section(L.t("Scènes")));
-            final HomeAssistant.Entity e = scenes.get(i);
-            GlassUi.Pill p = new GlassUi.Pill(a, e.name, e.id.equals(last), new View.OnClickListener() {
-                @Override public void onClick(View v) { launch(e, v); }
-            });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.rightMargin = a.u(18);
-            // à la ligne quand la pastille ne tient plus : aucune ne sort de l'écran, quel que soit son nom
-            p.measure(free, free);
-            if (line == null || used + p.getMeasuredWidth() > wide) { line = line(a.u(10), a.u(10)); used = 0; }
-            used += p.getMeasuredWidth() + lp.rightMargin;
-            line.addView(p, lp);
-            pills.put(e.id, p);
-            if (first == null) first = p;
-        }
-        int gap = a.u(28);
-        int tw = (wide - gap * (COLS - 1)) / COLS, th = Math.round(tw * 0.56f);
-        String domain = null;
-        int inLine = 0;
+        int wide = screenW - a.u(SIDE * 2);
+        final int gap = a.u(24), COLS = 4;
+        int tw = (wide - gap * (COLS - 1)) / COLS, th = Math.round(tw * 0.49f);
         View firstTile = null;
-        for (HomeAssistant.Entity e : devices) {
-            if (!e.domain.equals(domain)) {
-                domain = e.domain;
-                body.addView(section(L.t(HomeAssistant.domainName(domain))));
-                inLine = COLS;
+        // le chauffage en grand, à gauche (deux tuiles de haut) ; les autres appareils à côté
+        LinearLayout block = new LinearLayout(a);
+        block.setOrientation(LinearLayout.HORIZONTAL);
+        block.setClipChildren(false);
+        block.setClipToPadding(false);
+        block.setPadding(0, a.u(14), 0, 0);
+        if (!climates.isEmpty()) {
+            LinearLayout left = new LinearLayout(a);
+            left.setOrientation(LinearLayout.VERTICAL);
+            left.setClipChildren(false);
+            left.setClipToPadding(false);
+            for (HomeAssistant.Entity e : climates) {
+                ClimateTile t = new ClimateTile(a, e, tw, th * 2 + gap, actions);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                if (left.getChildCount() > 0) lp.topMargin = gap;
+                left.addView(t, lp);
+                climateTiles.add(t);
+                if (firstTile == null) firstTile = t;
             }
-            if (inLine == COLS) { line = line(a.u(14), a.u(14)); inLine = 0; }
+            LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            ll.rightMargin = gap;
+            block.addView(left, ll);
+        }
+        LinearLayout grid = new LinearLayout(a);
+        grid.setOrientation(LinearLayout.VERTICAL);
+        grid.setClipChildren(false);
+        grid.setClipToPadding(false);
+        block.addView(grid, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        int perLine = climates.isEmpty() ? COLS : COLS - 1;
+        // toute la maison : rangée par type d'appareil ; une pièce : ses appareils, sans titres
+        boolean sections = room.isEmpty() && climates.isEmpty();
+        String domain = null;
+        LinearLayout line = null;
+        int inLine = perLine;
+        for (HomeAssistant.Entity e : devices) {
+            if (sections && !e.domain.equals(domain)) {
+                domain = e.domain;
+                grid.addView(section(L.t(HomeAssistant.domainName(domain))));
+                inLine = perLine;
+            }
+            if (inLine == perLine) {
+                line = new LinearLayout(a);
+                line.setOrientation(LinearLayout.HORIZONTAL);
+                line.setClipChildren(false);
+                line.setClipToPadding(false);
+                LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                if (grid.getChildCount() > 0 && !(grid.getChildAt(grid.getChildCount() - 1) instanceof TextView)) rl.topMargin = gap;
+                grid.addView(line, rl);
+                inLine = 0;
+            }
             HaTile t = new HaTile(a, e, tw, th, actions);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            if (inLine < COLS - 1) lp.rightMargin = gap;
+            if (inLine < perLine - 1) lp.rightMargin = gap;
             line.addView(t, lp);
             tiles.add(t);
             inLine++;
             if (firstTile == null) firstTile = t;
         }
-        if (!devices.isEmpty()) {
+        if (!climates.isEmpty() || !devices.isEmpty()) body.addView(block, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        if (!devices.isEmpty() || !climates.isEmpty()) {
             TextView hint = a.text(20, "sans-serif", Palette.TEXT_3);
-            hint.setText(L.t("OK : allumer ou éteindre   ·   OK maintenu : régler l'intensité, puis ◀ ▶   ·   Chauffage : OK pour la température") + "\n"
-                    + L.t("Tes appareils · choisis-les sur le téléphone (Plus › Home Assistant)"));
-            hint.setLineSpacing(a.u(8), 1f);
-            hint.setPadding(0, a.u(26), 0, 0);
+            hint.setText(L.t("◀ ▶ pièces et appareils   ·   OK allumer ou éteindre   ·   OK maintenu régler l'intensité"));
+            hint.setPadding(0, a.u(30), 0, 0);
             body.addView(hint);
+        } else if (!room.isEmpty()) {
+            TextView none = a.text(22, "sans-serif", Palette.TEXT_2);
+            none.setText(L.t("Rien à piloter dans cette pièce"));
+            none.setPadding(0, a.u(30), 0, 0);
+            body.addView(none);
         }
         // les ampoules rangées derrière leurs groupes restent à portée, tout en bas
         final int bulbs = HomeAssistant.hiddenBulbs(here, a.prefs.haPinned());
@@ -339,7 +566,10 @@ final class HomePanel {
             @Override public void onClick(View v) { chooser(); } // ce qui s'affiche, pas un réglage sensible (jamais en profil enfant)
         }));
         // d'abord un appareil (le geste le plus courant), sinon une scène
-        if (focusFirst) { if (firstTile != null) firstTile.requestFocus(); else if (first != null) first.requestFocus(); }
+        if (focusFirst) {
+            View firstPill = pills.isEmpty() ? null : pills.values().iterator().next();
+            if (firstTile != null) firstTile.requestFocus(); else if (firstPill != null) firstPill.requestFocus();
+        }
         body.setAlpha(0f);
         body.animate().alpha(1f).setStartDelay(0).setDuration(Motion.FAST).setInterpolator(Motion.EASE).start();
     }
@@ -355,6 +585,7 @@ final class HomePanel {
         tiles.clear();
         pills.clear();
         tabs.setVisibility(View.GONE);
+        scenesBox.setVisibility(View.GONE);
         status.setText(L.t("Coche ce que la page Maison affiche : chauffage, températures, lumières, prises… Rien de coché : Lumen choisit pour toi."));
         status.setTextColor(Palette.TEXT_2);
         View.OnClickListener done = new View.OnClickListener() {
@@ -431,7 +662,10 @@ final class HomePanel {
                 send(new Call() { @Override public void run(String url, String token) throws Exception { HomeAssistant.setTemperature(url, token, e, t); } }, 900);
             }
             @Override public void toggle(HomeAssistant.Entity e) { actions.toggle(e); }
-        }, body, tabs);
+            @Override public void preset(final HomeAssistant.Entity e, final String p) {
+                send(new Call() { @Override public void run(String url, String token) throws Exception { HomeAssistant.setPreset(url, token, e, p); } }, 900);
+            }
+        }, body, tabs, scenesBox);
         return climate;
     }
 

@@ -129,6 +129,15 @@ final class HaStates {
                 if (!Double.isNaN(st) && st > 0 && st <= 5) e.step = st;
                 else if (e.max > 50) e.step = 1; // Fahrenheit : degré entier
                 e.action = HomeAssistant.clean(at.optString("hvac_action", ""), 20);
+                JSONArray pm = at.optJSONArray("preset_modes");
+                List<String> ps = new ArrayList<>();
+                for (int k = 0; pm != null && k < pm.length() && ps.size() < 6; k++) {
+                    String v = pm.optString(k, "");
+                    if (HomeAssistant.validPreset(v) && !"none".equalsIgnoreCase(v)) ps.add(v);
+                }
+                e.presets = ps.toArray(new String[0]);
+                String cur = at.optString("preset_mode", "");
+                e.preset = HomeAssistant.validPreset(cur) ? cur : "";
             } else if (id.startsWith("sensor.")) {
                 e.kind = kind;
                 e.unit = at == null ? "" : HomeAssistant.clean(at.optString("unit_of_measurement", ""), 6);

@@ -451,7 +451,6 @@ Séries	Series
 Ta clé passe avant la clé partagée.	Your key takes precedence over the shared key.
 Taille du texte	Text size
 Terminé	Done
-Tes appareils · choisis-les sur le téléphone (Plus › Home Assistant)	Your devices · pick them on the phone (More › Home Assistant)
 Tes photos et vidéos	Your photos and videos
 Texte indisponible.	Text unavailable.
 Thème des vidéos	Video theme
@@ -820,8 +819,6 @@ Astronaute	Astronaut
 Étoile	Star
 Lune	Moon
 Montagne	Mountain
- en marche	 on
-Chauffage : 	Heating: 
 Chauffage et climatisation	Heating and air conditioning
 Chauffage éteint	Heating off
 Choisir les appareils affichés	Choose the devices shown
@@ -847,8 +844,6 @@ Allumer	Turn on
 Autres fonctions	Other functions
 Fermer	Close
 Laisser la TV s'en charger	Let the TV handle it
-OK : allumer ou éteindre   ·   OK maintenu : régler l'intensité, puis ◀ ▶   ·   Chauffage : OK pour la température	OK: turn on or off   ·   Hold OK: adjust brightness, then ◀ ▶   ·   Heating: OK for the temperature
-Pièce : 	Room: 
 Éteindre	Turn off
 Activé	On
 Activé : appuie maintenant sur chaque bouton depuis l'accueil pour le relier	On: now press each button from the home screen to link it
@@ -859,3 +854,32 @@ Depuis l'accueil, appuie sur un bouton (⚙, Netflix, Prime Video, YouTube, Guid
 Déjà activé : appuie sur un bouton (⚙, Netflix, YouTube…) depuis l'accueil	Already on: press a button (⚙, Netflix, YouTube…) from the home screen
 Paramètres de la TV › Accessibilité › Lumen télécommande	TV settings › Accessibility › Lumen remote
 À activer · OK	Off · OK to turn on
+ lumières	 lights
+ prises allumées	 plugs on
+1 lumière	1 light
+1 prise allumée	1 plug on
+Absent	Away
+Activité	Activity
+Baisser	Lower
+Boost	Boost
+Chauffage en marche	Heating on
+Confort	Comfort
+Dehors	Outside
+Dehors 	Outside 
+Hors-gel	Frost guard
+Humidité 	Humidity 
+Monter	Raise
+Nuit	Night
+OK pour régler	OK to adjust
+PIÈCE	ROOM
+Pièce	Room
+Pièce 	Room 
+Rien à piloter dans cette pièce	Nothing to control in this room
+Tout est éteint	Everything is off
+Tout éteindre	Turn everything off
+Toutes les lumières s'éteignent	All lights are turning off
+VOULU	SET
+Volet fermé	Blind closed
+Éco	Eco
+◀ ▶ choisir   ·   OK appuyer   ·   Retour fermer	◀ ▶ choose   ·   OK press   ·   Back close
+◀ ▶ pièces et appareils   ·   OK allumer ou éteindre   ·   OK maintenu régler l'intensité	◀ ▶ rooms and devices   ·   OK turn on or off   ·   Hold OK adjust brightness

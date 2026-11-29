@@ -373,7 +373,7 @@ final class NotifyUi implements NotifyService.Listener {
         c.follow(new GlassUi.Row.Tint() { @Override public void at(float k) { g.setColor(Palette.mix(Palette.TEXT, Palette.ON_SELECTED, k)); } });
     }
 
-    private static int glyphFor(int code) {
+    static int glyphFor(int code) {
         switch (Forecast.kind(code)) {
             case Forecast.CLEAR: return Glyph.SUN;
             case Forecast.PARTLY: return Glyph.PARTLY;

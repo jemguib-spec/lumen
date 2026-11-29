@@ -122,6 +122,9 @@ final class HomeAssistant {
         double current = Double.NaN, target = Double.NaN, min = 7, max = 35, step = 0.5;
         /** Chauffage : ce qu'il fait en ce moment (« heating », « cooling », « idle »… ; « » si inconnu). */
         String action = "";
+        /** Chauffage : préréglages proposés par le thermostat (« comfort », « eco »…) et celui en cours (« » si aucun). */
+        String[] presets = new String[0];
+        String preset = "";
         /** Capteur : valeur lue (NaN si ce n'est pas un nombre) et son unité (« °C », « % »…). */
         double value = Double.NaN;
         String unit = "";
@@ -197,6 +200,65 @@ final class HomeAssistant {
         t = clampTemp(e, t);
         return new String[]{"/api/services/climate/set_temperature",
                 "{\"entity_id\":\"" + e.id + "\",\"temperature\":" + String.format(Locale.ROOT, "%.1f", t) + "}"};
+    }
+
+    /** Nom d'un préréglage tel que Home Assistant le donne : lettres, chiffres, espace, _ et - seulement (il part dans du JSON). */
+    static boolean validPreset(String p) { return p != null && p.matches("[A-Za-z0-9_ -]{1,30}"); }
+
+    /** { chemin, corps } pour passer le chauffage sur un de SES préréglages ; null si ce n'en est pas un. */
+    static String[] presetRequest(Entity e, String preset) {
+        if (!validEntityId(e.id) || !"climate".equals(e.domain) || !validPreset(preset)) return null;
+        boolean known = false;
+        for (String p : e.presets) if (p.equals(preset)) known = true;
+        if (!known) return null;
+        return new String[]{"/api/services/climate/set_preset_mode", "{\"entity_id\":\"" + e.id + "\",\"preset_mode\":\"" + preset + "\"}"};
+    }
+
+    static void setPreset(String base, String token, Entity e, String preset) throws Exception {
+        String[] r = presetRequest(e, preset);
+        if (r == null) throw new IOException("Appareil refusé");
+        request(base, token, "POST", r[0], r[1]);
+    }
+
+    /** Noms des préréglages courants des thermostats ; les autres gardent le nom donné par Home Assistant. */
+    static final String[] PRESET_NAMES = {"Confort", "Éco", "Absent", "Maison", "Nuit", "Boost", "Hors-gel", "Activité"};
+
+    static String presetName(String p) {
+        switch (p == null ? "" : p.toLowerCase(Locale.ROOT)) {
+            case "comfort": case "confort": return PRESET_NAMES[0];
+            case "eco": return PRESET_NAMES[1];
+            case "away": return PRESET_NAMES[2];
+            case "home": return PRESET_NAMES[3];
+            case "sleep": case "night": return PRESET_NAMES[4];
+            case "boost": return PRESET_NAMES[5];
+            case "frost_protection": case "frost": case "hg": case "hors_gel": return PRESET_NAMES[6];
+            case "activity": return PRESET_NAMES[7];
+            default: return p == null || p.isEmpty() ? "" : Character.toUpperCase(p.charAt(0)) + p.substring(1).replace('_', ' ');
+        }
+    }
+
+    /** Température d'une pièce : celle mesurée par son chauffage, sinon son thermomètre ; NaN sans aucun des deux. */
+    static double roomTemp(List<Entity> inRoom) {
+        for (Entity e : inRoom) if ("climate".equals(e.domain) && !Double.isNaN(e.current)) return e.current;
+        for (Entity e : inRoom) if ("sensor".equals(e.domain) && "temperature".equals(e.kind) && !Double.isNaN(e.value)) return e.value;
+        return Double.NaN;
+    }
+
+    /** Lumières éteintes d'un coup : toute la maison (null) ou celles allumées dans une liste ; null s'il n'y a rien à éteindre. */
+    static String[] lightsOffRequest(List<Entity> scope) {
+        if (scope == null) return new String[]{"/api/services/light/turn_off", "{\"entity_id\":\"all\"}"};
+        StringBuilder ids = new StringBuilder();
+        int n = 0;
+        for (Entity e : scope) {
+            if (!"light".equals(e.domain) || !e.on() || !validEntityId(e.id) || n >= 100) continue;
+            ids.append(n++ == 0 ? "" : ",").append('"').append(e.id).append('"');
+        }
+        return n == 0 ? null : new String[]{"/api/services/light/turn_off", "{\"entity_id\":[" + ids + "]}"};
+    }
+
+    static void post(String base, String token, String[] req) throws Exception {
+        if (req == null) throw new IOException("Appareil refusé");
+        request(base, token, "POST", req[0], req[1]);
     }
 
     static void setTemperature(String base, String token, Entity e, double t) throws Exception {

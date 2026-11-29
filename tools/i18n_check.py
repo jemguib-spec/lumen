@@ -17,7 +17,7 @@ def array(file, name):
     m = re.search(name + r'\s*=\s*\{(.*?)\};', s, re.S)
     return re.findall(r'"((?:[^"\\]|\\.)*)"', m.group(1)) if m else []
 for file, name in [('Prefs.java', 'SRC_NAMES'), ('Prefs.java', 'VT_NAMES'), ('Prefs.java', 'TEXT_SCALE_NAMES'),
-                   ('AppCategory.java', 'NAMES'), ('CosyCatalog.java', 'NAMES'), ('SettingsPanel.java', 'TITLES'), ('Tips.java', 'ALL'), ('HomeAssistant.java', 'DOMAIN_NAMES'), ('HomeAssistant.java', 'DOING_NAMES'),
+                   ('AppCategory.java', 'NAMES'), ('CosyCatalog.java', 'NAMES'), ('SettingsPanel.java', 'TITLES'), ('Tips.java', 'ALL'), ('HomeAssistant.java', 'DOMAIN_NAMES'), ('HomeAssistant.java', 'DOING_NAMES'), ('HomeAssistant.java', 'PRESET_NAMES'),
                    ('SoundDesign.java', 'THEME_NAMES'), ('SoundDesign.java', 'VOLUME_NAMES'),
                    ('HomeButtons.java', 'NAMES'), ('AvatarArt.java', 'NAMES'), ('HomeButtons.java', 'WHEN'), ('Forecast.java', 'CONDITIONS')]:
     keys.update(unescape(x) for x in array(file, name) if x)

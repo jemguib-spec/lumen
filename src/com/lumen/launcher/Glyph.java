@@ -17,7 +17,7 @@ final class Glyph extends Drawable {
             BULB = 26, PLUG = 27, BLIND = 28, FAN = 29, PLAY = 30, SWITCH = 31, SOUND = 32, SOUND_OFF = 33,
             CHEVRON_DOWN = 34, BELL = 35, TV = 36, WIFI = 37, BLUETOOTH = 38, PICTURE = 39,
             SUN = 40, PARTLY = 41, CLOUD = 42, RAIN = 43, SNOW = 44, STORM = 45, FOG = 46,
-            THERMO = 47, DROP = 48;
+            THERMO = 47, DROP = 48, PLUS = 49, MINUS = 50;
     private int type;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
 
@@ -327,6 +327,12 @@ final class Glyph extends Drawable {
                 c.drawCircle(cx, cy + s * .21f, s * .08f, p);
                 p.setStyle(st);
                 c.drawLine(cx, cy - s * .12f, cx, cy + s * .14f, p);
+                break;
+            }
+            case PLUS:
+            case MINUS: { // gros + et − : boutons du chauffage
+                c.drawLine(cx - s * .30f, cy, cx + s * .30f, cy, p);
+                if (t == PLUS) c.drawLine(cx, cy - s * .30f, cx, cy + s * .30f, p);
                 break;
             }
             case DROP: { // goutte : humidité

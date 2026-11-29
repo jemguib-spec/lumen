@@ -626,6 +626,20 @@ public class LumenTests {
         String n1 = HomeAssistant.number(21.46, "°C"), n2 = HomeAssistant.number(48, "%");
         check("HA capteurs : valeur arrondie au dixième, lue seulement", n1.equals("21,5 °C") && HomeAssistant.number(21.46, "°C", false).equals("21.5 °C") && n2.equals("48 %")
                 && temp.readOnly() && !HomeAssistant.adjustable(temp) && HomeAssistant.service(temp) == null && !temp.on());
+        thermo.presets = new String[]{"comfort", "eco", "away"};
+        String[] pr = HomeAssistant.presetRequest(thermo, "eco");
+        check("HA chauffage : préréglage du thermostat seulement, nom sûr", pr != null && "/api/services/climate/set_preset_mode".equals(pr[0])
+                && pr[1].equals("{\"entity_id\":\"climate.salon\",\"preset_mode\":\"eco\"}")
+                && HomeAssistant.presetRequest(thermo, "boost") == null && HomeAssistant.presetRequest(thermo, "eco\",\"x\":\"1") == null
+                && "Éco".equals(HomeAssistant.presetName("eco")) && "Hors-gel".equals(HomeAssistant.presetName("frost_protection"))
+                && "Vacances longues".equals(HomeAssistant.presetName("vacances_longues")));
+        check("HA pièce : température du chauffage, sinon du thermomètre", HomeAssistant.roomTemp(java.util.Arrays.asList(temp, thermo)) == 19.5
+                && HomeAssistant.roomTemp(java.util.Arrays.asList(hum, temp)) == 21.46 && Double.isNaN(HomeAssistant.roomTemp(java.util.Arrays.asList(hum))));
+        HomeAssistant.Entity lampOn = new HomeAssistant.Entity("light.salon", "Salon", "on", 70), lampOff = new HomeAssistant.Entity("light.cuisine", "Cuisine", "off", -1);
+        String[] offAll = HomeAssistant.lightsOffRequest(null), offRoom = HomeAssistant.lightsOffRequest(java.util.Arrays.asList(lampOn, lampOff, thermo));
+        check("HA tout éteindre : toute la maison, ou seulement les lumières allumées d'une liste",
+                offAll[1].equals("{\"entity_id\":\"all\"}") && offRoom[1].equals("{\"entity_id\":[\"light.salon\"]}")
+                && HomeAssistant.lightsOffRequest(java.util.Arrays.asList(lampOff)) == null);
         java.util.List<HomeAssistant.Entity> heat = java.util.Arrays.asList(thermo, temp, hum, tempNoRoom);
         check("HA capteurs : sans choix, seulement les thermomètres des pièces ; choisis, tous",
                 HomeAssistant.shown(heat, new java.util.HashSet<String>(), 10).size() == 2

@@ -2,6 +2,14 @@
 
 Chaque version a sa section « ## version ». `tools/publish.sh` publie le texte de la section dans la GitHub Release et dans `dist/latest.json` : c'est ce que la TV affiche dans Réglages › Système › Nouveautés.
 
+## 4.38.0
+
+- Nouvelle page Maison, plus belle et rangée par pièces. En haut : la maison en une phrase (lumières allumées, température, chauffage), la météo dehors et l'heure. Dessous : tes scènes en pastilles, avec « Tout éteindre » au bout de la rangée.
+- Les pièces sont de grandes cartes avec leur température et ce qui s'y passe (« 3 lumières · Chauffe », « Volet fermé », « Humidité 62 % »). En passant d'une carte à l'autre, les appareils de la pièce s'affichent dessous.
+- Une lumière allumée éclaire sa tuile de sa vraie couleur, avec une fine barre qui montre l'intensité. Un volet montre de la même façon son ouverture.
+- Le chauffage a une grande tuile avec un cadran : la température voulue en grand, celle de la pièce dessous. Orangée quand il chauffe, bleutée quand il refroidit.
+- Carte du chauffage redessinée : grand cadran, gros boutons − et + de chaque côté, et les préréglages de ton thermostat en un appui (Confort, Éco, Absent, Hors-gel…), quand il en propose.
+
 ## 4.37.0
 
 - Boutons ⚙, Netflix, Prime Video, YouTube de la télécommande : ils remarchent avec Lumen comme accueil. Sur Google TV, c'est l'accueil Google qui les gérait ; désactivé, ils ne faisaient plus rien. Active une fois Réglages › Télécommande › « Boutons de la télécommande partout ». L'engrenage ouvre alors les Paramètres de la TV tout seul. Pour chaque bouton d'appli, appuie dessus une fois depuis l'accueil et choisis l'appli : Netflix, Prime Video et YouTube sont proposées en premier. Ensuite, le bouton marche partout, même depuis une autre appli.

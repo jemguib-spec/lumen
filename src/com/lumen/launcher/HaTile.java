@@ -40,7 +40,11 @@ final class HaTile extends FrameLayout {
     private final MainActivity a;
     private final FrameLayout card;
     private final Glass.Surface glass;
-    private final View fill;
+    /** Lueur de la lumière allumée, depuis le coin de la pastille ; fine barre d'intensité en bas. */
+    private final View glow, bar, barFill;
+    private final android.graphics.drawable.GradientDrawable glowPaint = new android.graphics.drawable.GradientDrawable();
+    private final android.graphics.drawable.GradientDrawable border = new android.graphics.drawable.GradientDrawable();
+    private boolean focused;
     private final Glyph glyph;
     private final android.graphics.drawable.GradientDrawable badge;
     private final TextView name, state;
@@ -69,10 +73,24 @@ final class HaTile extends FrameLayout {
         card.setClipToOutline(true);
         glass = new Glass.Surface(card, radius, 0x1FFFFFFF);
         card.setBackground(glass);
-        fill = new View(a); // jauge : monte du bas de la tuile
-        fill.setPivotY(h);
-        fill.setScaleY(0f);
-        card.addView(fill, new LayoutParams(LayoutParams.MATCH_PARENT, h));
+        glowPaint.setGradientType(android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT);
+        glowPaint.setGradientCenter(0.18f, 0.22f);
+        glowPaint.setGradientRadius(Math.max(w, h) * 0.95f);
+        glow = new View(a);
+        glow.setBackground(glowPaint);
+        glow.setAlpha(0f);
+        card.addView(glow, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+        border.setCornerRadius(radius);
+        border.setColor(0x00000000);
+        bar = new View(a);
+        bar.setBackgroundColor(0x1FFFFFFF);
+        barFill = new View(a);
+        barFill.setPivotX(0);
+        barFill.setScaleX(0f);
+        FrameLayout barBox = new FrameLayout(a);
+        barBox.addView(bar, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+        barBox.addView(barFill, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+        card.addView(barBox, new LayoutParams(LayoutParams.MATCH_PARENT, a.u(6), Gravity.BOTTOM));
         glyph = new Glyph(glyphFor(entity), Palette.TEXT_2);
         ImageView iv = new ImageView(a);
         iv.setImageDrawable(glyph);
@@ -108,7 +126,8 @@ final class HaTile extends FrameLayout {
                 if (f) Sounds.get(a).tick(); else if (adjusting) endAdjust();
                 animate().scaleX(f ? 1.07f : 1f).scaleY(f ? 1.07f : 1f).setStartDelay(0).setDuration(Motion.FAST).setInterpolator(Motion.EASE).start();
                 card.animate().translationZ(f ? a.u(24) : 0).setDuration(Motion.FAST).start();
-                card.setForeground(f ? CheckCell.ring(a, radius) : null);
+                focused = f;
+                card.setForeground(f ? CheckCell.ring(a, radius) : border);
             }
         });
         setOnClickListener(new OnClickListener() {
@@ -198,16 +217,25 @@ final class HaTile extends FrameLayout {
         boolean on = wanted >= 0 ? wanted > 0 : e.on();
         int lit = "light".equals(e.domain) ? (e.color != 0 ? e.color : WARM) : 0xFFFFFFFF;
         if ("climate".equals(e.domain)) lit = "cooling".equals(e.action) || "cool".equals(e.state) ? COOL : "idle".equals(e.action) ? 0xFFFFFFFF : HEAT;
-        glass.setVeil(on ? (lit & 0x00FFFFFF) | ("light".equals(e.domain) ? 0x66000000 : 0x40000000) : 0x1FFFFFFF);
-        boolean gauge = on && (wanted >= 0 || e.level >= 0) && HomeAssistant.adjustable(e);
-        fill.setBackgroundColor((lit & 0x00FFFFFF) | 0x4D000000);
-        fill.animate().scaleY(gauge ? shownLevel() / 100f : 0f).setStartDelay(0).setDuration(Motion.FAST).setInterpolator(Motion.EASE).start();
+        boolean light = "light".equals(e.domain);
+        int rgb = lit & 0x00FFFFFF;
+        // allumée : la tuile s'éclaire de la couleur de la lumière, depuis sa pastille ; le reste, d'un blanc discret
+        glass.setVeil(on ? rgb | (light ? 0x1A000000 : 0x14000000) : 0x1FFFFFFF);
+        glowPaint.setColors(light ? new int[]{rgb | 0x9E000000, rgb | 0x33000000, rgb | 0x14000000}
+                : new int[]{rgb | 0x3D000000, rgb | 0x14000000, rgb | 0x08000000});
+        glow.animate().alpha(on ? 1f : 0f).setStartDelay(0).setDuration(Motion.FAST).start();
+        border.setStroke(Math.max(1, a.u(1.5f)), on ? rgb | (light ? 0x73000000 : 0x40000000) : 0x1FFFFFFF);
+        if (!focused) card.setForeground(border);
+        boolean gauge = (on || "cover".equals(e.domain)) && (wanted >= 0 || e.level >= 0) && HomeAssistant.adjustable(e);
+        barFill.setBackgroundColor(light ? lit : 0x8CFFFFFF);
+        ((View) bar.getParent()).setVisibility(gauge ? View.VISIBLE : View.INVISIBLE);
+        barFill.animate().scaleX(gauge ? shownLevel() / 100f : 0f).setStartDelay(0).setDuration(Motion.FAST).setInterpolator(Motion.EASE).start();
         badge.setColor(on ? lit : 0x1FFFFFFF);
         glyph.setColor(on ? Palette.ON_SELECTED : Palette.TEXT_2);
         name.setText(e.name);
         String s = waiting ? "…" : stateText(on);
         state.setText(adjusting ? "‹   " + shownLevel() + " %   ›" : s);
-        state.setTextColor(adjusting || on ? Palette.TEXT : Palette.TEXT_2);
+        state.setTextColor(adjusting ? Palette.TEXT : on ? (light ? Palette.mix(lit, 0xFFFFFFFF, 0.6f) : Palette.TEXT) : Palette.TEXT_2);
         setAlpha(gone ? 0.45f : 1f);
         setContentDescription(e.name + ", " + s);
     }
