@@ -60,20 +60,20 @@ final class LightCard extends HouseCard {
         e = entity;
         wanted = -1;
         wantedColor = 0;
-        FrameLayout frame = new FrameLayout(a); // la lueur derrière, le contenu devant
+        // la lueur est le fond du contenu : elle suit sa hauteur (une vue à part étirait la carte sur tout l'écran)
         glowBg.setGradientType(GradientDrawable.RADIAL_GRADIENT);
-        glowBg.setGradientCenter(0.08f, 0.0f);
-        glowBg.setGradientRadius(a.u(620));
-        glow = new View(a);
-        glow.setBackground(glowBg);
-        frame.addView(glow, MainActivity.match());
+        glowBg.setGradientCenter(0.06f, 0.0f);
+        glowBg.setGradientRadius(a.u(560));
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setGravity(Gravity.CENTER_HORIZONTAL);
-        frame.addView(col, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        col.setBackground(glowBg);
+        col.setClipChildren(false);
+        col.setClipToPadding(false);
+        glow = col;
         card.setPadding(0, 0, 0, 0);
-        card.addView(frame, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        col.setPadding(a.u(56), a.u(46), a.u(56), a.u(40));
+        card.addView(col, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        col.setPadding(a.u(52), a.u(40), a.u(52), a.u(34));
 
         // en-tête : pastille de la couleur de la lumière, nom, pièce, état
         LinearLayout head = new LinearLayout(a);
@@ -116,7 +116,7 @@ final class LightCard extends HouseCard {
         LinearLayout center = new LinearLayout(a);
         center.setOrientation(LinearLayout.VERTICAL);
         center.setGravity(Gravity.CENTER_HORIZONTAL);
-        big = a.text(108, "sans-serif-thin", Palette.TEXT);
+        big = a.text(96, "sans-serif-thin", Palette.TEXT);
         big.setIncludeFontPadding(false);
         big.setSingleLine(true);
         center.addView(big, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -135,14 +135,14 @@ final class LightCard extends HouseCard {
         track.addView(barFill, MainActivity.match());
         bar = track;
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(a.u(440), a.u(34));
-        tl.topMargin = a.u(24);
+        tl.topMargin = a.u(20);
         center.addView(track, tl);
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(a.u(460), ViewGroup.LayoutParams.WRAP_CONTENT);
         cl.leftMargin = cl.rightMargin = a.u(30);
         mid.addView(center, cl);
         plus = round(mid, true, 116, new Runnable() { @Override public void run() { step(1); } });
         LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        ml.topMargin = a.u(26);
+        ml.topMargin = a.u(20);
         col.addView(mid, ml);
 
         // intensités en un appui
@@ -151,10 +151,10 @@ final class LightCard extends HouseCard {
         levels.setGravity(Gravity.CENTER);
         for (int i = 0; i < LEVELS.length; i++) {
             final int pct = LEVELS[i];
-            pill(levels, L.t(LEVEL_NAMES[i]) + " " + pct + " %", new Runnable() { @Override public void run() { setLevel(pct); } }).setTag(pct);
+            pill(levels, L.t(LEVEL_NAMES[i]), new Runnable() { @Override public void run() { setLevel(pct); } }).setTag(pct);
         }
         LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        ll.topMargin = a.u(28);
+        ll.topMargin = a.u(24);
         if (e.dim) col.addView(levels, ll);
 
         // blancs et couleurs, si la lumière les connaît
@@ -179,7 +179,7 @@ final class LightCard extends HouseCard {
 
         power = footer(col, new Runnable() { @Override public void run() { actions.toggle(e); } });
         render();
-        show(card, 900, e.dim ? plus : power);
+        show(card, 860, e.dim ? plus : power);
     }
 
     @Override protected void onClosing() {

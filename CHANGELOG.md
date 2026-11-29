@@ -2,6 +2,13 @@
 
 Chaque version a sa section « ## version ». `tools/publish.sh` publie le texte de la section dans la GitHub Release et dans `dist/latest.json` : c'est ce que la TV affiche dans Réglages › Système › Nouveautés.
 
+## 4.38.2
+
+- Page Maison sur un seul écran : Lumen choisit le nombre de colonnes et la taille des tuiles selon la place, pour tout voir sans descendre et sans tuile seule sur sa rangée. Dans une très grande maison (« Toute la maison »), la page défile encore, rangée par type d'appareil.
+- Sans scènes, « Tout éteindre » passe dans l'en-tête, à côté de la météo, au lieu d'occuper une rangée entière.
+- Carte d'une lumière compacte, comme celle du chauffage : elle ne prend plus toute la hauteur de l'écran. Les intensités en un appui s'appellent Veilleuse, Tamisée, Normale et Pleine, et tiennent sur une ligne.
+- Les boutons − et + sélectionnés ne sont plus coupés sur le bord.
+
 ## 4.38.1
 
 - Lumières : OK maintenu sur une lumière ouvre sa carte. L'intensité s'affiche en grand avec une barre de sa couleur, gros boutons − et +, et quatre intensités en un appui (Veilleuse 10 %, Tamisée 30 %, Normale 70 %, Pleine 100 %). Si la lumière les connaît, il y a aussi les blancs (chaud, doux, neutre, froid) et six couleurs. La carte s'éclaire de la couleur de la lumière.

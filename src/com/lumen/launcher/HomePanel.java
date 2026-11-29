@@ -38,7 +38,10 @@ final class HomePanel {
 
     private final MainActivity a;
     private FrameLayout page;
-    private LinearLayout tabs, body, scenesBox;
+    private LinearLayout tabs, body, scenesBox, header;
+    private ScrollView scroll;
+    /** « Tout éteindre » dans l'en-tête quand il n'y a pas de scènes (une rangée de moins). */
+    private View headerOff;
     private final List<ClimateTile> climateTiles = new ArrayList<>();
     private TextView status;
     private List<HomeAssistant.Entity> all = new ArrayList<>(), shown = new ArrayList<>();
@@ -74,7 +77,7 @@ final class HomePanel {
         o.addView(page, MainActivity.match());
 
         // en-tête : « Maison » et la maison en une phrase ; à droite, le temps dehors et l'heure
-        LinearLayout header = new LinearLayout(a);
+        header = new LinearLayout(a);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.BOTTOM);
         LinearLayout left = new LinearLayout(a);
@@ -128,6 +131,7 @@ final class HomePanel {
         col.addView(ts, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         ScrollView sv = new ScrollView(a);
+        scroll = sv;
         sv.setVerticalScrollBarEnabled(false);
         sv.setOverScrollMode(View.OVER_SCROLL_NEVER);
         sv.setVerticalFadingEdgeEnabled(true);
@@ -255,7 +259,9 @@ final class HomePanel {
         summary();
         buildScenes();
         buildTabs();
-        buildBody(true);
+        // après la mise en page des scènes et des pièces : la place qui reste pour les tuiles est alors connue
+        body.removeAllViews();
+        page.post(new Runnable() { @Override public void run() { if (page.isAttachedToWindow() && !choosing) buildBody(true); } });
     }
 
     /**
@@ -432,7 +438,18 @@ final class HomePanel {
             line.addView(p, lp);
             pills.put(e.id, p);
         }
-        if (anyLight) {
+        if (headerOff != null) { header.removeView(headerOff); headerOff = null; }
+        if (anyLight && scenes.isEmpty()) {
+            // pas de scènes : « Tout éteindre » va dans l'en-tête, à côté de la météo, plutôt que seul sur une rangée
+            GlassUi.Pill off = new GlassUi.Pill(a, L.t("Tout éteindre"), false, new View.OnClickListener() {
+                @Override public void onClick(View v) { allOff(v); }
+            });
+            LinearLayout.LayoutParams ol = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            ol.rightMargin = a.u(20);
+            ol.gravity = Gravity.CENTER_VERTICAL;
+            header.addView(off, 1, ol);
+            headerOff = off;
+        } else if (anyLight) {
             GlassUi.Pill off = new GlassUi.Pill(a, L.t("Tout éteindre"), false, new View.OnClickListener() {
                 @Override public void onClick(View v) { allOff(v); }
             });
@@ -482,8 +499,12 @@ final class HomePanel {
         }
         int screenW = a.root.getWidth() > 0 ? a.root.getWidth() : a.u(1920);
         int wide = screenW - a.u(SIDE * 2);
-        final int gap = a.u(24), COLS = 4;
-        int tw = (wide - gap * (COLS - 1)) / COLS, th = Math.round(tw * 0.49f);
+        final int gap = a.u(24);
+        // tout sur un écran si possible : colonnes et taille des tuiles choisies selon la place qui reste
+        int room0 = scroll.getHeight() > 0 ? scroll.getHeight() : a.u(560);
+        int avail = room0 - body.getPaddingTop() - a.u(14) - a.u(24); // marge du bloc, et place pour la tuile qui grossit
+        GridFit.Layout fit = GridFit.choose(devices.size(), climates.size(), wide, avail, gap, a.u(150), a.u(250), 0.55f);
+        int tw = fit.tw, th = fit.th;
         View firstTile = null;
         // le chauffage en grand, à gauche (deux tuiles de haut) ; les autres appareils à côté
         LinearLayout block = new LinearLayout(a);
@@ -513,9 +534,9 @@ final class HomePanel {
         grid.setClipChildren(false);
         grid.setClipToPadding(false);
         block.addView(grid, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        int perLine = climates.isEmpty() ? COLS : COLS - 1;
-        // toute la maison : rangée par type d'appareil ; une pièce : ses appareils, sans titres
-        boolean sections = room.isEmpty() && climates.isEmpty();
+        int perLine = fit.cols;
+        // tout tient : une seule grille, sans titres ; sinon (grande maison), rangée par type d'appareil
+        boolean sections = !fit.fits && room.isEmpty() && climates.isEmpty();
         String domain = null;
         LinearLayout line = null;
         int inLine = perLine;

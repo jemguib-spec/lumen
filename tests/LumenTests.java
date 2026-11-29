@@ -648,6 +648,16 @@ public class LumenTests {
                 && HomeAssistant.kelvinRequest(bulb, 6000)[1].endsWith(":5000}")
                 && HomeAssistant.colorRequest(bulb, 0xA47BFF)[1].equals("{\"entity_id\":\"light.plafonnier\",\"rgb_color\":[164,123,255]}")
                 && HomeAssistant.colorRequest(thermo, 0xFF0000) == null);
+        // page Maison sur un écran : ta maison (chauffage + 7 tuiles) en 4 colonnes sur 2 rangées, sans tuile seule
+        GridFit.Layout g7 = GridFit.choose(7, 1, 1696, 550, 24, 150, 250, 0.55f);
+        GridFit.Layout g3 = GridFit.choose(3, 1, 1696, 550, 24, 150, 250, 0.55f);
+        GridFit.Layout g5 = GridFit.choose(5, 0, 1696, 550, 24, 150, 250, 0.55f);
+        GridFit.Layout g40 = GridFit.choose(40, 0, 1696, 550, 24, 150, 250, 0.55f);
+        check("Maison : tout tient sur un écran, sans tuile seule sur sa rangée",
+                g7.fits && g7.cols == 4 && g7.rows == 2 && g7.height(24, 1) <= 550
+                && g3.fits && g3.cols == 3 && g3.rows == 1
+                && g5.fits && (5 - (g5.rows - 1) * g5.cols) != 1 && g5.height(24, 0) <= 550
+                && !g40.fits && g40.th >= 150);
         java.util.List<HomeAssistant.Entity> heat = java.util.Arrays.asList(thermo, temp, hum, tempNoRoom);
         check("HA capteurs : sans choix, seulement les thermomètres des pièces ; choisis, tous",
                 HomeAssistant.shown(heat, new java.util.HashSet<String>(), 10).size() == 2

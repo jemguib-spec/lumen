@@ -47,6 +47,7 @@ abstract class HouseCard {
         layer.addView(dim, MainActivity.match());
         LinearLayout card = a.glassCard(Radius.CARD + 12);
         card.setGravity(Gravity.CENTER_HORIZONTAL);
+        card.setClipChildren(false);
         card.setPadding(a.u(56), a.u(46), a.u(56), a.u(40));
         return card;
     }
@@ -117,6 +118,9 @@ abstract class HouseCard {
         });
         b.setOnKeyListener(backCloses());
         row.addView(b, new LinearLayout.LayoutParams(a.u(sizeU), a.u(sizeU)));
+        // le bouton grossit à la sélection : sa rangée ne le coupe pas
+        row.setClipChildren(false);
+        row.setClipToPadding(false);
         return b;
     }
 
@@ -187,9 +191,11 @@ abstract class HouseCard {
             @Override public void onClick(View v) { Sounds.get(a).tock(); click.run(); }
         });
         b.setOnKeyListener(backCloses());
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(a.u(64), a.u(64));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(a.u(60), a.u(60));
         lp.leftMargin = lp.rightMargin = a.u(9);
         row.addView(b, lp);
+        row.setClipChildren(false);
+        row.setClipToPadding(false);
         return b;
     }
 
@@ -202,7 +208,7 @@ abstract class HouseCard {
         t.setText(label);
         r.addView(t, new LinearLayout.LayoutParams(a.u(120), ViewGroup.LayoutParams.WRAP_CONTENT));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = a.u(22);
+        lp.topMargin = a.u(18);
         card.addView(r, lp);
         return r;
     }
@@ -212,7 +218,7 @@ abstract class HouseCard {
         View line = new View(a);
         line.setBackgroundColor(0x1AFFFFFF);
         LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, a.u(1)));
-        ll.topMargin = a.u(28);
+        ll.topMargin = a.u(24);
         card.addView(line, ll);
         LinearLayout bottom = new LinearLayout(a);
         bottom.setOrientation(LinearLayout.HORIZONTAL);
@@ -220,7 +226,7 @@ abstract class HouseCard {
         TextView power = pill(bottom, "", new Runnable() { @Override public void run() { toggle.run(); close(); } });
         pill(bottom, L.t("Fermer"), new Runnable() { @Override public void run() { close(); } });
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        bl.topMargin = a.u(24);
+        bl.topMargin = a.u(20);
         card.addView(bottom, bl);
         TextView how = a.text(19, "sans-serif", Palette.TEXT_3);
         how.setText(L.t("◀ ▶ choisir   ·   OK appuyer   ·   Retour fermer"));
