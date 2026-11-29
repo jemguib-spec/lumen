@@ -17,7 +17,8 @@ final class Glyph extends Drawable {
             BULB = 26, PLUG = 27, BLIND = 28, FAN = 29, PLAY = 30, SWITCH = 31, SOUND = 32, SOUND_OFF = 33,
             CHEVRON_DOWN = 34, BELL = 35, TV = 36, WIFI = 37, BLUETOOTH = 38, PICTURE = 39,
             SUN = 40, PARTLY = 41, CLOUD = 42, RAIN = 43, SNOW = 44, STORM = 45, FOG = 46,
-            THERMO = 47, DROP = 48, PLUS = 49, MINUS = 50;
+            THERMO = 47, DROP = 48, PLUS = 49, MINUS = 50,
+            SOFA = 51, BED = 52, POT = 53, TABLE = 54, DESK = 55, DOOR = 56, TREE = 57, GARAGE = 58, CHEVRON_RIGHT = 59, STAR_SMALL = 60;
     private int type;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
 
@@ -327,6 +328,80 @@ final class Glyph extends Drawable {
                 c.drawCircle(cx, cy + s * .21f, s * .08f, p);
                 p.setStyle(st);
                 c.drawLine(cx, cy - s * .12f, cx, cy + s * .14f, p);
+                break;
+            }
+            case SOFA: { // canapé : salon
+                c.drawRoundRect(new RectF(cx - s * .26f, cy - s * .22f, cx + s * .26f, cy + s * .06f), s * .06f, s * .06f, p);
+                c.drawRoundRect(new RectF(cx - s * .38f, cy - s * .04f, cx + s * .38f, cy + s * .20f), s * .08f, s * .08f, p);
+                c.drawLine(cx - s * .30f, cy + s * .20f, cx - s * .30f, cy + s * .30f, p);
+                c.drawLine(cx + s * .30f, cy + s * .20f, cx + s * .30f, cy + s * .30f, p);
+                break;
+            }
+            case BED: { // lit : chambre
+                c.drawLine(cx - s * .38f, cy - s * .26f, cx - s * .38f, cy + s * .28f, p);
+                c.drawLine(cx - s * .38f, cy + s * .10f, cx + s * .38f, cy + s * .10f, p);
+                c.drawLine(cx + s * .38f, cy - s * .02f, cx + s * .38f, cy + s * .28f, p);
+                c.drawRoundRect(new RectF(cx - s * .30f, cy - s * .10f, cx - s * .10f, cy + s * .02f), s * .05f, s * .05f, p);
+                c.drawLine(cx - s * .04f, cy - s * .02f, cx + s * .38f, cy - s * .02f, p);
+                break;
+            }
+            case POT: { // casserole : cuisine
+                c.drawRoundRect(new RectF(cx - s * .28f, cy - s * .08f, cx + s * .22f, cy + s * .26f), s * .06f, s * .06f, p);
+                c.drawLine(cx + s * .22f, cy, cx + s * .38f, cy, p);
+                c.drawLine(cx - s * .34f, cy - s * .08f, cx + s * .28f, cy - s * .08f, p);
+                c.drawLine(cx - s * .10f, cy - s * .30f, cx - s * .10f, cy - s * .18f, p);
+                c.drawLine(cx + s * .04f, cy - s * .30f, cx + s * .04f, cy - s * .18f, p);
+                break;
+            }
+            case TABLE: { // table et assiette : salle à manger
+                c.drawLine(cx - s * .38f, cy - s * .02f, cx + s * .38f, cy - s * .02f, p);
+                c.drawLine(cx - s * .28f, cy - s * .02f, cx - s * .28f, cy + s * .30f, p);
+                c.drawLine(cx + s * .28f, cy - s * .02f, cx + s * .28f, cy + s * .30f, p);
+                c.drawArc(new RectF(cx - s * .14f, cy - s * .30f, cx + s * .14f, cy - s * .02f), 180, 180, false, p);
+                break;
+            }
+            case DESK: { // écran sur un bureau : bureau
+                c.drawRoundRect(new RectF(cx - s * .24f, cy - s * .32f, cx + s * .24f, cy), s * .04f, s * .04f, p);
+                c.drawLine(cx, cy, cx, cy + s * .10f, p);
+                c.drawLine(cx - s * .38f, cy + s * .10f, cx + s * .38f, cy + s * .10f, p);
+                c.drawLine(cx - s * .30f, cy + s * .10f, cx - s * .30f, cy + s * .32f, p);
+                c.drawLine(cx + s * .30f, cy + s * .10f, cx + s * .30f, cy + s * .32f, p);
+                break;
+            }
+            case DOOR: { // porte : entrée
+                c.drawRoundRect(new RectF(cx - s * .22f, cy - s * .36f, cx + s * .22f, cy + s * .34f), s * .04f, s * .04f, p);
+                c.drawCircle(cx + s * .10f, cy, s * .03f, p);
+                c.drawLine(cx - s * .34f, cy + s * .34f, cx + s * .34f, cy + s * .34f, p);
+                break;
+            }
+            case TREE: { // arbre : jardin, terrasse
+                c.drawCircle(cx, cy - s * .10f, s * .22f, p);
+                c.drawLine(cx, cy + s * .12f, cx, cy + s * .36f, p);
+                c.drawLine(cx, cy + s * .20f, cx - s * .10f, cy + s * .10f, p);
+                break;
+            }
+            case GARAGE: { // maison à large porte : garage, cave
+                q.moveTo(cx - s * .38f, cy - s * .06f); q.lineTo(cx, cy - s * .34f); q.lineTo(cx + s * .38f, cy - s * .06f);
+                c.drawPath(q, p);
+                c.drawLine(cx - s * .30f, cy - s * .10f, cx - s * .30f, cy + s * .32f, p);
+                c.drawLine(cx + s * .30f, cy - s * .10f, cx + s * .30f, cy + s * .32f, p);
+                for (int i = 0; i < 3; i++) c.drawLine(cx - s * .18f, cy + s * (.04f + i * .10f), cx + s * .18f, cy + s * (.04f + i * .10f), p);
+                break;
+            }
+            case STAR_SMALL: { // petite étoile : chambre d'enfant
+                for (int i = 0; i < 5; i++) {
+                    double o = -Math.PI / 2 + i * 2 * Math.PI / 5, in = o + Math.PI / 5;
+                    if (i == 0) q.moveTo(cx + (float) Math.cos(o) * s * .34f, cy + (float) Math.sin(o) * s * .34f);
+                    else q.lineTo(cx + (float) Math.cos(o) * s * .34f, cy + (float) Math.sin(o) * s * .34f);
+                    q.lineTo(cx + (float) Math.cos(in) * s * .15f, cy + (float) Math.sin(in) * s * .15f);
+                }
+                q.close();
+                c.drawPath(q, p);
+                break;
+            }
+            case CHEVRON_RIGHT: { // › : d'autres éléments à droite
+                c.drawLine(cx - s * .10f, cy - s * .24f, cx + s * .14f, cy, p);
+                c.drawLine(cx + s * .14f, cy, cx - s * .10f, cy + s * .24f, p);
                 break;
             }
             case PLUS:

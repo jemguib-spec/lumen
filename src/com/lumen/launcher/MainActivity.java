@@ -61,6 +61,9 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
     Cinema cinema;
     private LinearLayout sceneBar;
     Tile houseButton, profileButton, soundButton, inputsButton, bellButton;
+    /** Résumé de la maison sous la date (« 20,5° · 24 lumières ») ; OK ouvre la page Maison. */
+    LinearLayout houseSummary;
+    TextView houseSummaryText;
     /** Notifications des applis affichées sur l'accueil (voir NotifyService). */
     final NotifyUi notify = new NotifyUi(this);
 
@@ -1109,17 +1112,40 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
      */
     void refreshHouse() {
         h.removeCallbacks(houseTick);
-        if (houseButton == null) return;
-        if (!prefs.haConfigured() || houseButton.getVisibility() != View.VISIBLE) { houseButton.setBadge(0); return; }
+        boolean button = houseButton != null && houseButton.getVisibility() == View.VISIBLE;
+        if (!prefs.haConfigured() || prefs.isKidProfile()) {
+            if (houseButton != null) houseButton.setBadge(0);
+            if (houseSummary != null) houseSummary.setVisibility(View.GONE);
+            return;
+        }
+        if (!button && houseButton != null) houseButton.setBadge(0);
         if (!resumedNow) return;
         HaStates.refresh(prefs.haUrl(), prefs.haToken(), new Runnable() {
             @Override public void run() {
                 List<HomeAssistant.Entity> all = HaStates.cached();
                 int n = 0;
-                if (all != null) for (HomeAssistant.Entity e : HomeAssistant.shown(all, prefs.haPinned(), 500))
-                    if ("light".equals(e.domain) && e.on()) n++;
-                final int on = n;
-                h.post(new Runnable() { @Override public void run() { if (houseButton != null) houseButton.setBadge(on); } });
+                double t = Double.NaN;
+                if (all != null) {
+                    for (HomeAssistant.Entity e : HomeAssistant.shown(all, prefs.haPinned(), 500))
+                        if ("light".equals(e.domain) && e.on()) n++;
+                    t = HomeAssistant.roomTemp(all);
+                }
+                final int on = all == null ? 0 : HomeAssistant.lightsOn(all) > 0 ? HomeAssistant.lightsOn(all) : n;
+                final int badge = n;
+                final double temp = t;
+                final boolean known = all != null;
+                h.post(new Runnable() {
+                    @Override public void run() {
+                        if (houseButton != null && houseButton.getVisibility() == View.VISIBLE) houseButton.setBadge(badge);
+                        if (houseSummary == null || !known) return;
+                        StringBuilder b = new StringBuilder();
+                        if (!Double.isNaN(temp)) b.append(HomeAssistant.number(temp, "°", L.french()).replace(" °", "°")).append("   ·   ");
+                        b.append(on == 0 ? L.t("Lumières éteintes") : on == 1 ? L.t("1 lumière") : on + L.t(" lumières"));
+                        houseSummaryText.setText(b.toString());
+                        houseSummary.setContentDescription(L.t("Maison") + ", " + b);
+                        houseSummary.setVisibility(View.VISIBLE);
+                    }
+                });
             }
         });
         h.postDelayed(houseTick, 60_000L);

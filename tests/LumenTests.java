@@ -658,6 +658,11 @@ public class LumenTests {
                 && g3.fits && g3.cols == 3 && g3.rows == 1
                 && g5.fits && (5 - (g5.rows - 1) * g5.cols) != 1 && g5.height(24, 0) <= 550
                 && !g40.fits && g40.th >= 150);
+        check("Maison : icône de pièce devinée de son nom (accents, majuscules)", "salon".equals(HomeAssistant.roomKind("Salon"))
+                && "repas".equals(HomeAssistant.roomKind("Salle à manger")) && "bain".equals(HomeAssistant.roomKind("Salle de bain"))
+                && "chambre".equals(HomeAssistant.roomKind("Chambre parents")) && "enfant".equals(HomeAssistant.roomKind("Chambre de Léo (enfant)"))
+                && "entree".equals(HomeAssistant.roomKind("Entrée")) && "cuisine".equals(HomeAssistant.roomKind("CUISINE"))
+                && "maison".equals(HomeAssistant.roomKind("Grenier aménagé")) == false && "maison".equals(HomeAssistant.roomKind("Véranda")));
         java.util.List<HomeAssistant.Entity> heat = java.util.Arrays.asList(thermo, temp, hum, tempNoRoom);
         check("HA capteurs : sans choix, seulement les thermomètres des pièces ; choisis, tous",
                 HomeAssistant.shown(heat, new java.util.HashSet<String>(), 10).size() == 2

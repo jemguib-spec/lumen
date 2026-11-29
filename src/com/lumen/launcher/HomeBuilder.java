@@ -185,6 +185,43 @@ final class HomeBuilder {
         LinearLayout.LayoutParams dtl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         dtl.topMargin = a.u(8);
         a.clockBox.addView(date, dtl);
+        // la maison en un coup d'œil (Home Assistant relié) : température et lumières ; OK ouvre la page Maison
+        a.houseSummary = new LinearLayout(a);
+        a.houseSummary.setOrientation(LinearLayout.HORIZONTAL);
+        a.houseSummary.setGravity(Gravity.CENTER_VERTICAL);
+        a.houseSummary.setFocusable(true);
+        a.houseSummary.setClickable(true);
+        a.houseSummary.setSoundEffectsEnabled(false);
+        a.houseSummary.setPadding(a.u(16), a.u(8), a.u(20), a.u(9));
+        final android.graphics.drawable.GradientDrawable hsBg = new android.graphics.drawable.GradientDrawable();
+        hsBg.setCornerRadius(a.u(Radius.PILL));
+        hsBg.setColor(0x1FFFFFFF);
+        a.houseSummary.setBackground(hsBg);
+        final Glyph hsIcon = new Glyph(Glyph.HOME, Palette.TEXT);
+        ImageView hsIv = new ImageView(a);
+        hsIv.setImageDrawable(hsIcon);
+        LinearLayout.LayoutParams hsil = new LinearLayout.LayoutParams(a.u(24), a.u(24));
+        hsil.rightMargin = a.u(10);
+        a.houseSummary.addView(hsIv, hsil);
+        a.houseSummaryText = a.text(20, "sans-serif-medium", Palette.TEXT);
+        a.houseSummaryText.setSingleLine(true);
+        a.houseSummary.addView(a.houseSummaryText);
+        a.houseSummary.setOnFocusChangeListener(new View.OnFocusChangeListener() {
+            @Override public void onFocusChange(View v, boolean f) {
+                if (f) Sounds.get(a).tick();
+                hsBg.setColor(f ? Palette.SELECTED : 0x1FFFFFFF);
+                a.houseSummaryText.setTextColor(f ? Palette.ON_SELECTED : Palette.TEXT);
+                hsIcon.setColor(f ? Palette.ON_SELECTED : Palette.TEXT);
+                v.animate().scaleX(f ? 1.06f : 1f).scaleY(f ? 1.06f : 1f).setDuration(Motion.FAST).start();
+            }
+        });
+        a.houseSummary.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { Sounds.get(a).tock(); HomePanel.open(a); }
+        });
+        a.houseSummary.setVisibility(View.GONE);
+        LinearLayout.LayoutParams hsl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        hsl.topMargin = a.u(12);
+        a.clockBox.addView(a.houseSummary, hsl);
         // état de la TV (réseau, pile de la télécommande, mise à jour) : sous la date, seulement si besoin
         a.status = new TvStatus(a);
         LinearLayout.LayoutParams stl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);

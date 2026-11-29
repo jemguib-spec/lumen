@@ -242,6 +242,26 @@ final class HomeAssistant {
         }
     }
 
+    /**
+     * Genre d'une pièce d'après son nom, pour son icône : « salon », « chambre », « cuisine », « bain »,
+     * « repas », « bureau », « entree », « jardin », « garage », « enfant », sinon « maison ».
+     */
+    static String roomKind(String name) {
+        String n = java.text.Normalizer.normalize(name == null ? "" : name, java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
+        if (n.matches(".*(manger|dining|repas).*")) return "repas";
+        if (n.matches(".*(salle de bain|sdb|bain|douche|bath|wc|toilette).*")) return "bain";
+        if (n.matches(".*(enfant|bebe|kid|nursery).*")) return "enfant";
+        if (n.matches(".*(chambre|bedroom|dortoir|parent).*")) return "chambre";
+        if (n.matches(".*(salon|sejour|living|lounge|tv).*")) return "salon";
+        if (n.matches(".*(cuisine|kitchen).*")) return "cuisine";
+        if (n.matches(".*(bureau|office|etude|desk).*")) return "bureau";
+        if (n.matches(".*(entree|couloir|hall|palier|escalier|degagement).*")) return "entree";
+        if (n.matches(".*(jardin|terrasse|balcon|exterieur|garden|patio|piscine).*")) return "jardin";
+        if (n.matches(".*(garage|cave|cellier|buanderie|grenier).*")) return "garage";
+        return "maison";
+    }
+
     /** Température d'une pièce : celle mesurée par son chauffage, sinon son thermomètre ; NaN sans aucun des deux. */
     static double roomTemp(List<Entity> inRoom) {
         for (Entity e : inRoom) if ("climate".equals(e.domain) && !Double.isNaN(e.current)) return e.current;

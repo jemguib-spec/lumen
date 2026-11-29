@@ -2,6 +2,14 @@
 
 Chaque version a sa section « ## version ». `tools/publish.sh` publie le texte de la section dans la GitHub Release et dans `dist/latest.json` : c'est ce que la TV affiche dans Réglages › Système › Nouveautés.
 
+## 4.39.0
+
+- Page Maison : chaque pièce a sa petite icône (canapé, lit, casserole, table, bureau, porte, arbre…), devinée de son nom. Quand d'autres pièces sont cachées à droite, un fondu et une flèche › le montrent.
+- Les appareils qui ne répondent pas (« Indisponible ») passent à la fin, grisés.
+- Les noms des appareils sont plus gros. Une lumière allumée prend franchement la couleur de son ampoule : un blanc reste un blanc, au lieu de tout faire virer au rose-orangé.
+- Sur l'accueil, sous la date : la maison en un coup d'œil (« 20,5° · 24 lumières »). OK dessus ouvre la page Maison.
+- Mises à jour : un message clair au lieu de « Vérification impossible » (GitHub injoignable, plus assez de place, date de la TV, GitHub qui demande d'attendre). Une version annoncée mais pas encore servie par GitHub est réessayée toute seule 10 minutes plus tard. La raison exacte d'un échec est notée dans Réglages › Système › Diagnostic › Journal d'erreurs.
+
 ## 4.38.3
 
 - Page Maison : la sélection reste sur ce que tu règles. Quand tu fermes la carte d'une lumière ou du chauffage, elle revient sur sa tuile, sans changer la pièce affichée derrière.

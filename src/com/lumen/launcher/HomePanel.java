@@ -43,6 +43,8 @@ final class HomePanel {
     /** « Tout éteindre » dans l'en-tête quand il n'y a pas de scènes (une rangée de moins). */
     private View headerOff;
     private final List<ClimateTile> climateTiles = new ArrayList<>();
+    /** Montre ou cache la flèche › des pièces cachées à droite. */
+    private Runnable moreRooms;
     private TextView status;
     private List<HomeAssistant.Entity> all = new ArrayList<>(), shown = new ArrayList<>();
     private final List<HaTile> tiles = new ArrayList<>();
@@ -141,7 +143,38 @@ final class HomePanel {
         ts.setClipChildren(false);
         tabs.setVisibility(View.GONE);
         ts.addView(tabs);
-        col.addView(ts, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        // d'autres pièces à droite, hors de l'écran : un fondu et une flèche › le disent
+        ts.setHorizontalFadingEdgeEnabled(true);
+        ts.setFadingEdgeLength(a.u(90));
+        FrameLayout roomsBox = new FrameLayout(a);
+        roomsBox.setClipChildren(false);
+        roomsBox.addView(ts, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        final ImageView more = new ImageView(a);
+        more.setImageDrawable(new Glyph(Glyph.CHEVRON_RIGHT, Palette.TEXT));
+        GradientDrawable mb = new GradientDrawable();
+        mb.setShape(GradientDrawable.OVAL);
+        mb.setColor(0x33000000);
+        more.setBackground(mb);
+        more.setPadding(a.u(10), a.u(10), a.u(10), a.u(10));
+        FrameLayout.LayoutParams mlp = new FrameLayout.LayoutParams(a.u(52), a.u(52), Gravity.END | Gravity.CENTER_VERTICAL);
+        mlp.rightMargin = a.u(SIDE / 2 - 26);
+        roomsBox.addView(more, mlp);
+        more.setVisibility(View.GONE);
+        moreRooms = new Runnable() {
+            @Override public void run() {
+                View inner = tabs;
+                boolean hidden = tabs.getVisibility() != View.VISIBLE || inner.getWidth() <= ts.getWidth() + 2
+                        || ts.getScrollX() + ts.getWidth() >= inner.getWidth() - a.u(SIDE);
+                more.setVisibility(hidden ? View.GONE : View.VISIBLE);
+            }
+        };
+        ts.getViewTreeObserver().addOnScrollChangedListener(new android.view.ViewTreeObserver.OnScrollChangedListener() {
+            @Override public void onScrollChanged() { moreRooms.run(); }
+        });
+        tabs.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            @Override public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) { moreRooms.run(); }
+        });
+        col.addView(roomsBox, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         ScrollView sv = new ScrollView(a);
         scroll = sv;
@@ -352,6 +385,14 @@ final class HomePanel {
         LinearLayout top = new LinearLayout(a);
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.BOTTOM);
+        // petite icône de la pièce, devinée de son nom (canapé, lit, casserole…)
+        final Glyph icon = new Glyph(value.isEmpty() ? Glyph.HOME : roomGlyph(label), Palette.TEXT);
+        ImageView iv = new ImageView(a);
+        iv.setImageDrawable(icon);
+        LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(a.u(30), a.u(30));
+        il.rightMargin = a.u(10);
+        il.bottomMargin = a.u(2);
+        top.addView(iv, il);
         final TextView name = a.text(25, "sans-serif-medium", Palette.TEXT);
         name.setText(label);
         name.setSingleLine(true);
@@ -380,6 +421,7 @@ final class HomePanel {
                 int ink = selected || f ? Palette.ON_SELECTED : Palette.TEXT;
                 name.setTextColor(ink);
                 temp.setTextColor(ink);
+                icon.setColor(ink);
                 // sur la carte claire, l'état reste bien lisible (gris foncé, pas le gris pâle des réglages)
                 what.setTextColor(selected || f ? Palette.mix(Palette.ON_SELECTED, Palette.SELECTED, 0.28f) : Palette.TEXT_2);
                 c.setContentDescription(name.getText() + ", " + temp.getText() + ", " + what.getText());
@@ -399,6 +441,23 @@ final class HomePanel {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(a.u(300), a.u(136 * Math.max(1f, a.textScale)));
         lp.rightMargin = a.u(22);
         tabs.addView(c, lp);
+    }
+
+    /** Icône d'une pièce selon son genre (HomeAssistant.roomKind). */
+    static int roomGlyph(String name) {
+        switch (HomeAssistant.roomKind(name)) {
+            case "salon": return Glyph.SOFA;
+            case "chambre": return Glyph.BED;
+            case "cuisine": return Glyph.POT;
+            case "bain": return Glyph.DROP;
+            case "repas": return Glyph.TABLE;
+            case "bureau": return Glyph.DESK;
+            case "entree": return Glyph.DOOR;
+            case "jardin": return Glyph.TREE;
+            case "garage": return Glyph.GARAGE;
+            case "enfant": return Glyph.STAR_SMALL;
+            default: return Glyph.HOME;
+        }
     }
 
     /** Ce qui se passe dans une pièce, en quelques mots. */
@@ -510,6 +569,13 @@ final class HomePanel {
             if (e.trigger()) continue; // les scènes sont en haut
             if ("climate".equals(e.domain)) climates.add(e); else devices.add(e);
         }
+        // ce qui ne répond pas va à la fin (grisé) : les appareils utiles d'abord
+        java.util.List<HomeAssistant.Entity> gone = new ArrayList<>();
+        for (java.util.Iterator<HomeAssistant.Entity> it = devices.iterator(); it.hasNext(); ) {
+            HomeAssistant.Entity e = it.next();
+            if ("unavailable".equals(e.state)) { gone.add(e); it.remove(); }
+        }
+        devices.addAll(gone);
         int screenW = a.root.getWidth() > 0 ? a.root.getWidth() : a.u(1920);
         int wide = screenW - a.u(SIDE * 2);
         final int gap = a.u(24);

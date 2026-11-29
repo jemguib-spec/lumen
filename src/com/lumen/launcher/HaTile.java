@@ -106,12 +106,12 @@ final class HaTile extends FrameLayout {
         card.addView(iv, gl);
         LinearLayout txt = new LinearLayout(a);
         txt.setOrientation(LinearLayout.VERTICAL);
-        name = a.text(24, "sans-serif-medium", Palette.TEXT);
+        name = a.text(27, "sans-serif-medium", Palette.TEXT);
         name.setShadowLayer(a.u(6), 0, 0, Palette.SHADOW);
         name.setSingleLine(true);
         name.setEllipsize(TextUtils.TruncateAt.END);
         txt.addView(name);
-        state = a.text(20, "sans-serif", Palette.TEXT_2);
+        state = a.text(21, "sans-serif", Palette.TEXT_2);
         state.setShadowLayer(a.u(6), 0, 0, Palette.SHADOW);
         state.setSingleLine(true);
         LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
@@ -223,8 +223,10 @@ final class HaTile extends FrameLayout {
         boolean light = "light".equals(e.domain);
         int rgb = lit & 0x00FFFFFF;
         // allumée : la tuile s'éclaire de la couleur de la lumière, depuis sa pastille ; le reste, d'un blanc discret
-        glass.setVeil(on ? rgb | (light ? 0x1A000000 : 0x14000000) : 0x1FFFFFFF);
-        glowPaint.setColors(light ? new int[]{rgb | 0x9E000000, rgb | 0x33000000, rgb | 0x14000000}
+        // la tuile prend franchement la couleur de l'ampoule (assombrie pour le texte blanc) : avec un voile
+        // léger, le bleu du fond transparaissait et tout virait au rose-orangé
+        glass.setVeil(on ? (light ? (Palette.mix(lit, 0xFF10151B, 0.55f) & 0x00FFFFFF) | 0xC7000000 : rgb | 0x14000000) : 0x1FFFFFFF);
+        glowPaint.setColors(light ? new int[]{rgb | 0xA6000000, rgb | 0x47000000, rgb | 0x1A000000}
                 : new int[]{rgb | 0x3D000000, rgb | 0x14000000, rgb | 0x08000000});
         glow.animate().alpha(on ? 1f : 0f).setStartDelay(0).setDuration(Motion.FAST).start();
         border.setStroke(Math.max(1, a.u(1.5f)), on ? rgb | (light ? 0x73000000 : 0x40000000) : 0x1FFFFFFF);

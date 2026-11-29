@@ -111,8 +111,12 @@ final class HaStates {
                     if (at.has("min_color_temp_kelvin") && !at.isNull("min_color_temp_kelvin")) minK = at.optInt("min_color_temp_kelvin", minK);
                     if (at.has("max_color_temp_kelvin") && !at.isNull("max_color_temp_kelvin")) maxK = at.optInt("max_color_temp_kelvin", maxK);
                     if (at.has("color_temp_kelvin") && !at.isNull("color_temp_kelvin")) kelvin = at.optInt("color_temp_kelvin", -1);
+                    // en blanc (color_mode « color_temp »), la couleur rvb annoncée est une approximation trop orangée :
+                    // le blanc à l'écran vient de sa température en kelvins, plus fidèle à l'ampoule
                     JSONArray rgb = at.optJSONArray("rgb_color");
-                    if (rgb != null && rgb.length() >= 3) color = 0xFF000000 | (byteOf(rgb, 0) << 16) | (byteOf(rgb, 1) << 8) | byteOf(rgb, 2);
+                    boolean white = "color_temp".equals(at.optString("color_mode", "")) && at.has("color_temp_kelvin") && !at.isNull("color_temp_kelvin");
+                    if (white) color = HomeAssistant.kelvinColor(at.optInt("color_temp_kelvin", 3000));
+                    else if (rgb != null && rgb.length() >= 3) color = 0xFF000000 | (byteOf(rgb, 0) << 16) | (byteOf(rgb, 1) << 8) | byteOf(rgb, 2);
                     else if (at.has("color_temp_kelvin") && !at.isNull("color_temp_kelvin")) color = HomeAssistant.kelvinColor(at.optInt("color_temp_kelvin", 3000));
                 } else if (id.startsWith("cover.")) {
                     if (at.has("current_position") && !at.isNull("current_position")) level = pct(at.optDouble("current_position", 0));
