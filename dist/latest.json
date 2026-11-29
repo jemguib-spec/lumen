@@ -1,7 +1,7 @@
 {
-  "version": "4.46.2",
+  "version": "4.46.3",
   "size": 4236800,
-  "sha256": "80b60d6d963ecc8df0b3c537b38c64f0eba95ef58f23f0f15c23863d2eba34bd",
-  "file": "Lumen-4.46.2.apk",
-  "notes": "- À l'affiche : un peu plus d'espace entre les boutons du titre (Regarder, Bande-annonce, Ma liste, Plus…) : le bouton sélectionné ne touche plus son voisin."
+  "sha256": "a5202a4d985bcb1cacc9ff5557e6df7a9eb824327e0af45712366015f5334e45",
+  "file": "Lumen-4.46.3.apk",
+  "notes": "- **Ciné-Match : Films, Séries ou les deux.** En ouvrant Ciné-Match, trois choix : Films, Séries, Les deux. Le dernier choix est déjà sélectionné : un seul OK pour commencer. Il est rappelé dans le titre (« Ciné-Match · Films »). Lancé depuis le téléphone (à deux), Ciné-Match reprend directement le dernier choix.\n- À l'affiche : l'affiche sélectionnée n'est plus coupée en haut."
 }
