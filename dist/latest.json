@@ -1,7 +1,7 @@
 {
-  "version": "4.44.0",
+  "version": "4.44.1",
   "size": 4212224,
-  "sha256": "186e114a9310b4b967fd5e5fe397de173e3355127e1fa47e154bdf966dcb3d97",
-  "file": "Lumen-4.44.0.apk",
-  "notes": "- Sur l'accueil, au-dessus de « Reprendre » : **Ce soir sur tes applis**, les titres populaires du moment sur tes applis (sans ceux déjà vus ou écartés). OK ouvre leur fiche. Désactivable dans Réglages › Accueil et applis.\n- **Profil enfant** : À l'affiche est maintenant permis, avec seulement l'envie « Enfants » : films tous publics (classification française) et séries jeunesse ou d'animation, sur les applis du profil. Ni « Pour toi » ni la recherche de la TV. La nouvelle envie « Enfants » existe aussi pour les autres profils.\n- **Recherche et voix** : « une comédie sur Netflix », « des séries policières sur Prime », « films d'horreur », « un film comme Inception ». Une ligne « À l'affiche » apparaît dans les résultats et ouvre la liste réglée ainsi (ou les titres proches d'Inception)."
+  "sha256": "64b871ec124145bfa022da7b6bfc95b8620c060bca7061a733f8337d0f687351",
+  "file": "Lumen-4.44.1.apk",
+  "notes": "- La rangée « Ce soir sur tes applis » est retirée de l'accueil."
 }
