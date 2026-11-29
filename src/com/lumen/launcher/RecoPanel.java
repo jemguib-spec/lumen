@@ -1073,7 +1073,7 @@ final class RecoPanel {
                 }
             });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.rightMargin = a.u(14);
+            lp.rightMargin = a.u(24); // le premier, agrandi de 5 % vers la droite, ne touche pas le suivant
             buttons.addView(label, lp);
             return label;
         }

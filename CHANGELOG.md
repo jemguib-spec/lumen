@@ -2,6 +2,10 @@
 
 Chaque version a sa section « ## version ». `tools/publish.sh` publie le texte de la section dans la GitHub Release et dans `dist/latest.json` : c'est ce que la TV affiche dans Réglages › Système › Nouveautés.
 
+## 4.46.2
+
+- À l'affiche : un peu plus d'espace entre les boutons du titre (Regarder, Bande-annonce, Ma liste, Plus…) : le bouton sélectionné ne touche plus son voisin.
+
 ## 4.46.1
 
 - À l'affiche, alignements revus : le titre, ses infos, son résumé, ses boutons, le titre de la rangée et les affiches partent tous de la même ligne à gauche. Les boutons Regarder, Bande-annonce, Ma liste et Plus… restent à la même place d'un titre à l'autre, que le titre tienne sur une ou deux lignes. La première affiche et le premier bouton grandissent sans dépasser à gauche de cette ligne.
