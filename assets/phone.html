@@ -46,6 +46,16 @@
   </form>
   <p class="note small">Le texte s’écrit en direct dans la recherche à l’écran. Pour dicter, touche le micro du clavier.</p>
 
+  <h2>Coup de cœur à deux</h2>
+  <button class="card duostart" id="duoStart"><b>Choisir un film à deux</b><span>Toi ici, l’autre avec la télécommande</span></button>
+  <div class="duo" id="duoBox" hidden>
+    <img id="duoPoster" alt="">
+    <div class="duotxt"><b id="duoName"></b><span id="duoMeta"></span><span id="duoFacts"></span><p id="duoOver"></p><span id="duoWhere"></span></div>
+    <div class="pair" id="duoVotes"><button class="card" id="duoNo"><b>Non</b><span>On passe</span></button><button class="card" id="duoYes"><b>Oui ♥</b><span>Ça me tente</span></button></div>
+    <p class="note small" id="duoState"></p>
+    <button class="card duostop" id="duoStop"><b>Arrêter</b><span>Fin du mode à deux</span></button>
+  </div>
+
   <h2>Ouvrir</h2>
   <input type="search" class="plain" id="appQ" placeholder="Rechercher une appli" autocomplete="off">
   <div class="apps" id="launchGrid"></div>

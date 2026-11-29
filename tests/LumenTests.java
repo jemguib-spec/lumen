@@ -718,6 +718,26 @@ public class LumenTests {
                 && RecoQuery.parse("netflix", TmdbPolicy.PROVIDERS) == null && RecoQuery.parse("plex", TmdbPolicy.PROVIDERS) == null
                 && RecoQuery.parse("lumière salon", TmdbPolicy.PROVIDERS) == null
                 && RecoMoods.query("enfants", "movie").contains("certification=U") && !RecoMoods.query("enfants", "tv").contains("certification"));
+        // goûts appris : un « oui » fait monter ce qui lui ressemble, un « non » le fait baisser
+        TasteModel tm = new TasteModel();
+        TasteModel.Traits heist = new TasteModel.Traits(); heist.keys.add("g:80"); heist.keys.add("k:10051"); heist.keys.add("d:2000"); heist.rating = 7.5;
+        TasteModel.Traits heist2 = new TasteModel.Traits(); heist2.keys.add("g:80"); heist2.keys.add("k:10051"); heist2.keys.add("d:2010"); heist2.rating = 7.0;
+        TasteModel.Traits romcom = new TasteModel.Traits(); romcom.keys.add("g:35"); romcom.keys.add("g:10749"); romcom.keys.add("d:2010"); romcom.rating = 7.0;
+        double before = tm.score(heist2);
+        tm.like(heist);
+        tm.nope(romcom);
+        double after = tm.score(heist2);
+        TasteModel back2 = TasteModel.parse(tm.serialize());
+        check("goûts : « oui » rapproche, « non » éloigne, relus à l'identique",
+                after > before && tm.score(romcom) < tm.score(heist2) && tm.weight("k:10051") > 0 && tm.weight("g:35") < 0
+                && Math.abs(back2.score(heist2) - after) < 0.05 && back2.votes == 2 && "80".equals(tm.topGenres(1).get(0))
+                && TasteModel.parse("x|g:35=abc;zz=1;g:28=99").weight("g:28") == 6 && TasteModel.parse(null).votes == 0
+                && "d:1990".equals(TasteModel.decade("1994")) && "r:long".equals(TasteModel.runtime(150, true)) && "p:pepite".equals(TasteModel.popularity(10, 7.8)));
+        java.util.Random rr = new java.util.Random(1);
+        int bestHits = 0;
+        for (int i = 0; i < 200; i++) if (TasteModel.pick(java.util.Arrays.asList(0.1, 2.0, 0.5, 0.3, 1.0, 0.2), rr) == 1) bestHits++;
+        check("goûts : le meilleur titre la plupart du temps, un peu d'exploration", bestHits > 130 && bestHits < 195
+                && TasteModel.pick(new java.util.ArrayList<Double>(), rr) == -1);
         java.util.List<HomeAssistant.Entity> heat = java.util.Arrays.asList(thermo, temp, hum, tempNoRoom);
         check("HA capteurs : sans choix, seulement les thermomètres des pièces ; choisis, tous",
                 HomeAssistant.shown(heat, new java.util.HashSet<String>(), 10).size() == 2

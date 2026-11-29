@@ -43,11 +43,12 @@ final class PhoneGate {
     /** Actions permises en « télécommande seulement ». */
     static final Set<String> REMOTE_ONLY = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
             "/api/state", "/api/icon", "/api/key", "/api/text", "/api/ping", "/api/launch", "/api/bye", "/api/name",
-            "/api/closeapp", "/api/next", "/api/veille", "/api/ambiance", "/api/timer", "/api/pin", "/api/pickthumb")));
+            "/api/closeapp", "/api/next", "/api/veille", "/api/ambiance", "/api/timer", "/api/pin", "/api/pickthumb",
+            "/api/duo", "/api/duo/start", "/api/duo/vote", "/api/duo/stop", "/api/duo/poster")));
 
     /** Images demandées par la page via <img> (pas d'en-tête possible) : lecture seule, sans signature ni limite. */
     static final Set<String> IMAGES = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
-            "/api/icon", "/api/thumb", "/api/pickthumb", "/api/wallthumb")));
+            "/api/icon", "/api/thumb", "/api/pickthumb", "/api/wallthumb", "/api/duo/poster")));
 
     /** Écritures qui exigent le code PIN de la TV (s'il existe) déjà saisi sur ce téléphone. */
     static final Set<String> PIN_PATHS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(

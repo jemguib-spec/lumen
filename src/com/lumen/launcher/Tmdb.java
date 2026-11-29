@@ -24,8 +24,9 @@ final class Tmdb {
     private Tmdb() { }
 
     static final class Title {
-        String id, type, name, year, overview, poster, backdrop, genres = "";
-        double rating;
+        String id, type, name, year, overview, poster, backdrop, genres = "", lang = "";
+        double rating, popularity;
+        int[] genreIds = new int[0];
         String[] provider; // service connu (filtre par appli), sinon null
     }
 
@@ -65,8 +66,12 @@ final class Tmdb {
             t.poster = r.isNull("poster_path") ? "" : r.optString("poster_path");
             t.backdrop = r.isNull("backdrop_path") ? "" : r.optString("backdrop_path");
             t.rating = r.optDouble("vote_average", 0);
+            t.lang = r.optString("original_language", "").replaceAll("[^a-z]", "");
+            t.popularity = r.optDouble("popularity", 0);
             JSONArray g = r.optJSONArray("genre_ids");
             if (g != null) {
+                t.genreIds = new int[Math.min(g.length(), 6)];
+                for (int k = 0; k < t.genreIds.length; k++) t.genreIds[k] = g.optInt(k);
                 StringBuilder gb = new StringBuilder();
                 for (int k = 0, n = 0; k < g.length() && n < 2; k++) {
                     String gn = GENRES.get(g.optInt(k));
@@ -263,6 +268,59 @@ final class Tmdb {
         if (q.length() < 2 || q.length() > 80) return null;
         List<Title> l = parse(get("/search/multi?query=" + java.net.URLEncoder.encode(q, "UTF-8") + "&include_adult=false", key), null, null);
         return l.isEmpty() ? null : l.get(0);
+    }
+
+    /**
+     * Traits d'un titre pour les goûts (TasteModel). Sans « full » : ce que donnent les listes (genres,
+     * époque, langue, popularité, type), sans requête. Avec : mots-clés, acteurs, réalisateur, durée
+     * (une requête, gardée 6 h comme les autres).
+     */
+    static TasteModel.Traits traits(String key, Title t, boolean full, boolean available) {
+        TasteModel.Traits tr = new TasteModel.Traits();
+        tr.rating = t.rating;
+        tr.available = available;
+        boolean movie = "movie".equals(t.type);
+        tr.keys.add("t:" + t.type);
+        for (int g : t.genreIds) tr.keys.add("g:" + g);
+        String d = TasteModel.decade(t.year);
+        if (d != null) tr.keys.add(d);
+        if (t.lang != null && t.lang.matches("[a-z]{2,3}")) tr.keys.add("l:" + t.lang);
+        String p = TasteModel.popularity(t.popularity, t.rating);
+        if (p != null) tr.keys.add(p);
+        if (!full || key == null) return tr;
+        try {
+            JSONObject o = get("/" + t.type + "/" + t.id + "?append_to_response=keywords,credits", key);
+            if (t.genreIds.length == 0) {
+                JSONArray gs = o.optJSONArray("genres");
+                for (int i = 0; gs != null && i < gs.length() && i < 6; i++) tr.keys.add("g:" + gs.optJSONObject(i).optInt("id"));
+            }
+            JSONObject kw = o.optJSONObject("keywords");
+            JSONArray ks = kw == null ? null : kw.optJSONArray(movie ? "keywords" : "results");
+            for (int i = 0; ks != null && i < ks.length() && i < 15; i++) tr.keys.add("k:" + ks.optJSONObject(i).optLong("id"));
+            JSONObject cr = o.optJSONObject("credits");
+            JSONArray cast = cr == null ? null : cr.optJSONArray("cast");
+            for (int i = 0; cast != null && i < cast.length() && i < 3; i++) tr.keys.add("c:" + cast.optJSONObject(i).optLong("id"));
+            JSONArray crew = cr == null ? null : cr.optJSONArray("crew");
+            for (int i = 0; crew != null && i < crew.length(); i++) {
+                JSONObject c = crew.optJSONObject(i);
+                if (c != null && "Director".equals(c.optString("job"))) { tr.keys.add("m:" + c.optLong("id")); break; }
+            }
+            JSONArray by = o.optJSONArray("created_by"); // séries : leurs créateurs
+            for (int i = 0; by != null && i < by.length() && i < 2; i++) tr.keys.add("m:" + by.optJSONObject(i).optLong("id"));
+            int rt = movie ? o.optInt("runtime", 0) : (o.optJSONArray("episode_run_time") != null && o.optJSONArray("episode_run_time").length() > 0 ? o.optJSONArray("episode_run_time").optInt(0) : 0);
+            String r = TasteModel.runtime(rt, movie);
+            if (r != null) tr.keys.add(r);
+        } catch (Exception ignored) { }
+        return tr;
+    }
+
+    /** Une page de découverte (réservoir du mode Coup de cœur) : page 1, 2… ; genres « 35|18 » ou « ». */
+    static List<Title> discoverPage(String key, String type, String[] provider, String genres, int page, String sort) throws Exception {
+        StringBuilder q = new StringBuilder("/discover/").append(type).append("?watch_region=FR&with_watch_monetization_types=flatrate&page=").append(Math.max(1, Math.min(page, 20)));
+        if (provider != null) q.append("&with_watch_providers=").append(provider[1]);
+        if (genres != null && !genres.isEmpty()) q.append("&with_genres=").append(genres.replace("|", "%7C"));
+        q.append("&sort_by=").append(sort == null ? "popularity.desc" : sort).append("&vote_count.gte=").append("vote_average.desc".equals(sort) ? 400 : 40);
+        return parse(get(q.toString(), key), type, provider);
     }
 
     /** Les films d'une saga, dans l'ordre de sortie. */

@@ -501,6 +501,12 @@ final class PhoneServer {
         if (!post && p.equals("/api/picks")) { json(out, 200, picks(r.query.get("scope")).toString()); return; }
         if (!post && p.equals("/api/log")) { send(out, 200, "text/plain; charset=utf-8", CrashLog.read(ctx).getBytes("UTF-8"), null); return; }
         if (!post && p.equals("/api/ha/entities")) { json(out, 200, haEntities()); return; }
+        // Coup de cœur à deux : l'état (titre, votes) et son affiche
+        if (!post && p.equals("/api/duo")) {
+            json(out, 200, onMain(new Callable<String>() { @Override public String call() { return PhoneDuo.state(); } }));
+            return;
+        }
+        if (!post && p.equals("/api/duo/poster")) { byte[] b = PhoneDuo.poster(); send(out, b == null ? 404 : 200, "image/jpeg", b == null ? new byte[0] : b, null); return; }
         if (!post && p.equals("/api/backup")) { json(out, 200, host.prefs().exportBackup().toString(1)); return; }
         if (!post) { send(out, 404, "text/plain", new byte[0], null); return; }
 
@@ -508,6 +514,18 @@ final class PhoneServer {
         switch (p) {
             case "/api/pin": json(out, 200, pin(HttpRequest.readBody(in, bodyLen, 16), sid)); return;
             case "/api/ping": json(out, 200, "{\"ok\":true}"); return;
+            case "/api/duo/start": {
+                final MainActivity m = MainActivity.live;
+                if (m == null || !host.onTvHome()) { json(out, 200, "{\"ok\":false,\"busy\":true}"); return; }
+                json(out, 200, onMain(new Callable<String>() { @Override public String call() { return PhoneDuo.start(m); } }));
+                return;
+            }
+            case "/api/duo/vote": {
+                final boolean yes = "1".equals(r.query.get("yes"));
+                json(out, 200, onMain(new Callable<String>() { @Override public String call() { return PhoneDuo.phoneVote(yes); } }));
+                return;
+            }
+            case "/api/duo/stop": onMain(new Callable<Void>() { @Override public Void call() { PhoneDuo.stop(); return null; } }); ok(out, true); return;
             case "/api/restart": json(out, 200, "{\"ok\":true}"); main.postDelayed(new Runnable() { @Override public void run() { host.phoneRestart(); } }, 300); return;
             case "/api/closeapp": json(out, 200, onMain(new Callable<String>() { @Override public String call() { return host.phoneCloseApp(); } })); return;
             case "/api/storage/clear": {

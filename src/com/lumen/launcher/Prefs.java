@@ -429,7 +429,10 @@ final class Prefs {
     void clearRecoHistory() { sp.edit().remove("reco_hist").apply(); }
 
     /** Type dans « À l'affiche » : "" = films et séries, "movie" ou "tv". */
-    /** Rangée « Ce soir sur tes applis » sur l'accueil. */
+    /** Goûts appris (TasteModel), par profil. */
+    TasteModel taste() { return TasteModel.parse(sp.getString("reco_taste", "")); }
+    void setTaste(TasteModel m) { sp.edit().putString("reco_taste", m.serialize()).apply(); }
+    /** Rangée « Ce soir sur tes applis » sur l'accueil (retirée en 4.44.1 ; réglage gardé pour la synchro). */
     boolean homeReco() { return sp.getBoolean("home_reco", true); }
     void setHomeReco(boolean b) { sp.edit().putBoolean("home_reco", b).apply(); }
     /** Envie choisie dans « À l'affiche » (RecoMoods), « » : toutes. */
@@ -444,7 +447,9 @@ final class Prefs {
     /** J'aime, Pas pour moi, Déjà vu : « movie:603,tv:1399 ». */
     java.util.Set<String> recoSet(String which) { return RecoLists.parseSet(sp.getString(recoSetKey(which), "")); }
     void setRecoSet(String which, java.util.Set<String> s) { sp.edit().putString(recoSetKey(which), RecoLists.serializeSet(s)).apply(); }
-    private static String recoSetKey(String which) { return "likes".equals(which) ? "reco_likes" : "nope".equals(which) ? "reco_nope" : "reco_seen"; }
+    private static String recoSetKey(String which) {
+        return "likes".equals(which) ? "reco_likes" : "nope".equals(which) ? "reco_nope" : "swiped".equals(which) ? "reco_swiped" : "reco_seen";
+    }
     String recoType() { return sp.getString("reco_type", ""); }
     void setRecoType(String t) { sp.edit().putString("reco_type", t).apply(); }
 

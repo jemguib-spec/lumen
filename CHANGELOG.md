@@ -2,6 +2,13 @@
 
 Chaque version a sa section « ## version ». `tools/publish.sh` publie le texte de la section dans la GitHub Release et dans `dist/latest.json` : c'est ce que la TV affiche dans Réglages › Système › Nouveautés.
 
+## 4.45.0
+
+- **Coup de cœur** (premier onglet d'À l'affiche) : un titre à la fois, en grand. ◀ non, ▶ oui, ▼ déjà vu, ▲ bande-annonce, OK « on regarde ça » (ouvre l'appli). Le titre suivant est choisi selon tes goûts, avec un peu d'exploration pour ne pas tourner en rond. Seulement ce qui est sur tes applis.
+- **Le duel** : après 4 « oui », Lumen propose de choisir celui de ce soir. Deux affiches côte à côte, tu gardes la meilleure, jusqu'au gagnant : « Regarder sur Netflix », bande-annonce ou rejouer.
+- **Des recommandations qui apprennent** : chaque « oui » ou « non » (et « J'aime » / « Pas pour moi » sur les fiches) apprend tes goûts sur la TV : genres, mots-clés (braquage, voyage dans le temps…), époque, durée, langue, acteurs, réalisateur, grand public ou pépite. « Pour toi » est classé selon ce profil. Il devient pertinent après une quinzaine de votes. Chaque profil a ses goûts, qui ne quittent pas la TV.
+- **À deux** : sur la page du téléphone, « Choisir un film à deux ». Une personne vote avec la télécommande, l'autre sur le téléphone, pour le même titre. Deux « oui » : « Match ! » sur la TV et le titre rejoint le duel.
+
 ## 4.44.1
 
 - La rangée « Ce soir sur tes applis » est retirée de l'accueil.

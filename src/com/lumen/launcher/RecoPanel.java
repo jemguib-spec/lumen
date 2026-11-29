@@ -241,7 +241,7 @@ final class RecoPanel {
         // Populaire · Top 10 · Nouveautés · Mieux notés · Pour toi · Ma liste
         mode = presetMode != null ? presetMode : a.prefs.recoMode();
         if (kid && Tmdb.FOR_YOU.equals(mode)) mode = Tmdb.POPULAR;
-        final String[][] modeList = {{Tmdb.POPULAR, L.t("Populaire")}, {Tmdb.TOP10, L.t("Top 10")}, {Tmdb.NEW, L.t("Nouveautés")},
+        final String[][] modeList = {{"swipe", L.t("Coup de cœur ♥")}, {Tmdb.POPULAR, L.t("Populaire")}, {Tmdb.TOP10, L.t("Top 10")}, {Tmdb.NEW, L.t("Nouveautés")},
                 {Tmdb.TOP, L.t("Mieux notés")}, {Tmdb.FOR_YOU, L.t("Pour toi")}, {Tmdb.MY_LIST, L.t("Ma liste")}};
         final List<TextView> modeViews = new ArrayList<>();
         for (final String[] md : modeList) {
@@ -265,6 +265,7 @@ final class RecoPanel {
             mv.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
                     Sounds.get(a).tock();
+                    if ("swipe".equals(md[0])) { SwipePanel.open(a); return; } // un écran à part, pas une liste
                     mode = md[0];
                     a.prefs.setRecoMode(mode);
                     for (TextView x : modeViews) styleMode(a, x, x.getTag().equals(mode), x.isFocused());
@@ -374,7 +375,7 @@ final class RecoPanel {
         c.setTextColor(focused ? Palette.ON_SELECTED : selected ? 0xFFFFFFFF : 0xB3FFFFFF);
     }
 
-    private static Set<String> visiblePackages(MainActivity a) {
+    static Set<String> visiblePackages(MainActivity a) {
         Set<String> hidden = a.prefs.hiddenApps(), out = new HashSet<>();
         for (AppRepo.App x : a.repo.all()) if (!x.isInput() && a.prefs.appAllowed(x.key)) out.add(x.pkg);
         return out;
@@ -420,7 +421,30 @@ final class RecoPanel {
                         java.util.Collections.reverse(seeds);
                         for (String h : a.prefs.recoHistory()) if (!seeds.contains(h)) seeds.add(h);
                         if (seeds.isEmpty()) err = L.t("Ouvre ou aime quelques films et séries (« J'aime » sur leur fiche) : Lumen te proposera ensuite des titres à ton goût, calculés sur la TV.");
-                        else got = Tmdb.forYou(key, seeds, ty, away);
+                        else {
+                            got = Tmdb.forYou(key, seeds, ty, away);
+                            // reclassés selon les goûts appris (et complétés par tes genres préférés, sur tes applis)
+                            TasteModel m = a.prefs.taste();
+                            if (m.votes >= 3) {
+                                Set<String> ids = new HashSet<>();
+                                for (Tmdb.Title t : got) ids.add(t.type + ":" + t.id);
+                                List<String> g = m.topGenres(2);
+                                if (!g.isEmpty() && !mine.isEmpty()) {
+                                    for (String tt : ty.isEmpty() ? new String[]{"movie", "tv"} : new String[]{ty}) {
+                                        try {
+                                            for (Tmdb.Title t : Tmdb.discoverPage(key, tt, mine.get(0), android.text.TextUtils.join("|", g), 1, "vote_average.desc"))
+                                                if (!away.contains(t.type + ":" + t.id) && ids.add(t.type + ":" + t.id)) got.add(t);
+                                        } catch (Exception ignored) { }
+                                    }
+                                }
+                                final java.util.Map<String, Double> sc = new java.util.HashMap<>();
+                                for (Tmdb.Title t : got) sc.put(t.type + ":" + t.id, m.score(Tmdb.traits(null, t, false, t.provider != null)));
+                                java.util.Collections.sort(got, new java.util.Comparator<Tmdb.Title>() {
+                                    @Override public int compare(Tmdb.Title x, Tmdb.Title y) { return Double.compare(sc.get(y.type + ":" + y.id), sc.get(x.type + ":" + x.id)); }
+                                });
+                                if (got.size() > 24) got = new ArrayList<>(got.subList(0, 24));
+                            }
+                        }
                     } else if ((Tmdb.POPULAR.equals(md) || Tmdb.TOP10.equals(md)) && !mo.isEmpty()) {
                         // une envie choisie : la découverte, filtrée par genre et durée
                         if (filter[0].isEmpty()) got = Tmdb.discover(key, ty, Tmdb.POPULAR, null, mo);
@@ -821,12 +845,12 @@ final class RecoPanel {
         list.addView(a.iconRow(Glyph.STAR, L.t("J'aime"), new MainActivity.Value() {
             @Override public String get() { return a.prefs.recoSet("likes").contains(tid) ? "✓" : ""; }
         }, new View.OnClickListener() {
-            @Override public void onClick(View v) { toggleSet(a, "likes", tid, "nope"); }
+            @Override public void onClick(View v) { if (toggleSet(a, "likes", tid, "nope")) learn(a, key, t, true); }
         }, false), a.rowLp());
         list.addView(a.iconRow(Glyph.CLOSE, L.t("Pas pour moi"), new MainActivity.Value() {
             @Override public String get() { return a.prefs.recoSet("nope").contains(tid) ? "✓" : ""; }
         }, new View.OnClickListener() {
-            @Override public void onClick(View v) { toggleSet(a, "nope", tid, "likes"); }
+            @Override public void onClick(View v) { if (toggleSet(a, "nope", tid, "likes")) learn(a, key, t, false); }
         }, false), a.rowLp());
         list.addView(a.iconRow(Glyph.HIDE, L.t("Déjà vu"), new MainActivity.Value() {
             @Override public String get() { return a.prefs.recoSet("seen").contains(tid) ? "✓" : ""; }
@@ -975,6 +999,12 @@ final class RecoPanel {
         });
     }
 
+    /** Ligne d'infos de la fiche (mode Coup de cœur). */
+    static String factsLine(Tmdb.Details d, Tmdb.Title t) { return facts(d, t); }
+
+    /** Recherche de la TV (mode Coup de cœur, titre absent des applis). */
+    static void globalSearchTitle(MainActivity a, String title) { globalSearch(a, title); }
+
     /** « 2 h 16 · Tous publics · 3 saisons » puis « Avec … ». */
     private static String facts(Tmdb.Details d, Tmdb.Title t) {
         StringBuilder b = new StringBuilder();
@@ -998,7 +1028,24 @@ final class RecoPanel {
     }
 
     /** J'aime, Pas pour moi, Déjà vu : bascule ; « J'aime » et « Pas pour moi » s'excluent. */
-    private static void toggleSet(MainActivity a, String which, String tid, String opposite) {
+    /** « J'aime » ou « Pas pour moi » sur une fiche : les goûts apprennent aussi (mots-clés, acteurs…). */
+    private static void learn(final MainActivity a, final String key, final Tmdb.Title t, final boolean like) {
+        io.execute(new Runnable() {
+            @Override public void run() {
+                final TasteModel.Traits tr = Tmdb.traits(key, t, true, false);
+                a.h.post(new Runnable() {
+                    @Override public void run() {
+                        TasteModel m = a.prefs.taste();
+                        if (like) m.like(tr); else m.nope(tr);
+                        a.prefs.setTaste(m);
+                    }
+                });
+            }
+        });
+    }
+
+    /** true si le titre vient d'être ajouté (et non retiré). */
+    private static boolean toggleSet(MainActivity a, String which, String tid, String opposite) {
         Set<String> s = new java.util.LinkedHashSet<>(a.prefs.recoSet(which));
         boolean on = !s.remove(tid);
         if (on) s.add(tid);
@@ -1009,9 +1056,10 @@ final class RecoPanel {
         }
         if (on) a.showNotice("seen".equals(which) ? L.t("Déjà vu : il ne sera plus proposé") : "nope".equals(which)
                 ? L.t("Écarté : il ne sera plus proposé") : L.t("Noté : « Pour toi » en tiendra compte"), 2600);
+        return on;
     }
 
-    private static void playTrailer(MainActivity a, String videoKey) {
+    static void playTrailer(MainActivity a, String videoKey) {
         Intent i = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.youtube.com/watch?v=" + videoKey));
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         for (String pkg : new String[]{"com.google.android.youtube.tv", "com.google.android.youtube", null}) {
@@ -1044,7 +1092,7 @@ final class RecoPanel {
         });
     }
 
-    private static void openIn(MainActivity a, String[] provider, String title) {
+    static void openIn(MainActivity a, String[] provider, String title) {
         a.closeOverlay(false);
         for (String action : new String[]{Intent.ACTION_SEARCH, "com.google.android.gms.actions.SEARCH_ACTION"}) {
             try {
