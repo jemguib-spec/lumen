@@ -2,6 +2,12 @@
 
 Chaque version a sa section « ## version ». `tools/publish.sh` publie le texte de la section dans la GitHub Release et dans `dist/latest.json` : c'est ce que la TV affiche dans Réglages › Système › Nouveautés.
 
+## 4.38.3
+
+- Page Maison : la sélection reste sur ce que tu règles. Quand tu fermes la carte d'une lumière ou du chauffage, elle revient sur sa tuile, sans changer la pièce affichée derrière.
+- Tant qu'une carte est ouverte, les flèches restent dans la carte : on ne peut plus atterrir par erreur sur « Tout éteindre » ou une pièce derrière.
+- En remontant des tuiles vers les pièces, la sélection arrive sur la pièce affichée, pas sur la carte juste au-dessus (qui ouvrait une autre pièce). ◀ ▶ dans la rangée des pièces passent toujours de l'une à l'autre.
+
 ## 4.38.2
 
 - Page Maison sur un seul écran : Lumen choisit le nombre de colonnes et la taille des tuiles selon la place, pour tout voir sans descendre et sans tuile seule sur sa rangée. Dans une très grande maison (« Toute la maison »), la page défile encore, rangée par type d'appareil.

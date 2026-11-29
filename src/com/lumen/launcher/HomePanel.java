@@ -120,7 +120,20 @@ final class HomePanel {
         ts.setHorizontalScrollBarEnabled(false);
         ts.setOverScrollMode(View.OVER_SCROLL_NEVER);
         ts.setClipToPadding(false);
-        tabs = new LinearLayout(a);
+        tabs = new LinearLayout(a) {
+            // en remontant des tuiles, la sélection arrive sur la pièce affichée, pas sur la carte juste
+            // au-dessus (qui ouvrirait une autre pièce) ; ◀ ▶ dans la rangée feuillettent les pièces
+            @Override public void addFocusables(java.util.ArrayList<View> views, int direction, int mode) {
+                View f = a.getCurrentFocus();
+                if (f != null && !MainActivity.isInside(f, this) && getDescendantFocusability() != FOCUS_BLOCK_DESCENDANTS) {
+                    for (int i = 0; i < getChildCount(); i++) {
+                        View c = getChildAt(i);
+                        if (room.equals(c.getTag()) && c.isFocusable() && c.getVisibility() == VISIBLE) { views.add(c); return; }
+                    }
+                }
+                super.addFocusables(views, direction, mode);
+            }
+        };
         tabs.setOrientation(LinearLayout.HORIZONTAL);
         tabs.setPadding(a.u(SIDE), a.u(30), a.u(SIDE), a.u(18));
         tabs.setClipChildren(false);
@@ -678,6 +691,16 @@ final class HomePanel {
     };
 
     private ClimateCard climate;
+
+    /** La tuile (ou la grande tuile du chauffage) d'un appareil, pour y revenir après une carte. */
+    private final HouseCard.Finder tileFinder = new HouseCard.Finder() {
+        @Override public View find(String id) {
+            if (id == null) return null;
+            for (HaTile t : tiles) if (id.equals(t.entityId())) return t;
+            for (ClimateTile t : climateTiles) if (id.equals(t.entityId())) return t;
+            return null;
+        }
+    };
     private LightCard lightCard;
 
     /** Carte d'une lumière, posée sur la page comme celle du chauffage. */
@@ -693,7 +716,8 @@ final class HomePanel {
                 send(new Call() { @Override public void run(String url, String token) throws Exception { HomeAssistant.post(url, token, HomeAssistant.colorRequest(e, rgb)); } }, 900);
             }
             @Override public void toggle(HomeAssistant.Entity e) { actions.toggle(e); }
-        }, body, tabs, scenesBox);
+        }, body, tabs, scenesBox, header);
+        lightCard.setFinder(tileFinder);
         return lightCard;
     }
 
@@ -707,7 +731,8 @@ final class HomePanel {
             @Override public void preset(final HomeAssistant.Entity e, final String p) {
                 send(new Call() { @Override public void run(String url, String token) throws Exception { HomeAssistant.setPreset(url, token, e, p); } }, 900);
             }
-        }, body, tabs, scenesBox);
+        }, body, tabs, scenesBox, header);
+        climate.setFinder(tileFinder);
         return climate;
     }
 

@@ -28,6 +28,15 @@ abstract class HouseCard {
     protected int accent = 0xFFFF8A4C;
     private View returnTo;
 
+    /** Retrouve la tuile d'un appareil sur la page (si elle a été redessinée pendant que la carte était ouverte). */
+    interface Finder { View find(String entityId); }
+    private Finder finder;
+
+    void setFinder(Finder f) { finder = f; }
+
+    /** L'appareil réglé dans la carte (pour lui rendre la sélection à la fermeture). */
+    abstract String entityId();
+
     HouseCard(MainActivity a, FrameLayout host, View... blocked) {
         this.a = a;
         this.host = host;
@@ -41,7 +50,13 @@ abstract class HouseCard {
         close();
         returnTo = a.getCurrentFocus();
         styles.clear();
-        layer = new FrameLayout(a);
+        // la sélection reste dans la carte : les flèches ne vont jamais vers la page derrière
+        layer = new FrameLayout(a) {
+            @Override public View focusSearch(View focused, int direction) {
+                View next = super.focusSearch(focused, direction);
+                return next != null && MainActivity.isInside(next, this) ? next : focused;
+            }
+        };
         View dim = new View(a);
         dim.setBackgroundColor(0xA806090D);
         layer.addView(dim, MainActivity.match());
@@ -73,7 +88,9 @@ abstract class HouseCard {
         final FrameLayout l = layer;
         layer = null;
         for (View b : blocked) if (b instanceof ViewGroup) ((ViewGroup) b).setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
-        if (returnTo != null && returnTo.isAttachedToWindow()) returnTo.requestFocus();
+        // la sélection revient sur l'appareil réglé, jamais ailleurs (une carte de pièce changerait la pièce affichée)
+        View back = returnTo != null && returnTo.isAttachedToWindow() ? returnTo : finder != null ? finder.find(entityId()) : null;
+        if (back != null) back.requestFocus();
         returnTo = null;
         l.animate().alpha(0f).setDuration(Motion.FAST).withEndAction(new Runnable() {
             @Override public void run() { host.removeView(l); }
