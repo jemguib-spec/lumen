@@ -2,6 +2,10 @@
 
 Chaque version a sa section « ## version ». `tools/publish.sh` publie le texte de la section dans la GitHub Release et dans `dist/latest.json` : c'est ce que la TV affiche dans Réglages › Système › Nouveautés.
 
+## 4.44.1
+
+- La rangée « Ce soir sur tes applis » est retirée de l'accueil.
+
 ## 4.44.0
 
 - Sur l'accueil, au-dessus de « Reprendre » : **Ce soir sur tes applis**, les titres populaires du moment sur tes applis (sans ceux déjà vus ou écartés). OK ouvre leur fiche. Désactivable dans Réglages › Accueil et applis.

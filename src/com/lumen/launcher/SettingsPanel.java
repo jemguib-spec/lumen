@@ -451,11 +451,6 @@ final class SettingsPanel {
                 }, new Runnable() {
                     @Override public void run() { a.prefs.setIdleFade(!a.prefs.idleFade()); }
                 }), a.rowLp());
-                col.addView(toggle(a, L.t("Ce soir sur tes applis"), new GlassUi.Bool() {
-                    @Override public boolean get() { return a.prefs.homeReco(); }
-                }, new Runnable() {
-                    @Override public void run() { a.prefs.setHomeReco(!a.prefs.homeReco()); a.dirtyRow = true; }
-                }), a.rowLp());
                 col.addView(toggle(a, L.t("Applis selon l'heure"), new GlassUi.Bool() {
                     @Override public boolean get() { return a.prefs.habitsOn(); }
                 }, new Runnable() {
