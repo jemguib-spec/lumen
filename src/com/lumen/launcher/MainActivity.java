@@ -1006,9 +1006,20 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
                 if (next == null || !(f.getParent() instanceof View) || !isInside(next, (View) f.getParent())) { RecoPanel.open(MainActivity.this); return true; }
             }
             // Geste haut depuis le haut de l'accueil (boutons ronds) → volet : météo et notifications
-            if (!appsOpen && code == KeyEvent.KEYCODE_DPAD_UP && f != null && isInside(f, homeLayer) && notify.shadeUseful()) {
-                View next = f.focusSearch(View.FOCUS_UP);
-                if (next == null || !isInside(next, homeLayer)) { notify.openShade(); return true; }
+            // ▲ depuis les applis : vers les boutons ronds, pas vers la pastille de la maison (sous l'heure)
+            if (!appsOpen && code == KeyEvent.KEYCODE_DPAD_UP && f != null && isInside(f, homeLayer) && !isInside(f, topButtons)
+                    && houseSummary != null && f.focusSearch(View.FOCUS_UP) == houseSummary) {
+                for (int i = topButtons.getChildCount() - 1; i >= 0; i--) {
+                    View b = topButtons.getChildAt(i);
+                    if (b.getVisibility() == View.VISIBLE && b.isFocusable()) { b.requestFocus(); return true; }
+                }
+            }
+            // seulement depuis la rangée des boutons ronds (rien n'est au-dessus) : depuis les applis, ▲ doit
+            // mener à ces boutons (Réglages, Maison…), même si la pastille de la maison est plus proche
+            if (!appsOpen && code == KeyEvent.KEYCODE_DPAD_UP && f != null && notify.shadeUseful()
+                    && (isInside(f, topButtons) || (f == houseSummary && f.focusSearch(View.FOCUS_UP) == null))) {
+                notify.openShade();
+                return true;
             }
             // Geste haut depuis la première ligne des applis → accueil
             if (appsOpen && code == KeyEvent.KEYCODE_DPAD_UP && f != null) {

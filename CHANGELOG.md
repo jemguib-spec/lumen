@@ -2,6 +2,10 @@
 
 Chaque version a sa section « ## version ». `tools/publish.sh` publie le texte de la section dans la GitHub Release et dans `dist/latest.json` : c'est ce que la TV affiche dans Réglages › Système › Nouveautés.
 
+## 4.45.1
+
+- Accueil : en montant (▲) depuis les applis, la sélection va de nouveau sur les boutons ronds du haut (Réglages, Maison…) au lieu d'ouvrir le volet des notifications. Le volet s'ouvre seulement avec ▲ depuis ces boutons. La pastille « 20,5° · lumières » sous l'heure reste accessible avec ▶ depuis le dernier bouton.
+
 ## 4.45.0
 
 - **Coup de cœur** (premier onglet d'À l'affiche) : un titre à la fois, en grand. ◀ non, ▶ oui, ▼ déjà vu, ▲ bande-annonce, OK « on regarde ça » (ouvre l'appli). Le titre suivant est choisi selon tes goûts, avec un peu d'exploration pour ne pas tourner en rond. Seulement ce qui est sur tes applis.
