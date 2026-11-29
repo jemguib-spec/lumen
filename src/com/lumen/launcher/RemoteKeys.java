@@ -24,6 +24,27 @@ final class RemoteKeys {
     static final String[] MORE = {APPS, INPUTS, RESUME, SETTINGS, BACK, SEARCH, RECO, HOME, VEILLE, AMBIANCE, SOUNDS};
 
     /**
+     * Boutons d'appli des télécommandes TCL Google TV (relevés sur une télécommande Bluetooth RC813 :
+     * codes Android ; sur les télécommandes infrarouges, codes matériels « s… ») → paquet de l'appli.
+     * Sans l'accueil Google, ils ne faisaient plus rien : Lumen ouvre l'appli lui-même.
+     */
+    static String appButton(String id) {
+        if (id == null) return null;
+        switch (id) {
+            case "k4062": case "s566": return "com.netflix.ninja";
+            case "k4065": case "s569": return "com.google.android.youtube.tv";
+            case "k4099": return "com.amazon.amazonvideo.livingroom";
+            case "k4160": return "com.apple.atve.androidtv.appletv";
+            case "k4163": return "tv.pluto.android";
+            case "k4061": return "com.disney.disneyplus";
+            default: return null;
+        }
+    }
+
+    /** L'engrenage ⚙ : 176 (Android), 83 (télécommandes TCL Google TV), s561 (TCL infrarouge). */
+    static boolean settingsKey(String id) { return "k176".equals(id) || "k83".equals(id) || "s561".equals(id); }
+
+    /**
      * Rôle d'une touche jamais reliée, sur l'accueil de Lumen seulement (ailleurs, l'appli à l'écran
      * la garde) : LIST et Guide → toutes les applis, ⓘ → Reprendre, 📺 → entrées HDMI et TV.
      */
@@ -52,7 +73,8 @@ final class RemoteKeys {
 
     /** Codes Android (KeyEvent.KEYCODE_…) d'une télécommande qui n'ont pas de rôle dans Lumen. */
     static boolean mappable(int c) {
-        return (c >= 7 && c <= 18)        // chiffres, étoile, dièse
+        return c == 83                    // Notification : l'engrenage ⚙ des télécommandes TCL Google TV
+                || (c >= 7 && c <= 18)        // chiffres, étoile, dièse
                 || (c >= 131 && c <= 142) // F1 à F12
                 || (c >= 165 && c <= 176) // Info, chaînes, zoom, TV, fenêtre, guide, enregistreur, favoris, sous-titres, paramètres
                 || c == 178 || c == 180 || c == 182 // source de la TV, du décodeur, de l'ampli
@@ -64,7 +86,7 @@ final class RemoteKeys {
                 || (c >= 232 && c <= 262) // touches TV (télétexte, entrées HDMI, description audio, aide…)
                 || (c >= 284 && c <= 304) // toutes les applis, actualiser, pouces, profil, boutons d'appli
                 || (c >= 314 && c <= 317) // macros 1 à 4
-                || (c >= 400 && c <= 4095); // touches propres au fabricant de la TV (boutons d'appli de certaines télécommandes)
+                || (c >= 400 && c <= 9999); // touches propres au fabricant (boutons d'appli TCL : Netflix 4062, Prime Video 4099…)
     }
 
     /** Nom affiché d'une touche à partir de son identifiant. */
@@ -88,7 +110,12 @@ final class RemoteKeys {
             case 172: return L.t("Touche Guide");
             case 174: return L.t("Touche Favoris");
             case 175: return L.t("Touche Sous-titres");
-            case 176: return L.t("Touche Paramètres");
+            case 176: case 83: return L.t("Touche Paramètres");
+            case 4062: return L.t("Bouton Netflix");
+            case 4065: return L.t("Bouton YouTube");
+            case 4099: return L.t("Bouton Prime Video");
+            case 4160: return L.t("Bouton Apple TV");
+            case 4163: return L.t("Bouton Pluto TV");
             case 178: return L.t("Touche Source");
             case 183: return L.t("Bouton rouge");
             case 184: return L.t("Bouton vert");

@@ -827,7 +827,6 @@ Activé	On
 Activé : appuie maintenant sur chaque bouton depuis l'accueil pour le relier	On: now press each button from the home screen to link it
 Autre appli	Another app
 Boutons de la télécommande partout	Remote buttons everywhere
-Boutons ⚙, Netflix, YouTube de la télécommande : Réglages › Télécommande › Boutons de la télécommande partout	Remote ⚙, Netflix, YouTube buttons: Settings › Remote › Remote buttons everywhere
 Depuis l'accueil, appuie sur un bouton (⚙, Netflix, Prime Video, YouTube, Guide, couleur…) : Lumen propose de le relier, puis il marche partout. Sur Google TV, active d'abord « Boutons de la télécommande partout ».	From the home screen, press a button (⚙, Netflix, Prime Video, YouTube, Guide, colour…): Lumen offers to link it, then it works everywhere. On Google TV, first turn on “Remote buttons everywhere”.
 Déjà activé : appuie sur un bouton (⚙, Netflix, YouTube…) depuis l'accueil	Already on: press a button (⚙, Netflix, YouTube…) from the home screen
 Paramètres de la TV › Accessibilité › Lumen télécommande	TV settings › Accessibility › Lumen remote
@@ -937,3 +936,9 @@ Illimité	Unlimited
 On sonne à la porte	Someone is at the door
 Fuite d'eau	Water leak
 Alerte	Alert
+Bouton Netflix	Netflix button
+Bouton YouTube	YouTube button
+Bouton Prime Video	Prime Video button
+Bouton Apple TV	Apple TV button
+Bouton Pluto TV	Pluto TV button
+Pour les boutons ⚙, Netflix, Prime Video, YouTube : Réglages › Système › Télécommande › Boutons de la télécommande partout	For the ⚙, Netflix, Prime Video, YouTube buttons: Settings › System › Remote › Remote buttons everywhere

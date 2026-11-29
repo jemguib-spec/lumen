@@ -178,7 +178,25 @@ public class RemoteService extends AccessibilityService {
 
     /** Fonction d'une touche jamais reliée : l'engrenage ouvre les Paramètres de la TV quand l'accueil Google ne le fait plus. */
     static String defaultAction(Context c, String id) {
-        return "k176".equals(id) && googleHomeOff(c) ? RemoteKeys.TV_SETTINGS : null;
+        if (!googleHomeOff(c)) return null; // l'accueil Google s'en charge
+        if (RemoteKeys.settingsKey(id)) return RemoteKeys.TV_SETTINGS;
+        // bouton d'appli (Netflix, Prime Video, YouTube…) : l'appli, si elle est installée
+        String pkg = RemoteKeys.appButton(id);
+        String key = pkg == null ? null : launchKey(c, pkg);
+        return key == null ? null : RemoteKeys.APP_PREFIX + key;
+    }
+
+    /** « paquet/activité » de l'écran d'accueil TV d'une appli installée et activée, ou null. */
+    static String launchKey(Context c, String pkg) {
+        try {
+            PackageManager pm = c.getPackageManager();
+            Intent i = pm.getLeanbackLaunchIntentForPackage(pkg);
+            if (i == null) i = pm.getLaunchIntentForPackage(pkg);
+            if (i == null || i.getComponent() == null) return null;
+            return i.getComponent().flattenToShortString();
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     /** Idem, avec les rôles qui ne valent que sur l'accueil de Lumen (LIST, ⓘ, 📺). */

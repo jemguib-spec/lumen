@@ -283,10 +283,12 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         resumedNow = true;
         live = this;
         // accueil Google désactivé et service inactif : ⚙ et les boutons d'appli ne marchent pas ; on le dit une fois
-        if (!RemoteService.connected() && !prefs.remoteHintShown() && !prefs.isKidProfile() && RemoteService.googleHomeOff(this)) {
+        String today = ScreenTime.day(java.util.Calendar.getInstance());
+        if (!RemoteService.connected() && !today.equals(prefs.remoteHintDay()) && !prefs.isKidProfile() && RemoteService.googleHomeOff(this)) {
             prefs.setRemoteHintShown();
+            prefs.setRemoteHintDay(today);
             h.postDelayed(new Runnable() {
-                @Override public void run() { if (resumedNow) showNotice(L.t("Boutons ⚙, Netflix, YouTube de la télécommande : Réglages › Télécommande › Boutons de la télécommande partout"), 9000); }
+                @Override public void run() { if (resumedNow) showNotice(L.t("Pour les boutons ⚙, Netflix, Prime Video, YouTube : Réglages › Système › Télécommande › Boutons de la télécommande partout"), 9000); }
             }, 4000);
         }
         // temps d'écran fini (profil enfant) : on le redit à chaque retour sur l'accueil

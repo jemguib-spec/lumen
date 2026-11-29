@@ -214,6 +214,10 @@ final class RemoteKeyPanel {
     static void run(final MainActivity a, String action) {
         if (RemoteKeys.isApp(action)) {
             AppRepo.App app = a.repo.get(RemoteKeys.appKey(action));
+            if (app == null) { // bouton d'appli par défaut : retrouvée par son paquet si l'activité diffère
+                android.content.ComponentName cn = android.content.ComponentName.unflattenFromString(RemoteKeys.appKey(action));
+                if (cn != null) app = a.repo.findByPackage(cn.getPackageName());
+            }
             // même règle que partout : une appli masquée ou hors du profil enfant ne s'ouvre pas, une appli verrouillée demande le code
             if (app == null || !a.prefs.appAllowed(app.key)) { a.showNotice(L.t("Cette appli n'est plus disponible · Réglages › Télécommande")); return; }
             a.launchAnimated(app, null);

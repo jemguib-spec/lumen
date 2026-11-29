@@ -795,6 +795,13 @@ public class LumenTests {
         for (int c : new int[]{3, 4, 19, 20, 21, 22, 23, 24, 25, 26, 66, 82, 84, 85, 86, 87, 88, 89, 90, 126, 127, 164, 219, 231, 29, 54, 62, 67, 111})
             kept &= RemoteKeys.id(c, 0) == null;
         check("télécommande : navigation, volume, lecture et clavier gardent leur rôle", kept);
+        check("télécommande TCL : ⚙ (83), Netflix (4062), YouTube (4065), Prime Video (4099), Apple TV (4160) reconnus",
+                "k83".equals(RemoteKeys.id(83, 0)) && "k4062".equals(RemoteKeys.id(4062, 242)) && "k4065".equals(RemoteKeys.id(4065, 245))
+                && "k4099".equals(RemoteKeys.id(4099, 752)) && "k4160".equals(RemoteKeys.id(4160, 652))
+                && RemoteKeys.settingsKey("k83") && RemoteKeys.settingsKey("k176") && RemoteKeys.settingsKey("s561")
+                && "com.netflix.ninja".equals(RemoteKeys.appButton("k4062")) && "com.amazon.amazonvideo.livingroom".equals(RemoteKeys.appButton("k4099"))
+                && "com.google.android.youtube.tv".equals(RemoteKeys.appButton("k4065")) && "com.netflix.ninja".equals(RemoteKeys.appButton("s566"))
+                && RemoteKeys.appButton("k172") == null && RemoteKeys.validId("k4099"));
         check("télécommande : bouton propre au fabricant de la TV repérable", "k2001".equals(RemoteKeys.id(2001, 0)) && RemoteKeys.validId("k2001"));
         check("télécommande : ancien nom des Paramètres de la TV toujours lu", RemoteKeys.validAction(RemoteKeys.ANDROID_SETTINGS)
                 && RemoteKeys.tvSettings(RemoteKeys.ANDROID_SETTINGS) && RemoteKeys.tvSettings(RemoteKeys.TV_SETTINGS));
