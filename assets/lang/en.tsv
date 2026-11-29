@@ -995,7 +995,6 @@ ou	or
 À deux	Two players
 À deux : chacun vote, la TV montre les matchs	Two players: each votes, the TV shows the matches
 À l'affiche n'est pas activé sur la TV	Trending is not turned on on the TV
-◀ Non     ▶ Oui     ▲ Bande-annonce     ▼ Déjà vu     OK On regarde ça	◀ No     ▶ Yes     ▲ Trailer     ▼ Already seen     OK Let's watch it
 ◀ ▶ choisir     OK garder     	◀ ▶ choose     OK keep     
 Aime quelques films et séries (Ciné-Match, ou « J'aime » dans Plus…) : Lumen te proposera ensuite des titres à ton goût, calculés sur la TV.	Like a few films and series (Movie Match, or “Like” under More…): Lumen will then suggest titles to your taste, worked out on the TV.
 Ce titre n'est sur aucune de tes applis	This title isn't on any of your apps
@@ -1014,6 +1013,30 @@ Ta liste est vide : sur un titre, « + Ma liste ». Lumen te prévient quand il 
 Voir les titres	Show titles
 si À l'affiche est activé	if Now showing is on
 Ce soir, plutôt…	Tonight, rather…
-Un titre à la fois : ◀ non, ▶ oui. Lumen apprend tes goûts.	One title at a time: ◀ no, ▶ yes. Lumen learns your taste.
 Les deux	Both
 OK pour commencer	OK to start
+Un titre à la fois : ◀ non, ▶ oui, ▼ déjà vu. Lumen apprend tes goûts.	One title at a time: ◀ no, ▶ yes, ▼ already seen. Lumen learns your taste.
+Plus tu votes, plus Lumen te connaît : une quinzaine de votes suffisent.	The more you vote, the better Lumen knows you: about fifteen votes are enough.
+Lumen te connaît	Lumen knows you
+ votes)	 votes)
+Tu aimes : 	You like: 
+Moins : 	Less: 
+Parce que tu aimes : 	Because you like: 
+DÉJÀ VU	ALREADY SEEN
+DÉJÀ VU ♥	ALREADY SEEN ♥
+Tu as aimé ?	Did you like it?
+Pas aimé	Didn't like it
+Bof	Meh
+Adoré	Loved it
+◀ Pas aimé     ▼ Bof     ▶ Adoré     Retour : revenir à la carte	◀ Didn't like it     ▼ Meh     ▶ Loved it     Back: return to the card
+◀ Non     ▶ Oui     ▼ Déjà vu     ▲ Bande-annonce     OK On regarde ça	◀ No     ▶ Yes     ▼ Already seen     ▲ Trailer     OK Let's watch
+Années 	The 
+Formats courts	Short formats
+Pépites peu connues	Hidden gems
+Grands succès	Big hits
+Cinéma français	French cinema
+Japonais	Japanese
+Coréen	Korean
+Espagnol	Spanish
+Italien	Italian
+Allemand	German

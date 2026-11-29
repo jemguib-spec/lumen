@@ -23,7 +23,12 @@ final class TasteModel {
         final List<String> keys = new ArrayList<>();
         double rating;      // note TMDB (0 à 10)
         boolean available;  // sur une appli de la TV
+        /** Noms lisibles de certains traits (genres, acteurs, réalisateur), pour dire « parce que tu aimes … ». */
+        final Map<String, String> names = new HashMap<>();
     }
+
+    /** Intensités : « oui » et « non » de Ciné-Match, un déjà-vu adoré ou pas aimé (plus sûr qu'un oui), une bande-annonce regardée. */
+    static final double LIKE = 1.0, NOPE = -0.7, LOVED = 1.6, DISLIKED = -1.2, TRAILER = 0.3;
 
     /** Importance de chaque famille de traits dans la note et l'apprentissage. */
     static double weightOf(String trait) {
@@ -42,7 +47,7 @@ final class TasteModel {
     }
 
     static final int MAX_TRAITS = 400;
-    private static final double LIKE = 1.0, NOPE = -0.7, LIMIT = 6;
+    private static final double LIMIT = 6;
 
     private final Map<String, Double> w = new LinkedHashMap<>();
     int votes;
@@ -86,8 +91,22 @@ final class TasteModel {
 
     void nope(Traits t) { learn(t, NOPE); }
 
+    /** Apprentissage d'une intensité donnée (déjà-vu adoré, bande-annonce, vote hésitant…). */
+    void rate(Traits t, double amount) { learn(t, amount); }
+
+    /**
+     * L'hésitation compte : un « oui » immédiat est plus sûr qu'un « oui » après un long moment ; un
+     * « non » après avoir longtemps regardé la carte veut dire « peut-être », il pèse moins.
+     * Multiplicateur de l'intensité selon le temps passé sur la carte (en millisecondes).
+     */
+    static double hesitation(boolean yes, long ms) {
+        if (ms <= 0) return 1;
+        if (yes) return ms < 2500 ? 1.2 : ms > 12000 ? 0.8 : 1;
+        return ms < 1500 ? 1.1 : ms > 10000 ? 0.5 : 1;
+    }
+
     private void learn(Traits t, double amount) {
-        votes++;
+        if (Math.abs(amount) >= 0.5) votes++; // une bande-annonce n'est pas un vote
         for (String k : t.keys) {
             double v = w.containsKey(k) ? w.get(k) : 0;
             // les traits déjà marqués bougent moins (un « non » isolé n'efface pas un goût sûr)
@@ -109,6 +128,49 @@ final class TasteModel {
     }
 
     double weight(String trait) { Double v = w.get(trait); return v == null ? 0 : v; }
+
+    /**
+     * Pourquoi ce titre : ses traits que tu aimes le plus (poids appris × importance), parmi ceux qui
+     * ont un nom lisible (genres, personnes, époque…), au plus n. Vide tant que Lumen te connaît peu.
+     */
+    List<String> reasons(Traits t, int n) {
+        List<String> out = new ArrayList<>();
+        if (votes < 5) return out;
+        final Map<String, Double> c = new HashMap<>();
+        for (String k : t.keys) {
+            double v = weight(k) * weightOf(k);
+            if (v >= 0.35 && (t.names.containsKey(k) || nameable(k))) c.put(k, v);
+        }
+        List<String> keys = new ArrayList<>(c.keySet());
+        Collections.sort(keys, new Comparator<String>() {
+            @Override public int compare(String x, String y) { return Double.compare(c.get(y), c.get(x)); }
+        });
+        for (int i = 0; i < keys.size() && out.size() < n; i++) out.add(keys.get(i));
+        return out;
+    }
+
+    /** Traits dont le nom se déduit sans TMDB (époque, durée, pépite, film ou série, langue rare). */
+    static boolean nameable(String k) {
+        return k.startsWith("d:") || k.equals("r:court") || k.equals("p:pepite") || k.equals("p:grandpublic") || k.startsWith("t:")
+                || (k.startsWith("l:") && !k.equals("l:en"));
+    }
+
+    /**
+     * Ce que Lumen a compris : les traits les plus aimés (liked) ou les moins aimés, parmi les genres
+     * et les traits nommables, au plus n.
+     */
+    List<String> summary(final boolean liked, int n) {
+        List<String> keys = new ArrayList<>();
+        for (Map.Entry<String, Double> e : w.entrySet()) {
+            String k = e.getKey();
+            if (!(k.startsWith("g:") || nameable(k)) || k.startsWith("t:")) continue;
+            if (liked ? e.getValue() >= 0.8 : e.getValue() <= -0.8) keys.add(k);
+        }
+        Collections.sort(keys, new Comparator<String>() {
+            @Override public int compare(String x, String y) { return liked ? Double.compare(weight(y), weight(x)) : Double.compare(weight(x), weight(y)); }
+        });
+        return keys.size() > n ? new ArrayList<>(keys.subList(0, n)) : keys;
+    }
 
     /** Les n genres les plus aimés (« 35 », « 878 »…), pour chercher des candidats. */
     List<String> topGenres(int n) {

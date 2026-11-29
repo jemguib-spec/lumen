@@ -61,8 +61,15 @@ final class SwipePanel {
     private ImageView backdrop;
     private View stage;
     private Tmdb.Title current;
-    private TextView count, hint;
+    private TextView count, hint, reason;
     private boolean busyAnim, duelMode;
+    /** ▼ Déjà vu : la carte attend « Tu as aimé ? » (◀ pas aimé, ▼ bof, ▶ adoré). */
+    private View seenAsk;
+    /** Moment où la carte est apparue : l'hésitation compte dans l'apprentissage. */
+    private long shownAt;
+    private final Set<String> trailered = new HashSet<>();
+    /** Genres des dernières cartes : on varie, surtout au début (Lumen apprend plus vite). */
+    private final java.util.LinkedList<Integer> recentGenres = new java.util.LinkedList<>();
     /** Mode à deux (téléphone) : null seul ; sinon le vote du téléphone pour le titre affiché. */
     static volatile SwipePanel live;
 
@@ -116,7 +123,7 @@ final class SwipePanel {
         root.addView(stageBox, MainActivity.match());
 
         hint = a.text(22, "sans-serif", Palette.TEXT_2);
-        hint.setText(L.t("◀ Non     ▶ Oui     ▲ Bande-annonce     ▼ Déjà vu     OK On regarde ça"));
+        hint.setText(L.t("◀ Non     ▶ Oui     ▼ Déjà vu     ▲ Bande-annonce     OK On regarde ça"));
         FrameLayout.LayoutParams hl = MainActivity.wrap(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         hl.bottomMargin = a.u(48);
         root.addView(hint, hl);
@@ -147,10 +154,20 @@ final class SwipePanel {
         t.setGravity(Gravity.CENTER);
         box.addView(t);
         TextView s = a.text(26, "sans-serif", Palette.TEXT_2);
-        s.setText(L.t("Un titre à la fois : ◀ non, ▶ oui. Lumen apprend tes goûts."));
+        s.setText(L.t("Un titre à la fois : ◀ non, ▶ oui, ▼ déjà vu. Lumen apprend tes goûts."));
         s.setGravity(Gravity.CENTER);
-        s.setPadding(0, a.u(12), 0, a.u(36));
+        s.setPadding(0, a.u(12), 0, a.u(14));
         box.addView(s);
+        // ce que Lumen a compris jusqu'ici (genres, époques… : les mots-clés comptent sans être affichés)
+        TextView knows = a.text(22, "sans-serif-medium", 0xFFFFB3C6);
+        knows.setGravity(Gravity.CENTER);
+        knows.setMaxWidth(a.u(1300));
+        knows.setPadding(0, 0, 0, a.u(36));
+        String love = Tmdb.labels(model.summary(true, 4), null), less = Tmdb.labels(model.summary(false, 3), null);
+        if (model.votes < 5) knows.setText(L.t("Plus tu votes, plus Lumen te connaît : une quinzaine de votes suffisent."));
+        else knows.setText("♥  " + L.t("Lumen te connaît") + " (" + model.votes + L.t(" votes)") + (love.isEmpty() ? "" : "  ·  " + L.t("Tu aimes : ") + love)
+                + (less.isEmpty() ? "" : "  ·  " + L.t("Moins : ") + less));
+        box.addView(knows);
         LinearLayout row = new LinearLayout(a);
         row.setGravity(Gravity.CENTER);
         String[][] choices = {{"movie", L.t("Films")}, {"tv", L.t("Séries")}, {"", L.t("Les deux")}};
@@ -171,7 +188,7 @@ final class SwipePanel {
     private void start() {
         duelMode = false;
         title.setText(L.t("Ciné-Match") + ("movie".equals(type) ? "  ·  " + L.t("Films") : "tv".equals(type) ? "  ·  " + L.t("Séries") : ""));
-        hint.setText(L.t("◀ Non     ▶ Oui     ▲ Bande-annonce     ▼ Déjà vu     OK On regarde ça"));
+        hint.setText(L.t("◀ Non     ▶ Oui     ▼ Déjà vu     ▲ Bande-annonce     OK On regarde ça"));
         stageKeys.requestFocus();
         message(L.t("Je cherche des titres pour toi…"));
         refill(true);
@@ -181,6 +198,18 @@ final class SwipePanel {
 
     private boolean onSwipeKey(int code, KeyEvent ev) {
         if (duelMode) return false;
+        if (seenAsk != null) {
+            // « Tu as aimé ? » : ◀ pas aimé, ▶ adoré, ▼ ou OK bof ; Retour revient à la carte
+            if (ev.getAction() != KeyEvent.ACTION_UP) return code != KeyEvent.KEYCODE_VOLUME_UP && code != KeyEvent.KEYCODE_VOLUME_DOWN && code != KeyEvent.KEYCODE_VOLUME_MUTE;
+            switch (code) {
+                case KeyEvent.KEYCODE_DPAD_LEFT: rateSeen(-1); return true;
+                case KeyEvent.KEYCODE_DPAD_RIGHT: rateSeen(1); return true;
+                case KeyEvent.KEYCODE_DPAD_DOWN: case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: rateSeen(0); return true;
+                case KeyEvent.KEYCODE_BACK: closeSeenAsk(); return true;
+                case KeyEvent.KEYCODE_VOLUME_UP: case KeyEvent.KEYCODE_VOLUME_DOWN: case KeyEvent.KEYCODE_VOLUME_MUTE: return false;
+                default: return true;
+            }
+        }
         if (code == KeyEvent.KEYCODE_BACK) return false; // Retour ferme (MainActivity)
         boolean dpad = code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT || code == KeyEvent.KEYCODE_DPAD_UP
                 || code == KeyEvent.KEYCODE_DPAD_DOWN || code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER;
@@ -190,7 +219,7 @@ final class SwipePanel {
         switch (code) {
             case KeyEvent.KEYCODE_DPAD_LEFT: vote(false, false); break;
             case KeyEvent.KEYCODE_DPAD_RIGHT: vote(true, false); break;
-            case KeyEvent.KEYCODE_DPAD_DOWN: seen(); break;
+            case KeyEvent.KEYCODE_DPAD_DOWN: askSeen(); break;
             case KeyEvent.KEYCODE_DPAD_UP: trailer(current); break;
             default: watch(current); break;
         }
@@ -276,10 +305,17 @@ final class SwipePanel {
             return;
         }
         List<Double> scores = new ArrayList<>();
-        for (Tmdb.Title t : pool) scores.add(model.score(Tmdb.traits(null, t, false, t.provider != null || mine.isEmpty())));
+        // varier les genres : au début surtout, deux cartes de suite du même genre apprennent peu
+        double same = model.votes < 12 ? 0.9 : 0.3;
+        for (Tmdb.Title t : pool) {
+            double sc = model.score(Tmdb.traits(null, t, false, t.provider != null || mine.isEmpty()));
+            if (t.genreIds.length > 0 && recentGenres.contains(t.genreIds[0])) sc -= same;
+            scores.add(sc);
+        }
         int i = TasteModel.pick(scores, rnd);
         current = pool.remove(i);
         shown.add(current.type + ":" + current.id);
+        if (current.genreIds.length > 0) { recentGenres.addFirst(current.genreIds[0]); while (recentGenres.size() > 2) recentGenres.removeLast(); }
         showCard(current);
         PhoneDuo.card(current, null);
         if (pool.size() < POOL_LOW) refill(false);
@@ -288,7 +324,12 @@ final class SwipePanel {
         io.execute(new Runnable() {
             @Override public void run() {
                 final TasteModel.Traits tr = Tmdb.traits(key, t, true, t.provider != null);
-                a.h.post(new Runnable() { @Override public void run() { fullTraits.put(t.type + ":" + t.id, tr); } });
+                a.h.post(new Runnable() {
+                    @Override public void run() {
+                        fullTraits.put(t.type + ":" + t.id, tr);
+                        if (current == t) showReason(tr);
+                    }
+                });
             }
         });
     }
@@ -337,6 +378,17 @@ final class SwipePanel {
         wl.topMargin = a.u(26);
         info.addView(where, wl);
         if (t.provider != null) where.setText(L.t("Sur ") + t.provider[2]);
+        // « Parce que tu aimes … » : rempli quand les traits complets arrivent (voir showReason)
+        reason = a.text(22, "sans-serif-medium", 0xFFFFB3C6);
+        reason.setMaxLines(2);
+        reason.setEllipsize(TextUtils.TruncateAt.END);
+        reason.setVisibility(View.GONE);
+        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rl.topMargin = a.u(14);
+        info.addView(reason, rl);
+        TasteModel.Traits known = fullTraits.get(t.type + ":" + t.id);
+        if (known != null) showReason(known);
+        shownAt = android.os.SystemClock.uptimeMillis();
         LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(a.u(820), ViewGroup.LayoutParams.WRAP_CONTENT);
         il.leftMargin = a.u(64);
         card.addView(info, il);
@@ -382,17 +434,31 @@ final class SwipePanel {
         });
     }
 
+    /** La preuve que Lumen apprend : les goûts qui ont fait choisir ce titre. */
+    private void showReason(TasteModel.Traits tr) {
+        if (reason == null) return;
+        String why = Tmdb.labels(model.reasons(tr, 3), tr.names);
+        if (why.isEmpty()) { reason.setVisibility(View.GONE); return; }
+        reason.setText("♥  " + L.t("Parce que tu aimes : ") + why);
+        reason.setAlpha(0f);
+        reason.setVisibility(View.VISIBLE);
+        reason.animate().alpha(1f).setDuration(Motion.MEDIUM).start();
+    }
+
     // ------------------------------------------------------------------ votes
 
     /** Oui ou non (fromPhone : vote de la deuxième personne, en mode à deux). */
     void vote(final boolean yes, boolean fromPhone) {
         if (current == null || busyAnim) return;
         final Tmdb.Title t = current;
+        if (seenAsk != null) closeSeenAsk();
         if (PhoneDuo.active() && !fromPhone) { PhoneDuo.tvVote(this, yes); return; } // à deux : on attend l'autre vote
         final String id = t.type + ":" + t.id;
         TasteModel.Traits tr = fullTraits.containsKey(id) ? fullTraits.get(id) : Tmdb.traits(null, t, false, t.provider != null);
-        if (yes) { model.like(tr); liked.add(t); likesSinceDuel++; addTo("likes", id); }
-        else { model.nope(tr); addTo("swiped", id); }
+        // seul devant la TV, l'hésitation compte (à deux, le temps d'attente de l'autre ne dit rien)
+        double k = PhoneDuo.active() ? 1 : TasteModel.hesitation(yes, android.os.SystemClock.uptimeMillis() - shownAt);
+        if (yes) { model.rate(tr, TasteModel.LIKE * k); liked.add(t); likesSinceDuel++; addTo("likes", id); }
+        else { model.rate(tr, TasteModel.NOPE * k); addTo("swiped", id); }
         a.prefs.setTaste(model);
         updateCount();
         Sounds.get(a).tick();
@@ -412,11 +478,79 @@ final class SwipePanel {
         a.showNotice("♥  " + L.t("Match ! ") + t.name, 4000);
     }
 
-    private void seen() {
+    /** ▼ Déjà vu : une vraie catégorie. « Tu as aimé ? » : c'est ce qui en dit le plus sur tes goûts. */
+    private void askSeen() {
+        if (current == null || stage == null) return;
+        LinearLayout box = new LinearLayout(a);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER_HORIZONTAL);
+        box.setPadding(a.u(56), a.u(36), a.u(56), a.u(40));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(a.u(Radius.CARD));
+        bg.setColor(0xF0101620);
+        bg.setStroke(Math.max(1, a.u(2)), SEEN);
+        box.setBackground(bg);
+        box.setElevation(a.u(40));
+        TextView stamp = stamp(L.t("DÉJÀ VU"), SEEN);
+        box.addView(stamp, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        TextView q = a.text(40, "sans-serif-light", Palette.TEXT);
+        q.setText(L.t("Tu as aimé ?"));
+        q.setPadding(0, a.u(24), 0, a.u(28));
+        box.addView(q);
+        LinearLayout row = new LinearLayout(a);
+        row.setGravity(Gravity.CENTER);
+        choice(row, "◀", L.t("Pas aimé"));
+        choice(row, "▼", L.t("Bof"));
+        choice(row, "▶", L.t("Adoré"));
+        box.addView(row);
+        stageBox.addView(box, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        box.setAlpha(0f);
+        box.setScaleX(0.9f);
+        box.setScaleY(0.9f);
+        box.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(220).setInterpolator(new DecelerateInterpolator(2f)).start();
+        stage.animate().alpha(0.35f).setDuration(220).start();
+        seenAsk = box;
+        hint.setText(L.t("◀ Pas aimé     ▼ Bof     ▶ Adoré     Retour : revenir à la carte"));
+    }
+
+    private static final int SEEN = 0xFF4C8DFF;
+
+    private void choice(LinearLayout row, String key, String label) {
+        LinearLayout c = new LinearLayout(a);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setGravity(Gravity.CENTER_HORIZONTAL);
+        TextView k = a.text(34, "sans-serif-medium", Palette.TEXT);
+        k.setText(key);
+        c.addView(k);
+        TextView l = a.text(22, "sans-serif-medium", Palette.TEXT_2);
+        l.setText(label);
+        l.setPadding(0, a.u(6), 0, 0);
+        c.addView(l);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(a.u(170), ViewGroup.LayoutParams.WRAP_CONTENT);
+        row.addView(c, lp);
+    }
+
+    private void closeSeenAsk() {
+        if (seenAsk == null) return;
+        stageBox.removeView(seenAsk);
+        seenAsk = null;
+        if (stage != null) stage.animate().alpha(1f).setDuration(160).start();
+        hint.setText(L.t("◀ Non     ▶ Oui     ▼ Déjà vu     ▲ Bande-annonce     OK On regarde ça"));
+    }
+
+    /** -1 pas aimé, 0 bof, 1 adoré : appris plus fort qu'un oui ou un non (tu l'as vraiment vu). */
+    private void rateSeen(int r) {
         final Tmdb.Title t = current;
-        addTo("seen", t.type + ":" + t.id);
-        // déjà vu : ce n'est ni un oui ni un non, rien n'est appris
-        animateOut(false, new Runnable() { @Override public void run() { next(); } });
+        if (t == null) return;
+        closeSeenAsk();
+        String id = t.type + ":" + t.id;
+        addTo("seen", id);
+        TasteModel.Traits tr = fullTraits.containsKey(id) ? fullTraits.get(id) : Tmdb.traits(null, t, false, t.provider != null);
+        if (r > 0) { model.rate(tr, TasteModel.LOVED); addTo("likes", id); } // et ses titres proches viendront
+        else if (r < 0) model.rate(tr, TasteModel.DISLIKED);
+        if (r != 0) a.prefs.setTaste(model);
+        Sounds.get(a).tick();
+        animateOut(0, r > 0 ? L.t("DÉJÀ VU ♥") : L.t("DÉJÀ VU"), SEEN, new Runnable() { @Override public void run() { next(); } });
     }
 
     private void addTo(String which, String id) {
@@ -429,20 +563,30 @@ final class SwipePanel {
     }
 
     private void animateOut(boolean right, final Runnable then) {
-        if (stage == null) { then.run(); return; }
-        busyAnim = true;
-        final View s = stage;
+        animateOut(right ? 1 : -1, right ? L.t("OUI ♥") : L.t("NON"), right ? 0xFF2FA36B : 0xFFE0534A, then);
+    }
+
+    private TextView stamp(String text, int color) {
         TextView stamp = a.text(40, "sans-serif-medium", 0xFFFFFFFF);
-        stamp.setText(right ? L.t("OUI ♥") : L.t("NON"));
+        stamp.setText(text);
         stamp.setPadding(a.u(26), a.u(10), a.u(26), a.u(12));
         GradientDrawable sb = new GradientDrawable();
         sb.setCornerRadius(a.u(Radius.PILL));
-        sb.setColor(right ? 0xFF2FA36B : 0xFFE0534A);
+        sb.setColor(color);
         stamp.setBackground(sb);
+        return stamp;
+    }
+
+    /** La carte part à gauche (dir -1, non), à droite (1, oui) ou vers le bas (0, déjà vu), avec son tampon. */
+    private void animateOut(int dir, String text, int color, final Runnable then) {
+        if (stage == null) { then.run(); return; }
+        busyAnim = true;
+        final View s = stage;
+        TextView stamp = stamp(text, color);
         FrameLayout.LayoutParams stl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
         stageBox.addView(stamp, stl);
-        stamp.setRotation(right ? -8 : 8);
-        s.animate().translationX((right ? 1 : -1) * a.u(1400)).rotation(right ? 10 : -10).alpha(0f).setDuration(320)
+        stamp.setRotation(dir * -8);
+        s.animate().translationX(dir * a.u(1400)).translationY(dir == 0 ? a.u(900) : 0).rotation(dir * 10).alpha(0f).setDuration(320)
                 .setInterpolator(new android.view.animation.AccelerateInterpolator(1.4f)).withEndAction(new Runnable() {
                     @Override public void run() { busyAnim = false; then.run(); }
                 }).start();
@@ -460,6 +604,12 @@ final class SwipePanel {
     }
 
     private void trailer(final Tmdb.Title t) {
+        // regarder la bande-annonce : un petit signe d'intérêt (une fois par titre)
+        String id = t.type + ":" + t.id;
+        if (trailered.add(id)) {
+            model.rate(fullTraits.containsKey(id) ? fullTraits.get(id) : Tmdb.traits(null, t, false, t.provider != null), TasteModel.TRAILER);
+            a.prefs.setTaste(model);
+        }
         io.execute(new Runnable() {
             @Override public void run() {
                 final String k = Tmdb.trailer(key, t);
@@ -590,7 +740,7 @@ final class SwipePanel {
         });
         pill(row, L.t("Bande-annonce"), new Runnable() { @Override public void run() { trailer(t); } });
         pill(row, L.t("Rejouer"), new Runnable() {
-            @Override public void run() { duelMode = false; liked.clear(); updateCount(); hint.setText(L.t("◀ Non     ▶ Oui     ▲ Bande-annonce     ▼ Déjà vu     OK On regarde ça")); stageKeys.requestFocus(); next(); }
+            @Override public void run() { duelMode = false; liked.clear(); updateCount(); hint.setText(L.t("◀ Non     ▶ Oui     ▼ Déjà vu     ▲ Bande-annonce     OK On regarde ça")); stageKeys.requestFocus(); next(); }
         });
         box.addView(row);
         stageBox.addView(box, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));

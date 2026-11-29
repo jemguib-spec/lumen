@@ -281,7 +281,7 @@ final class Tmdb {
         tr.available = available;
         boolean movie = "movie".equals(t.type);
         tr.keys.add("t:" + t.type);
-        for (int g : t.genreIds) tr.keys.add("g:" + g);
+        for (int g : t.genreIds) { tr.keys.add("g:" + g); if (GENRES.containsKey(g)) tr.names.put("g:" + g, GENRES.get(g)); }
         String d = TasteModel.decade(t.year);
         if (d != null) tr.keys.add(d);
         if (t.lang != null && t.lang.matches("[a-z]{2,3}")) tr.keys.add("l:" + t.lang);
@@ -292,26 +292,71 @@ final class Tmdb {
             JSONObject o = get("/" + t.type + "/" + t.id + "?append_to_response=keywords,credits", key);
             if (t.genreIds.length == 0) {
                 JSONArray gs = o.optJSONArray("genres");
-                for (int i = 0; gs != null && i < gs.length() && i < 6; i++) tr.keys.add("g:" + gs.optJSONObject(i).optInt("id"));
+                for (int i = 0; gs != null && i < gs.length() && i < 6; i++) {
+                    tr.keys.add("g:" + gs.optJSONObject(i).optInt("id"));
+                    tr.names.put("g:" + gs.optJSONObject(i).optInt("id"), gs.optJSONObject(i).optString("name"));
+                }
             }
             JSONObject kw = o.optJSONObject("keywords");
             JSONArray ks = kw == null ? null : kw.optJSONArray(movie ? "keywords" : "results");
             for (int i = 0; ks != null && i < ks.length() && i < 15; i++) tr.keys.add("k:" + ks.optJSONObject(i).optLong("id"));
             JSONObject cr = o.optJSONObject("credits");
             JSONArray cast = cr == null ? null : cr.optJSONArray("cast");
-            for (int i = 0; cast != null && i < cast.length() && i < 3; i++) tr.keys.add("c:" + cast.optJSONObject(i).optLong("id"));
+            for (int i = 0; cast != null && i < cast.length() && i < 3; i++) {
+                tr.keys.add("c:" + cast.optJSONObject(i).optLong("id"));
+                tr.names.put("c:" + cast.optJSONObject(i).optLong("id"), cast.optJSONObject(i).optString("name"));
+            }
             JSONArray crew = cr == null ? null : cr.optJSONArray("crew");
             for (int i = 0; crew != null && i < crew.length(); i++) {
                 JSONObject c = crew.optJSONObject(i);
-                if (c != null && "Director".equals(c.optString("job"))) { tr.keys.add("m:" + c.optLong("id")); break; }
+                if (c != null && "Director".equals(c.optString("job"))) { tr.keys.add("m:" + c.optLong("id")); tr.names.put("m:" + c.optLong("id"), c.optString("name")); break; }
             }
             JSONArray by = o.optJSONArray("created_by"); // séries : leurs créateurs
-            for (int i = 0; by != null && i < by.length() && i < 2; i++) tr.keys.add("m:" + by.optJSONObject(i).optLong("id"));
+            for (int i = 0; by != null && i < by.length() && i < 2; i++) {
+                tr.keys.add("m:" + by.optJSONObject(i).optLong("id"));
+                tr.names.put("m:" + by.optJSONObject(i).optLong("id"), by.optJSONObject(i).optString("name"));
+            }
             int rt = movie ? o.optInt("runtime", 0) : (o.optJSONArray("episode_run_time") != null && o.optJSONArray("episode_run_time").length() > 0 ? o.optJSONArray("episode_run_time").optInt(0) : 0);
             String r = TasteModel.runtime(rt, movie);
             if (r != null) tr.keys.add(r);
         } catch (Exception ignored) { }
         return tr;
+    }
+
+    /**
+     * Nom lisible d'un trait des goûts (« Science-Fiction », « Christopher Nolan », « Années 90 »…),
+     * ou null s'il n'en a pas (les mots-clés TMDB sont en anglais : ils comptent sans être affichés).
+     */
+    static String traitLabel(String k, Map<String, String> names) {
+        if (names != null && names.containsKey(k) && !names.get(k).isEmpty()) return names.get(k);
+        try {
+            switch (k.charAt(0)) {
+                case 'g': { String n = GENRES.get(Integer.parseInt(k.substring(2))); return n; }
+                case 'd': { int y = Integer.parseInt(k.substring(2)); return L.t("Années ") + (y < 2000 ? String.valueOf(y % 100) : String.valueOf(y)); }
+                case 't': return "tv".equals(k.substring(2)) ? L.t("Séries") : L.t("Films");
+                case 'r': return "r:court".equals(k) ? L.t("Formats courts") : null;
+                case 'p': return "p:pepite".equals(k) ? L.t("Pépites peu connues") : "p:grandpublic".equals(k) ? L.t("Grands succès") : null;
+                case 'l': {
+                    String l = k.substring(2);
+                    return "fr".equals(l) ? L.t("Cinéma français") : "ja".equals(l) ? L.t("Japonais") : "ko".equals(l) ? L.t("Coréen")
+                            : "es".equals(l) ? L.t("Espagnol") : "it".equals(l) ? L.t("Italien") : "de".equals(l) ? L.t("Allemand") : null;
+                }
+                default: return null;
+            }
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** « Science-Fiction · Christopher Nolan · Années 2010 » (traits sans nom ignorés). */
+    static String labels(List<String> keys, Map<String, String> names) {
+        StringBuilder b = new StringBuilder();
+        for (String k : keys) {
+            String n = traitLabel(k, names);
+            if (n == null) continue;
+            b.append(b.length() > 0 ? "  ·  " : "").append(n);
+        }
+        return b.toString();
     }
 
     /** Une page de découverte (réservoir du mode Coup de cœur) : page 1, 2… ; genres « 35|18 » ou « ». */

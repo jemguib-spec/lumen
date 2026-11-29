@@ -2,6 +2,15 @@
 
 Chaque version a sa section « ## version ». `tools/publish.sh` publie le texte de la section dans la GitHub Release et dans `dist/latest.json` : c'est ce que la TV affiche dans Réglages › Système › Nouveautés.
 
+## 4.47.0
+
+- **Ciné-Match : une vraie catégorie « Déjà vu »** (▼). Au lieu du tampon « NON », la carte demande « Tu as aimé ? » : ◀ Pas aimé, ▼ Bof, ▶ Adoré. Un film déjà vu et adoré en dit plus qu'un simple « oui » : il compte davantage, et ses titres proches seront proposés. Un déjà-vu n'est plus jamais reproposé. Retour revient à la carte.
+- **Ciné-Match apprend vraiment à te connaître** :
+  - l'hésitation compte : un « oui » immédiat pèse plus qu'un « oui » après un long moment, et un « non » hésitant pèse moins (il veut dire « peut-être ») ;
+  - regarder la bande-annonce (▲) est un petit signe d'intérêt ;
+  - au début, Lumen varie les genres d'une carte à l'autre pour apprendre plus vite ce que tu aimes.
+- **Tu vois ce qu'il a appris** : sur la carte, « ♥ Parce que tu aimes : Science-Fiction · Christopher Nolan · Années 2010 ». Sur l'écran de départ : « Lumen te connaît (42 votes) · Tu aimes : … · Moins : … ».
+
 ## 4.46.3
 
 - **Ciné-Match : Films, Séries ou les deux.** En ouvrant Ciné-Match, trois choix : Films, Séries, Les deux. Le dernier choix est déjà sélectionné : un seul OK pour commencer. Il est rappelé dans le titre (« Ciné-Match · Films »). Lancé depuis le téléphone (à deux), Ciné-Match reprend directement le dernier choix.

@@ -738,6 +738,30 @@ public class LumenTests {
         for (int i = 0; i < 200; i++) if (TasteModel.pick(java.util.Arrays.asList(0.1, 2.0, 0.5, 0.3, 1.0, 0.2), rr) == 1) bestHits++;
         check("goûts : le meilleur titre la plupart du temps, un peu d'exploration", bestHits > 130 && bestHits < 195
                 && TasteModel.pick(new java.util.ArrayList<Double>(), rr) == -1);
+        check("goûts : l'hésitation compte (oui immédiat plus fort, non hésitant plus faible)",
+                TasteModel.hesitation(true, 1000) > 1 && TasteModel.hesitation(true, 20000) < 1 && TasteModel.hesitation(true, 5000) == 1
+                && TasteModel.hesitation(false, 15000) < TasteModel.hesitation(false, 4000) && TasteModel.hesitation(false, 0) == 1);
+        TasteModel seenM = new TasteModel(), likeM = new TasteModel();
+        seenM.rate(heist, TasteModel.LOVED);
+        likeM.like(heist);
+        TasteModel trM = new TasteModel();
+        trM.rate(heist, TasteModel.TRAILER);
+        check("goûts : un déjà-vu adoré compte plus qu'un oui ; une bande-annonce n'est pas un vote",
+                seenM.weight("g:80") > likeM.weight("g:80") && trM.votes == 0 && trM.weight("g:80") > 0 && seenM.votes == 1);
+        TasteModel why = new TasteModel();
+        TasteModel.Traits nolan = new TasteModel.Traits();
+        nolan.keys.add("g:878"); nolan.keys.add("m:525"); nolan.keys.add("k:4379"); nolan.keys.add("d:2010"); nolan.keys.add("l:en");
+        nolan.names.put("g:878", "Science-Fiction"); nolan.names.put("m:525", "Christopher Nolan");
+        check("goûts : pas de « parce que » tant que Lumen te connaît peu", why.reasons(nolan, 3).isEmpty());
+        for (int i = 0; i < 6; i++) why.like(nolan);
+        java.util.List<String> rs = why.reasons(nolan, 3);
+        check("goûts : « parce que tu aimes » montre des traits nommés (pas les mots-clés anglais ni l'anglais)",
+                rs.contains("g:878") && rs.contains("m:525") && !rs.contains("k:4379") && !rs.contains("l:en") && rs.size() <= 3);
+        TasteModel sum = new TasteModel();
+        for (int i = 0; i < 5; i++) { sum.like(heist); sum.nope(romcom); }
+        check("goûts : résumé « tu aimes » / « moins », genres et époques, jamais film ou série",
+                sum.summary(true, 4).contains("g:80") && sum.summary(false, 3).contains("g:35") && !sum.summary(true, 9).contains("k:10051")
+                && !sum.summary(true, 9).contains("t:movie"));
         java.util.List<HomeAssistant.Entity> heat = java.util.Arrays.asList(thermo, temp, hum, tempNoRoom);
         check("HA capteurs : sans choix, seulement les thermomètres des pièces ; choisis, tous",
                 HomeAssistant.shown(heat, new java.util.HashSet<String>(), 10).size() == 2
