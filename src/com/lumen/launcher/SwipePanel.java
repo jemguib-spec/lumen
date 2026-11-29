@@ -435,11 +435,13 @@ final class SwipePanel {
         q.setText(L.t("Tu l'as vu ?"));
         q.setPadding(0, a.u(44), 0, a.u(22));
         info.addView(q);
-        LinearLayout row = new LinearLayout(a);
-        choice(row, "◀", L.t("Pas aimé"));
-        choice(row, "▼", L.t("Pas vu"));
-        choice(row, "▶", L.t("Adoré"));
-        info.addView(row);
+        calibTiles = new ChoiceTiles(a, new ChoiceTiles.Item[]{
+                new ChoiceTiles.Item(Glyph.CROSS, L.t("Pas aimé"), "◀", ChoiceTiles.NO),
+                new ChoiceTiles.Item(Glyph.HIDE, L.t("Pas vu"), "▼", ChoiceTiles.MEH),
+                new ChoiceTiles.Item(Glyph.HEART, L.t("Adoré"), "▶", ChoiceTiles.YES)}, false, null);
+        LinearLayout.LayoutParams ctl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        ctl.leftMargin = -a.u(8); // la première tuile s'aligne sur le texte
+        info.addView(calibTiles.row, ctl);
         LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(a.u(760), ViewGroup.LayoutParams.WRAP_CONTENT);
         il.leftMargin = a.u(64);
         card.addView(info, il);
@@ -447,7 +449,7 @@ final class SwipePanel {
         stage = card;
         card.setAlpha(0f);
         card.animate().alpha(1f).setDuration(220).start();
-        hint.setText(L.t("◀ Pas aimé     ▼ Pas vu     ▶ Adoré     Retour : passer cette étape"));
+        hint.setText(L.t("Retour : passer cette étape"));
         img.execute(new Runnable() {
             @Override public void run() {
                 final Bitmap p = Tmdb.poster(t.poster, 342);
@@ -667,10 +669,11 @@ final class SwipePanel {
             if (vol) return false;
             if (ev.getAction() != KeyEvent.ACTION_UP) return true;
             switch (code) {
-                case KeyEvent.KEYCODE_DPAD_LEFT: calibRate(-1); break;
-                case KeyEvent.KEYCODE_DPAD_RIGHT: calibRate(1); break;
-                case KeyEvent.KEYCODE_DPAD_DOWN: case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: calibRate(0); break;
-                case KeyEvent.KEYCODE_BACK: if (!busyAnim) endCalib(false); break;
+                case KeyEvent.KEYCODE_DPAD_LEFT: answer(calibTiles, 0, new Runnable() { @Override public void run() { calibRate(-1); } }); break;
+                case KeyEvent.KEYCODE_DPAD_RIGHT: answer(calibTiles, 2, new Runnable() { @Override public void run() { calibRate(1); } }); break;
+                case KeyEvent.KEYCODE_DPAD_DOWN: case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER:
+                    answer(calibTiles, 1, new Runnable() { @Override public void run() { calibRate(0); } }); break;
+                case KeyEvent.KEYCODE_BACK: if (!busyAnim && (calibTiles == null || !calibTiles.done())) endCalib(false); break;
                 default: break;
             }
             return true;
@@ -679,10 +682,11 @@ final class SwipePanel {
             // « Tu as aimé ? » : ◀ pas aimé, ▶ adoré, ▼ ou OK bof ; Retour revient à la carte
             if (ev.getAction() != KeyEvent.ACTION_UP) return code != KeyEvent.KEYCODE_VOLUME_UP && code != KeyEvent.KEYCODE_VOLUME_DOWN && code != KeyEvent.KEYCODE_VOLUME_MUTE;
             switch (code) {
-                case KeyEvent.KEYCODE_DPAD_LEFT: rateSeen(-1); return true;
-                case KeyEvent.KEYCODE_DPAD_RIGHT: rateSeen(1); return true;
-                case KeyEvent.KEYCODE_DPAD_DOWN: case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: rateSeen(0); return true;
-                case KeyEvent.KEYCODE_BACK: closeSeenAsk(); return true;
+                case KeyEvent.KEYCODE_DPAD_LEFT: answer(seenTiles, 0, new Runnable() { @Override public void run() { rateSeen(-1); } }); return true;
+                case KeyEvent.KEYCODE_DPAD_RIGHT: answer(seenTiles, 2, new Runnable() { @Override public void run() { rateSeen(1); } }); return true;
+                case KeyEvent.KEYCODE_DPAD_DOWN: case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER:
+                    answer(seenTiles, 1, new Runnable() { @Override public void run() { rateSeen(0); } }); return true;
+                case KeyEvent.KEYCODE_BACK: if (seenTiles == null || !seenTiles.done()) closeSeenAsk(); return true;
                 case KeyEvent.KEYCODE_VOLUME_UP: case KeyEvent.KEYCODE_VOLUME_DOWN: case KeyEvent.KEYCODE_VOLUME_MUTE: return false;
                 default: return true;
             }
@@ -1005,53 +1009,80 @@ final class SwipePanel {
     /** ▼ Déjà vu : une vraie catégorie. « Tu as aimé ? » : c'est ce qui en dit le plus sur tes goûts. */
     private void askSeen() {
         if (current == null || stage == null) return;
+        final Tmdb.Title t = current;
+        // la question, avec l'affiche du titre pour le contexte : « Tu as aimé Dune ? »
         LinearLayout box = new LinearLayout(a);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setGravity(Gravity.CENTER_HORIZONTAL);
-        box.setPadding(a.u(56), a.u(36), a.u(56), a.u(40));
+        box.setOrientation(LinearLayout.HORIZONTAL);
+        box.setGravity(Gravity.CENTER_VERTICAL);
+        box.setPadding(a.u(40), a.u(40), a.u(48), a.u(40));
         GradientDrawable bg = new GradientDrawable();
         bg.setCornerRadius(a.u(Radius.CARD));
-        bg.setColor(0xF0101620);
-        bg.setStroke(Math.max(1, a.u(2)), SEEN);
+        bg.setColor(0xF2101620);
+        bg.setStroke(Math.max(1, a.u(2)), 0x804C8DFF);
         box.setBackground(bg);
         box.setElevation(a.u(40));
+        box.setClipChildren(false);
+        final ImageView poster = new ImageView(a);
+        poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        poster.setBackgroundColor(0x22FFFFFF);
+        final float r = a.u(Radius.POSTER);
+        poster.setOutlineProvider(new ViewOutlineProvider() {
+            @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), r); }
+        });
+        poster.setClipToOutline(true);
+        box.addView(poster, new LinearLayout.LayoutParams(a.u(170), a.u(255)));
+        LinearLayout col = new LinearLayout(a);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setClipChildren(false);
         TextView stamp = stamp(L.t("DÉJÀ VU"), SEEN);
-        box.addView(stamp, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        TextView q = a.text(40, "sans-serif-light", Palette.TEXT);
-        q.setText(L.t("Tu as aimé ?"));
-        q.setPadding(0, a.u(24), 0, a.u(28));
-        box.addView(q);
-        LinearLayout row = new LinearLayout(a);
-        row.setGravity(Gravity.CENTER);
-        choice(row, "◀", L.t("Pas aimé"));
-        choice(row, "▼", L.t("Bof"));
-        choice(row, "▶", L.t("Adoré"));
-        box.addView(row);
+        stamp.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, a.u(20));
+        stamp.setPadding(a.u(16), a.u(6), a.u(16), a.u(7));
+        col.addView(stamp, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        TextView q = a.text(38, "sans-serif-light", Palette.TEXT);
+        q.setText(L.t("Tu as aimé ") + t.name + " ?");
+        q.setMaxLines(2);
+        q.setEllipsize(TextUtils.TruncateAt.END);
+        q.setMaxWidth(a.u(640));
+        q.setPadding(0, a.u(16), 0, a.u(6));
+        col.addView(q);
+        TextView s = a.text(20, "sans-serif", Palette.TEXT_2);
+        s.setText(L.t("Ta réponse compte plus qu'un simple oui ou non."));
+        s.setMaxWidth(a.u(640));
+        s.setPadding(0, 0, 0, a.u(24));
+        col.addView(s);
+        seenTiles = new ChoiceTiles(a, new ChoiceTiles.Item[]{
+                new ChoiceTiles.Item(Glyph.CROSS, L.t("Pas aimé"), "◀", ChoiceTiles.NO),
+                new ChoiceTiles.Item(Glyph.MINUS, L.t("Bof"), "▼", ChoiceTiles.MEH),
+                new ChoiceTiles.Item(Glyph.HEART, L.t("Adoré"), "▶", ChoiceTiles.YES)}, false, null);
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tl.leftMargin = -a.u(8); // la première tuile s'aligne sur le texte
+        col.addView(seenTiles.row, tl);
+        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        cl.leftMargin = a.u(36);
+        box.addView(col, cl);
         stageBox.addView(box, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
         box.setAlpha(0f);
-        box.setScaleX(0.9f);
-        box.setScaleY(0.9f);
-        box.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(220).setInterpolator(new DecelerateInterpolator(2f)).start();
-        stage.animate().alpha(0.35f).setDuration(220).start();
+        box.setScaleX(0.92f);
+        box.setScaleY(0.92f);
+        box.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(240).setInterpolator(new DecelerateInterpolator(2f)).start();
+        stage.animate().alpha(0.2f).setDuration(240).start();
         seenAsk = box;
-        hint.setText(L.t("◀ Pas aimé     ▼ Bof     ▶ Adoré     Retour : revenir à la carte"));
+        hint.setText(L.t("Retour : revenir à la carte"));
+        img.execute(new Runnable() {
+            @Override public void run() {
+                final Bitmap b = Tmdb.poster(t.poster, 185);
+                if (b != null) a.h.post(new Runnable() { @Override public void run() { poster.setImageBitmap(b); } });
+            }
+        });
     }
 
+    private ChoiceTiles seenTiles, calibTiles;
     private static final int SEEN = 0xFF4C8DFF;
 
-    private void choice(LinearLayout row, String key, String label) {
-        LinearLayout c = new LinearLayout(a);
-        c.setOrientation(LinearLayout.VERTICAL);
-        c.setGravity(Gravity.CENTER_HORIZONTAL);
-        TextView k = a.text(34, "sans-serif-medium", Palette.TEXT);
-        k.setText(key);
-        c.addView(k);
-        TextView l = a.text(22, "sans-serif-medium", Palette.TEXT_2);
-        l.setText(label);
-        l.setPadding(0, a.u(6), 0, 0);
-        c.addView(l);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(a.u(170), ViewGroup.LayoutParams.WRAP_CONTENT);
-        row.addView(c, lp);
+    /** Réponse aux touches : la tuile s'allume, puis la réponse s'applique. */
+    private void answer(ChoiceTiles tiles, int index, Runnable then) {
+        if (tiles == null) { then.run(); return; }
+        tiles.flash(index, then);
     }
 
     private void closeSeenAsk() {

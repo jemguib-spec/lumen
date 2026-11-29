@@ -4,7 +4,6 @@ package com.lumen.launcher;
 
 import android.graphics.Bitmap;
 import android.graphics.Outline;
-import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -95,7 +94,7 @@ final class WatchFeedback {
         LinearLayout card = a.glassCard(Radius.CARD);
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setPadding(a.u(32), a.u(32), a.u(40), a.u(32));
+        card.setPadding(a.u(40), a.u(40), a.u(48), a.u(40));
         final ImageView poster = new ImageView(a);
         poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
         poster.setBackgroundColor(0x22FFFFFF);
@@ -104,36 +103,39 @@ final class WatchFeedback {
             @Override public void getOutline(View v, Outline ol) { ol.setRoundRect(0, 0, v.getWidth(), v.getHeight(), r); }
         });
         poster.setClipToOutline(true);
-        card.addView(poster, new LinearLayout.LayoutParams(a.u(130), a.u(195)));
+        card.addView(poster, new LinearLayout.LayoutParams(a.u(170), a.u(255)));
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
         TextView q = a.text(36, "sans-serif-light", Palette.TEXT);
         q.setText(L.t("Alors, ") + t.name + " ?");
         q.setMaxLines(2);
+        q.setMaxWidth(a.u(640));
         col.addView(q);
         TextView s = a.text(20, "sans-serif", Palette.TEXT_2);
         s.setText(L.t("Ta réponse aide Lumen à mieux te conseiller (elle reste sur la TV)."));
-        s.setPadding(0, a.u(8), 0, a.u(22));
+        s.setMaxWidth(a.u(640));
+        s.setPadding(0, a.u(8), 0, a.u(24));
         col.addView(s);
-        LinearLayout row = new LinearLayout(a);
-        final String[][] choices = {{"1", "♥  " + L.t("Adoré")}, {"0", L.t("Bof")}, {"-1", L.t("Pas aimé")}};
-        View first = null;
-        for (final String[] c : choices) {
-            View b = pill(a, row, c[1], new Runnable() {
-                @Override public void run() {
-                    answered[0] = true;
-                    int v = Integer.parseInt(c[0]);
-                    learn(a, t, v > 0 ? TasteModel.LOVED : v < 0 ? TasteModel.DISLIKED : 0, true);
-                    if (v < 0) addTo(a, "nope", t.type + ":" + t.id);
-                    a.showNotice(v > 0 ? L.t("Noté ♥ : Lumen te proposera des titres dans cet esprit") : L.t("Noté, merci"), 3000);
-                    a.closeOverlay(true);
-                }
-            });
-            if (first == null) first = b;
-        }
-        col.addView(row);
+        // ◀ ▶ puis OK : la tuile sélectionnée prend sa couleur ; la réponse s'allume avant de se fermer
+        final ChoiceTiles tiles = new ChoiceTiles(a, new ChoiceTiles.Item[]{
+                new ChoiceTiles.Item(Glyph.CROSS, L.t("Pas aimé"), "", ChoiceTiles.NO),
+                new ChoiceTiles.Item(Glyph.MINUS, L.t("Bof"), "", ChoiceTiles.MEH),
+                new ChoiceTiles.Item(Glyph.HEART, L.t("Adoré"), "", ChoiceTiles.YES)}, true, new ChoiceTiles.Pick() {
+            @Override public void picked(int i) {
+                answered[0] = true;
+                int v = i - 1; // -1 pas aimé, 0 bof, 1 adoré
+                learn(a, t, v > 0 ? TasteModel.LOVED : v < 0 ? TasteModel.DISLIKED : 0, true);
+                if (v < 0) addTo(a, "nope", t.type + ":" + t.id);
+                a.showNotice(v > 0 ? L.t("Noté ♥ : Lumen te proposera des titres dans cet esprit") : L.t("Noté, merci"), 3000);
+                a.closeOverlay(true);
+            }
+        });
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tl.leftMargin = -a.u(8); // la première tuile s'aligne sur le texte
+        col.addView(tiles.row, tl);
+        View first = tiles.tile(1); // sélection au milieu : aucune réponse suggérée
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        cl.leftMargin = a.u(32);
+        cl.leftMargin = a.u(36);
         card.addView(col, cl);
         FrameLayout.LayoutParams fl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         fl.bottomMargin = a.u(96);
@@ -147,32 +149,6 @@ final class WatchFeedback {
                 if (b != null) a.h.post(new Runnable() { @Override public void run() { poster.setImageBitmap(b); } });
             }
         }, "lumen-after").start();
-    }
-
-    private static View pill(final MainActivity a, LinearLayout row, String text, final Runnable click) {
-        final TextView b = a.text(22, "sans-serif-medium", Palette.TEXT);
-        b.setText(text);
-        b.setSingleLine(true);
-        b.setFocusable(true);
-        b.setClickable(true);
-        b.setSoundEffectsEnabled(false);
-        b.setPadding(a.u(28), a.u(14), a.u(28), a.u(15));
-        final GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(a.u(Radius.PILL));
-        bg.setColor(0x1FFFFFFF);
-        b.setBackground(bg);
-        b.setOnFocusChangeListener(new View.OnFocusChangeListener() {
-            @Override public void onFocusChange(View v, boolean f) {
-                if (f) Sounds.get(a).tick();
-                bg.setColor(f ? Palette.SELECTED : 0x1FFFFFFF);
-                b.setTextColor(f ? Palette.ON_SELECTED : Palette.TEXT);
-            }
-        });
-        b.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { Sounds.get(a).tock(); click.run(); } });
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.rightMargin = a.u(14);
-        row.addView(b, lp);
-        return b;
     }
 
     /** Apprend (traits complets) ; seen : rangé dans « déjà vu » (plus jamais reproposé). */

@@ -2,6 +2,12 @@
 
 Chaque version a sa section « ## version ». `tools/publish.sh` publie le texte de la section dans la GitHub Release et dans `dist/latest.json` : c'est ce que la TV affiche dans Réglages › Système › Nouveautés.
 
+## 4.48.1
+
+- **Questions de validation redessinées** (Ciné-Match ▼ Déjà vu, « Faisons connaissance », « Alors, … ? » après un film) : de vraies tuiles de choix, chacune avec son pictogramme et sa couleur (✕ rouge Pas aimé, – gris Bof ou Pas vu, ♥ vert Adoré) et la touche à presser. La tuile choisie s'allume en couleur pleine et grandit un instant avant que la carte parte : on voit ce qu'on a répondu.
+- La question rappelle le titre et son affiche : « Tu as aimé Dune : deuxième partie ? ».
+- Après un film, la sélection démarre au milieu (Bof) : aucune réponse n'est suggérée.
+
 ## 4.48.0
 
 Ciné-Match conseille beaucoup mieux :

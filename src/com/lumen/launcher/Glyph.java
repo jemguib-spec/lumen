@@ -18,7 +18,7 @@ final class Glyph extends Drawable {
             CHEVRON_DOWN = 34, BELL = 35, TV = 36, WIFI = 37, BLUETOOTH = 38, PICTURE = 39,
             SUN = 40, PARTLY = 41, CLOUD = 42, RAIN = 43, SNOW = 44, STORM = 45, FOG = 46,
             THERMO = 47, DROP = 48, PLUS = 49, MINUS = 50,
-            SOFA = 51, BED = 52, POT = 53, TABLE = 54, DESK = 55, DOOR = 56, TREE = 57, GARAGE = 58, CHEVRON_RIGHT = 59, STAR_SMALL = 60, HEART = 61;
+            SOFA = 51, BED = 52, POT = 53, TABLE = 54, DESK = 55, DOOR = 56, TREE = 57, GARAGE = 58, CHEVRON_RIGHT = 59, STAR_SMALL = 60, HEART = 61, CROSS = 62;
     private int type;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
 
@@ -386,6 +386,11 @@ final class Glyph extends Drawable {
                 c.drawLine(cx - s * .30f, cy - s * .10f, cx - s * .30f, cy + s * .32f, p);
                 c.drawLine(cx + s * .30f, cy - s * .10f, cx + s * .30f, cy + s * .32f, p);
                 for (int i = 0; i < 3; i++) c.drawLine(cx - s * .18f, cy + s * (.04f + i * .10f), cx + s * .18f, cy + s * (.04f + i * .10f), p);
+                break;
+            }
+            case CROSS: { // croix seule : « Pas aimé »
+                c.drawLine(cx - s * .22f, cy - s * .22f, cx + s * .22f, cy + s * .22f, p);
+                c.drawLine(cx + s * .22f, cy - s * .22f, cx - s * .22f, cy + s * .22f, p);
                 break;
             }
             case HEART: { // cœur : Ciné-Match (centré comme la loupe et l'étoile)
