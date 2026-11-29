@@ -1,7 +1,7 @@
 {
-  "version": "4.45.1",
+  "version": "4.45.2",
   "size": 4228608,
-  "sha256": "302fabc7482c0246a469b3a8e6d737a7c27180a670fc0d86aee4abd3061483cc",
-  "file": "Lumen-4.45.1.apk",
-  "notes": "- Accueil : en montant (▲) depuis les applis, la sélection va de nouveau sur les boutons ronds du haut (Réglages, Maison…) au lieu d'ouvrir le volet des notifications. Le volet s'ouvre seulement avec ▲ depuis ces boutons. La pastille « 20,5° · lumières » sous l'heure reste accessible avec ▶ depuis le dernier bouton."
+  "sha256": "7087752c51755bd7f5b0313a1ad7b821f15e48fb2576eff46fc2d59d6a6e9a18",
+  "file": "Lumen-4.45.2.apk",
+  "notes": "- Accueil : en descendant (▼) depuis les boutons ronds du haut, la sélection va de nouveau sur tes applis de l'accueil au lieu d'ouvrir « Toutes les applis ». Depuis la dernière rangée d'applis, ▼ ouvre toujours « Toutes les applis »."
 }
