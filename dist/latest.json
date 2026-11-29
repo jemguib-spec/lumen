@@ -1,7 +1,7 @@
 {
-  "version": "4.38.2",
+  "version": "4.38.3",
   "size": 4183552,
-  "sha256": "d7b90e982c39b461be26f503d47a0a1e60de54607bc5083487590366d984cfc6",
-  "file": "Lumen-4.38.2.apk",
-  "notes": "- Page Maison sur un seul écran : Lumen choisit le nombre de colonnes et la taille des tuiles selon la place, pour tout voir sans descendre et sans tuile seule sur sa rangée. Dans une très grande maison (« Toute la maison »), la page défile encore, rangée par type d'appareil.\n- Sans scènes, « Tout éteindre » passe dans l'en-tête, à côté de la météo, au lieu d'occuper une rangée entière.\n- Carte d'une lumière compacte, comme celle du chauffage : elle ne prend plus toute la hauteur de l'écran. Les intensités en un appui s'appellent Veilleuse, Tamisée, Normale et Pleine, et tiennent sur une ligne.\n- Les boutons − et + sélectionnés ne sont plus coupés sur le bord."
+  "sha256": "6283d0ea741e080ff23f77224b72e6c92a5da977379096b54b1aa1bb557daa0b",
+  "file": "Lumen-4.38.3.apk",
+  "notes": "- Page Maison : la sélection reste sur ce que tu règles. Quand tu fermes la carte d'une lumière ou du chauffage, elle revient sur sa tuile, sans changer la pièce affichée derrière.\n- Tant qu'une carte est ouverte, les flèches restent dans la carte : on ne peut plus atterrir par erreur sur « Tout éteindre » ou une pièce derrière.\n- En remontant des tuiles vers les pièces, la sélection arrive sur la pièce affichée, pas sur la carte juste au-dessus (qui ouvrait une autre pièce). ◀ ▶ dans la rangée des pièces passent toujours de l'une à l'autre."
 }
