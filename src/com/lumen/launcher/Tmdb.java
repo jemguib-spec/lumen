@@ -361,11 +361,33 @@ final class Tmdb {
 
     /** Une page de découverte (réservoir du mode Coup de cœur) : page 1, 2… ; genres « 35|18 » ou « ». */
     static List<Title> discoverPage(String key, String type, String[] provider, String genres, int page, String sort) throws Exception {
+        return discoverQuery(key, type, provider, genres == null || genres.isEmpty() ? "" : "&with_genres=" + genres.replace("|", "%7C"), page, sort);
+    }
+
+    /**
+     * Découverte avec des critères en plus (extra : « &with_keywords=… », « &with_crew=… », une envie de
+     * RecoMoods…). provider null : partout, ou sur plusieurs applis avec « &with_watch_providers=8|119 » dans extra.
+     */
+    static List<Title> discoverQuery(String key, String type, String[] provider, String extra, int page, String sort) throws Exception {
         StringBuilder q = new StringBuilder("/discover/").append(type).append("?watch_region=FR&with_watch_monetization_types=flatrate&page=").append(Math.max(1, Math.min(page, 20)));
         if (provider != null) q.append("&with_watch_providers=").append(provider[1]);
-        if (genres != null && !genres.isEmpty()) q.append("&with_genres=").append(genres.replace("|", "%7C"));
+        if (extra != null) q.append(extra.replace("|", "%7C"));
         q.append("&sort_by=").append(sort == null ? "popularity.desc" : sort).append("&vote_count.gte=").append("vote_average.desc".equals(sort) ? 400 : 40);
         return parse(get(q.toString(), key), type, provider);
+    }
+
+    /** Série : { nom, nombre de saisons, date du dernier épisode diffusé, saison de ce dernier épisode } (alerte « nouvelle saison »). */
+    static String[] seasonInfo(String key, String id) throws Exception {
+        if (!id.matches("[0-9]{1,10}")) return null;
+        JSONObject o = get("/tv/" + id, key);
+        JSONObject last = o.optJSONObject("last_episode_to_air");
+        return new String[]{o.optString("name"), String.valueOf(o.optInt("number_of_seasons", 0)),
+                last == null ? "" : last.optString("air_date", ""), last == null ? "0" : String.valueOf(last.optInt("season_number", 0))};
+    }
+
+    /** Les titres les plus connus d'un genre (les plus notés sur TMDB, où qu'ils soient) : « Faisons connaissance ». */
+    static List<Title> famous(String key, String type, int genre, int page) throws Exception {
+        return parse(get("/discover/" + type + "?sort_by=vote_count.desc&with_genres=" + genre + "&page=" + Math.max(1, Math.min(page, 5)), key), type, null);
     }
 
     /** Les films d'une saga, dans l'ordre de sortie. */

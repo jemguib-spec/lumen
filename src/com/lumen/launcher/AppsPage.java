@@ -320,7 +320,8 @@ final class AppsPage {
     private static String recoLabel(RecoQuery.Ask k) {
         if (!k.like.isEmpty()) return L.t("Dans le même esprit que ") + "« " + k.like + " »";
         StringBuilder b = new StringBuilder();
-        if (!k.mood.isEmpty()) {
+        if ("surprise".equals(k.mood)) b.append(L.t("Surprends-moi"));
+        else if (!k.mood.isEmpty()) {
             String[] m = RecoMoods.find(k.mood);
             if (m != null) b.append(L.t(m[1]));
         }
@@ -454,7 +455,16 @@ final class AppsPage {
             // « un film comme Inception », « une comédie sur Netflix » : À l'affiche réglé ainsi
             final RecoQuery.Ask ask = a.prefs.tmdbKey().isEmpty() ? null : RecoQuery.parse(q, TmdbPolicy.PROVIDERS);
             boolean none = at == null && found.isEmpty() && shows.isEmpty() && sets.isEmpty() && house.isEmpty() && moods.isEmpty() && ask == null;
-            if (ask != null) {
+            if (ask != null && ask.match) {
+                // « trouve-moi une comédie », « Ciné-Match » : Ciné-Match commence, réglé ainsi
+                sections.addView(sectionLabel(L.t("Ciné-Match")));
+                LinearLayout cm = a.iconRow(Glyph.HEART, L.t("Ciné-Match") + "  ·  " + recoLabel(ask), new MainActivity.Value() { @Override public String get() { return "›"; } },
+                        new View.OnClickListener() {
+                            @Override public void onClick(View v) { remember(q0()); SwipePanel.openWith(a, ask.type, ask.mood); }
+                        }, false);
+                resultRow(cm);
+                if (bestView == null) bestView = cm;
+            } else if (ask != null) {
                 sections.addView(sectionLabel(L.t("À l'affiche")));
                 LinearLayout rr = a.iconRow(Glyph.SPARK, recoLabel(ask), new MainActivity.Value() { @Override public String get() { return "›"; } },
                         new View.OnClickListener() {

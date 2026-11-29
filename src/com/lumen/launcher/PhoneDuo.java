@@ -24,6 +24,9 @@ final class PhoneDuo {
 
     static boolean active() { return on && SwipePanel.live != null; }
 
+    /** Le mode à deux vient d'être lancé depuis le téléphone (Ciné-Match peut demander avec quel profil). */
+    static boolean on() { return on; }
+
     /** Le téléphone lance le mode à deux : l'écran Coup de cœur s'ouvre sur la TV s'il ne l'est pas. */
     static String start(MainActivity a) {
         if (a.prefs.tmdbKey().isEmpty()) return "{\"ok\":false,\"error\":\"" + L.t("À l'affiche n'est pas activé sur la TV") + "\"}";
@@ -32,7 +35,7 @@ final class PhoneDuo {
         matches = 0;
         lastMatch = "";
         if (SwipePanel.live == null) SwipePanel.open(a, false); // le dernier choix Films / Séries : on commence tout de suite
-        else { Tmdb.Title t = SwipePanel.live.current(); if (t != null) card(t, null); }
+        else { Tmdb.Title t = SwipePanel.live.current(); if (t != null) card(t, null); SwipePanel.live.duoStarted(); }
         a.showNotice(L.t("À deux : chacun vote, la TV montre les matchs"), 4000);
         return "{\"ok\":true}";
     }
@@ -82,6 +85,7 @@ final class PhoneDuo {
         SwipePanel p = SwipePanel.live;
         if (!active() || p == null || card == null || card.optBoolean("winner")) return "{\"ok\":false}";
         phone = yes;
+        p.partnerVote(yes); // les goûts du profil partenaire apprennent de son vote
         resolve(p);
         return "{\"ok\":true}";
     }

@@ -706,6 +706,17 @@ public class LumenTests {
                 RecoLists.arrived("com.a", java.util.Arrays.asList("com.a", "com.b")).equals(java.util.Arrays.asList("com.b"))
                 && RecoLists.arrived("·", java.util.Arrays.asList("com.a")).size() == 1 && RecoLists.arrived("com.a", java.util.Arrays.asList("com.a")).isEmpty()
                 && RecoLists.parseSet("movie:1,bad,tv:2").size() == 2);
+        RecoQuery.Ask m1 = RecoQuery.parse("trouve-moi une comédie courte", TmdbPolicy.PROVIDERS), m2 = RecoQuery.parse("Ciné-Match", TmdbPolicy.PROVIDERS),
+                m3 = RecoQuery.parse("surprends-moi", TmdbPolicy.PROVIDERS), m4 = RecoQuery.parse("propose-moi une série courte", TmdbPolicy.PROVIDERS);
+        check("voix : « trouve-moi une comédie », « Ciné-Match », « surprends-moi » ouvrent Ciné-Match réglé",
+                m1 != null && m1.match && "rire".equals(m1.mood) && m2 != null && m2.match && m3 != null && m3.match && "surprise".equals(m3.mood)
+                && m4 != null && m4.match && "tv".equals(m4.type) && "court".equals(m4.mood)
+                && !RecoQuery.parse("un film comme Inception", TmdbPolicy.PROVIDERS).match && !RecoQuery.parse("une comédie sur Netflix", TmdbPolicy.PROVIDERS).match);
+        java.util.Map<String, Integer> seas = SeasonPolicy.parse("1399=8;x;66732=4;bad=zz");
+        check("nouvelle saison : saisons connues enregistrées, alerte seulement pour une saison qui vient d'arriver",
+                seas.size() == 2 && seas.get("1399") == 8 && SeasonPolicy.parse(SeasonPolicy.serialize(seas)).equals(seas)
+                && SeasonPolicy.isNew(8, 9, 9, 3) && !SeasonPolicy.isNew(null, 9, 9, 3) && !SeasonPolicy.isNew(9, 9, 9, 3)
+                && !SeasonPolicy.isNew(8, 9, 9, 200) && !SeasonPolicy.isNew(8, 9, 8, 3) && !SeasonPolicy.isNew(8, 9, 9, -1));
         RecoQuery.Ask q1 = RecoQuery.parse("une comédie sur Netflix", TmdbPolicy.PROVIDERS);
         RecoQuery.Ask q2 = RecoQuery.parse("un film comme Inception", TmdbPolicy.PROVIDERS);
         RecoQuery.Ask q3 = RecoQuery.parse("des séries policières sur prime", TmdbPolicy.PROVIDERS);
@@ -759,6 +770,35 @@ public class LumenTests {
                 rs.contains("g:878") && rs.contains("m:525") && !rs.contains("k:4379") && !rs.contains("l:en") && rs.size() <= 3);
         TasteModel sum = new TasteModel();
         for (int i = 0; i < 5; i++) { sum.like(heist); sum.nope(romcom); }
+        check("goûts : le moment de la journée (semaine, soir, week-end)", "w".equals(TasteModel.context(7, 10)) && "w".equals(TasteModel.context(6, 20))
+                && "s".equals(TasteModel.context(3, 21)) && "j".equals(TasteModel.context(3, 10)) && "w".equals(TasteModel.context(1, 15)) && "s".equals(TasteModel.context(1, 22)));
+        TasteModel ctxM = new TasteModel();
+        TasteModel.Traits shortEp = new TasteModel.Traits(); shortEp.keys.add("r:court"); shortEp.keys.add("t:tv"); shortEp.keys.add("k:1");
+        for (int i = 0; i < 4; i++) ctxM.like(TasteModel.withContext(shortEp, "s"));
+        check("goûts : appris selon le moment (court en semaine), sans dupliquer les mots-clés",
+                ctxM.weight("r:court@s") > 0 && ctxM.weight("k:1@s") == 0 && ctxM.weight("r:court@w") == 0
+                && ctxM.score(TasteModel.withContext(shortEp, "s")) > ctxM.score(TasteModel.withContext(shortEp, "w")));
+        TasteModel ctxBack = TasteModel.parse(ctxM.serialize());
+        check("goûts : traits du moment enregistrés", Math.abs(ctxBack.weight("r:court@s") - ctxM.weight("r:court@s")) < 0.01);
+        TasteModel dec = new TasteModel();
+        dec.like(heist);
+        double decBefore = dec.weight("g:80");
+        for (int i = 0; i < 50; i++) dec.like(romcom);
+        check("goûts : les anciens votes s'estompent doucement", dec.weight("g:80") < decBefore && dec.weight("g:80") > decBefore * 0.7);
+        TasteModel nm = new TasteModel();
+        for (int i = 0; i < 6; i++) nm.like(nolan);
+        TasteModel nmBack = TasteModel.parse(nm.serialize());
+        check("goûts : noms gardés (Mes goûts), réalisateur dans le résumé", "Christopher Nolan".equals(nmBack.name("m:525"))
+                && nmBack.summary(true, 6).contains("m:525") && nmBack.top("m:", 2).contains("525"));
+        nmBack.forget("m:525");
+        check("goûts : oublier un goût", nmBack.weight("m:525") == 0 && nmBack.name("m:525") == null);
+        TasteModel ma = new TasteModel(), mb = new TasteModel();
+        for (int i = 0; i < 5; i++) { ma.like(heist); mb.like(romcom); mb.nope(heist); }
+        TasteModel.Traits both = new TasteModel.Traits(); both.keys.add("d:2010"); both.rating = 7;
+        check("goûts à deux : un titre détesté par l'un passe après un titre neutre pour les deux",
+                TasteModel.together(ma, mb, heist) < TasteModel.together(ma, mb, both));
+        TasteModel inj = TasteModel.parse("3|g:35=1.00|g:35=Com;die=x|y");
+        check("goûts : noms enregistrés sans caractères dangereux", inj.weight("g:35") == 1.0);
         check("goûts : résumé « tu aimes » / « moins », genres et époques, jamais film ou série",
                 sum.summary(true, 4).contains("g:80") && sum.summary(false, 3).contains("g:35") && !sum.summary(true, 9).contains("k:10051")
                 && !sum.summary(true, 9).contains("t:movie"));

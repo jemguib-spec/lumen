@@ -432,6 +432,12 @@ final class Prefs {
     /** Goûts appris (TasteModel), par profil. */
     TasteModel taste() { return TasteModel.parse(sp.getString("reco_taste", "")); }
     void setTaste(TasteModel m) { sp.edit().putString("reco_taste", m.serialize()).apply(); }
+    /** Goûts d'un autre profil (Ciné-Match à deux). */
+    TasteModel tasteOf(int profile) { return TasteModel.parse(sp.raw().getString(Profiles.key("reco_taste", profile), "")); }
+    void setTasteOf(int profile, TasteModel m) {
+        if (profile == activeProfile()) setTaste(m);
+        else sp.raw().edit().putString(Profiles.key("reco_taste", profile), m.serialize()).apply();
+    }
     /** Rangée « Ce soir sur tes applis » sur l'accueil (retirée en 4.44.1 ; réglage gardé pour la synchro). */
     boolean homeReco() { return sp.getBoolean("home_reco", true); }
     void setHomeReco(boolean b) { sp.edit().putBoolean("home_reco", b).apply(); }
@@ -453,6 +459,20 @@ final class Prefs {
     String recoType() { return sp.getString("reco_type", ""); }
     /** Ciné-Match : « movie », « tv » ou « » (les deux). */
     String matchType() { return sp.getString("reco_match_type", ""); }
+    /** Titre lancé depuis Lumen, en attente de « Alors, … ? » au retour : « type:id\tnom\taffiche\tdébut ». */
+    String recoPending() { return sp.getString("reco_pending", ""); }
+    void setRecoPending(String v) { sp.edit().putString("reco_pending", v).apply(); }
+    /** Titres vus dans les applis (sessions média), à reconnaître : « paquet\tnoms\tminutes » par ligne. */
+    String recoWatched() { return sp.getString("reco_watched", ""); }
+    void setRecoWatched(String v) { sp.edit().putString("reco_watched", v).apply(); }
+    /** Séries adorées : nombre de saisons connu (« 1399=8;… »), pour l'alerte « nouvelle saison ». */
+    String recoSeasons() { return sp.getString("reco_seasons", ""); }
+    void setRecoSeasons(String v) { sp.edit().putString("reco_seasons", v).apply(); }
+    long recoSeasonsChecked() { return sp.getLong("reco_seasons_check", 0); }
+    void setRecoSeasonsChecked(long t) { sp.edit().putLong("reco_seasons_check", t).apply(); }
+    /** Ciné-Match : « Faisons connaissance » déjà fait (par profil). */
+    boolean matchCalibrated() { return sp.getBoolean("reco_match_calib", false); }
+    void setMatchCalibrated(boolean b) { sp.edit().putBoolean("reco_match_calib", b).apply(); }
     void setMatchType(String t) { sp.edit().putString("reco_match_type", t).apply(); }
     void setRecoType(String t) { sp.edit().putString("reco_type", t).apply(); }
 

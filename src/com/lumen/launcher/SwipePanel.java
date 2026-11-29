@@ -42,7 +42,7 @@ final class SwipePanel {
     private final MainActivity a;
     private final String key;
     private final boolean kid;
-    private final TasteModel model;
+    private TasteModel model;
     private final Random rnd = new Random();
     private final List<String[]> mine;
     private final Set<String> have;
@@ -72,6 +72,21 @@ final class SwipePanel {
     private final java.util.LinkedList<Integer> recentGenres = new java.util.LinkedList<>();
     /** Mode à deux (téléphone) : null seul ; sinon le vote du téléphone pour le titre affiché. */
     static volatile SwipePanel live;
+    /** Envie du soir (RecoMoods : « rire »…), « surprise » ou « » : oriente la soirée sans changer les goûts. */
+    private String mood = "";
+    /** Moment de la journée (TasteModel.context) : les goûts selon le moment. */
+    private final String ctx;
+    /** À deux avec un autre profil : ses goûts comptent autant, et le téléphone les fait apprendre. */
+    private int partner = -1;
+    private TasteModel partnerModel;
+    /** Titres trouvés sur tes applis sans savoir laquelle (recherches par thème ou par personne). */
+    private final Set<String> onMine = new HashSet<>();
+    /** « Faisons connaissance » : titres très connus à noter (déjà vus ou non). */
+    private List<Tmdb.Title> calib;
+    private int calibAt;
+    private static final int CALIB = 12;
+    // ouverture réglée d'avance (la voix : « trouve-moi une comédie courte »)
+    private static String presetType, presetMood;
 
     private SwipePanel(MainActivity a) {
         this.a = a;
@@ -83,6 +98,15 @@ final class SwipePanel {
         away.addAll(a.prefs.recoSet("seen"));
         away.addAll(a.prefs.recoSet("nope"));
         away.addAll(a.prefs.recoSet("swiped"));
+        java.util.Calendar c = java.util.Calendar.getInstance();
+        ctx = TasteModel.context(c.get(java.util.Calendar.DAY_OF_WEEK), c.get(java.util.Calendar.HOUR_OF_DAY));
+    }
+
+    /** « Trouve-moi une comédie courte » : Ciné-Match commence directement, réglé ainsi. */
+    static void openWith(MainActivity a, String type, String mood) {
+        presetType = type == null ? "" : type;
+        presetMood = mood == null ? "" : mood;
+        open(a, false);
     }
 
     static void open(MainActivity a) { open(a, true); }
@@ -144,12 +168,20 @@ final class SwipePanel {
         stageKeys = keys;
         updateCount();
         type = a.prefs.matchType();
-        if (ask) chooseType(); else start();
+        if (presetType != null) { type = presetType; mood = presetMood; presetType = presetMood = null; }
+        if (!ask && PhoneDuo.on() && a.prefs.hasProfiles())
+            askPartner(new Runnable() { @Override public void run() { start(); } }); // à deux : avec quel profil ?
+        else if (ask) chooseType(); else start();
     }
 
-    /** Films, Séries ou les deux : trois pastilles, le dernier choix déjà sélectionné (un seul OK pour commencer). */
+    /**
+     * L'écran de départ : ce que Lumen a compris de toi, l'envie du soir (facultative), puis Films,
+     * Séries ou les deux (le dernier choix déjà sélectionné : un seul OK pour commencer). Dessous :
+     * Mes goûts, et « Faisons connaissance » (12 titres connus à noter).
+     */
     private void chooseType() {
         stageBox.removeAllViews();
+        backAction = null;
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -157,21 +189,49 @@ final class SwipePanel {
         t.setText(L.t("Ce soir, plutôt…"));
         t.setGravity(Gravity.CENTER);
         box.addView(t);
-        TextView s = a.text(26, "sans-serif", Palette.TEXT_2);
+        TextView s = a.text(24, "sans-serif", Palette.TEXT_2);
         s.setText(L.t("Un titre à la fois : ◀ non, ▶ oui, ▼ déjà vu. Lumen apprend tes goûts."));
         s.setGravity(Gravity.CENTER);
-        s.setPadding(0, a.u(12), 0, a.u(14));
+        s.setPadding(0, a.u(12), 0, a.u(12));
         box.addView(s);
-        // ce que Lumen a compris jusqu'ici (genres, époques… : les mots-clés comptent sans être affichés)
+        // ce que Lumen a compris jusqu'ici (genres, époques, réalisateurs… : les mots-clés comptent sans être affichés)
         TextView knows = a.text(22, "sans-serif-medium", 0xFFFFB3C6);
         knows.setGravity(Gravity.CENTER);
-        knows.setMaxWidth(a.u(1300));
-        knows.setPadding(0, 0, 0, a.u(36));
-        String love = Tmdb.labels(model.summary(true, 4), null), less = Tmdb.labels(model.summary(false, 3), null);
+        knows.setMaxWidth(a.u(1400));
+        knows.setPadding(0, 0, 0, a.u(34));
+        String love = Tmdb.labels(model.summary(true, 4), model.names()), less = Tmdb.labels(model.summary(false, 3), model.names());
         if (model.votes < 5) knows.setText(L.t("Plus tu votes, plus Lumen te connaît : une quinzaine de votes suffisent."));
         else knows.setText("♥  " + L.t("Lumen te connaît") + " (" + model.votes + L.t(" votes)") + (love.isEmpty() ? "" : "  ·  " + L.t("Tu aimes : ") + love)
                 + (less.isEmpty() ? "" : "  ·  " + L.t("Moins : ") + less));
         box.addView(knows);
+        // l'envie du soir : facultative, elle oriente seulement cette séance
+        if (!kid) {
+            TextView el = a.text(17, "sans-serif-medium", Palette.TEXT_3);
+            el.setLetterSpacing(0.18f);
+            el.setText(L.t("ENVIE"));
+            el.setPadding(0, 0, 0, a.u(12));
+            box.addView(el);
+            LinearLayout moods = new LinearLayout(a);
+            moods.setGravity(Gravity.CENTER);
+            final List<TextView> mv = new ArrayList<>();
+            String[][] ms = {{"", L.t("Peu importe")}, {"rire", L.t("Rire")}, {"frissons", L.t("Frissons")}, {"emotion", L.t("Émotion")},
+                    {"action", L.t("Action")}, {"court", L.t("Court")}, {"surprise", L.t("Surprends-moi")}};
+            for (final String[] m : ms) {
+                final TextView c = chip(moods, m[1], m[0].equals(mood));
+                c.setTag(m[0]);
+                mv.add(c);
+                c.setOnClickListener(new View.OnClickListener() {
+                    @Override public void onClick(View v) {
+                        Sounds.get(a).tock();
+                        mood = m[0];
+                        for (TextView x : mv) styleChip(x, x.getTag().equals(mood), x.isFocused());
+                    }
+                });
+            }
+            LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            ml.bottomMargin = a.u(30);
+            box.addView(moods, ml);
+        }
         LinearLayout row = new LinearLayout(a);
         row.setGravity(Gravity.CENTER);
         String[][] choices = {{"movie", L.t("Films")}, {"tv", L.t("Séries")}, {"", L.t("Les deux")}};
@@ -183,19 +243,409 @@ final class SwipePanel {
             if (c[0].equals(type)) focus = p;
         }
         box.addView(row);
+        LinearLayout more = new LinearLayout(a);
+        more.setGravity(Gravity.CENTER);
+        small(more, L.t("Mes goûts"), new Runnable() { @Override public void run() { myTastes(); } });
+        if (!kid) small(more, a.prefs.matchCalibrated() ? L.t("Refaire connaissance") : L.t("Faisons connaissance"), new Runnable() {
+            @Override public void run() { calibrate(); }
+        });
+        LinearLayout.LayoutParams mo = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        mo.topMargin = a.u(30);
+        box.addView(more, mo);
         stageBox.addView(box, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
         setDuel(true); // les flèches passent d'une pastille à l'autre (pas de vote)
-        hint.setText(L.t("OK pour commencer"));
+        hint.setText(kid ? L.t("OK pour commencer") : L.t("▲ une envie     OK pour commencer     ▼ Mes goûts"));
         if (focus != null) focus.requestFocus();
     }
 
     private void start() {
+        backAction = null;
         setDuel(false);
-        title.setText(L.t("Ciné-Match") + ("movie".equals(type) ? "  ·  " + L.t("Films") : "tv".equals(type) ? "  ·  " + L.t("Séries") : ""));
+        updateTitle();
+        // la première fois : quelques titres connus à noter, pour que les conseils soient bons tout de suite
+        if (!kid && !PhoneDuo.active() && !a.prefs.matchCalibrated() && model.votes < 8) { calibrate(); return; }
         hint.setText(L.t("◀ Non     ▶ Oui     ▼ Déjà vu     ▲ Bande-annonce     OK On regarde ça"));
         stageKeys.requestFocus();
         message(L.t("Je cherche des titres pour toi…"));
         refill(true);
+    }
+
+    /** « Ciné-Match · Films · Rire · avec Marie » : ce qui règle la séance. */
+    private void updateTitle() {
+        String[] m = RecoMoods.find(mood);
+        title.setText(L.t("Ciné-Match") + ("movie".equals(type) ? "  ·  " + L.t("Films") : "tv".equals(type) ? "  ·  " + L.t("Séries") : "")
+                + ("surprise".equals(mood) ? "  ·  " + L.t("Surprends-moi") : m != null && !mood.isEmpty() ? "  ·  " + L.t(m[1]) : "")
+                + (partnerName != null ? "  ·  " + L.t("avec ") + partnerName : ""));
+    }
+
+    private String partnerName;
+
+    /** Retour sur un écran à pastilles (Mes goûts, choix du partenaire) : revenir plutôt que tout fermer. */
+    private Runnable backAction;
+
+    static boolean back() {
+        SwipePanel p = live;
+        if (p == null || p.backAction == null) return false;
+        Runnable r = p.backAction;
+        p.backAction = null;
+        r.run();
+        return true;
+    }
+
+    private TextView chip(LinearLayout row, String text, boolean selected) {
+        final TextView c = a.text(21, "sans-serif-medium", Palette.TEXT);
+        c.setText(text);
+        c.setSingleLine(true);
+        c.setFocusable(true);
+        c.setClickable(true);
+        c.setSoundEffectsEnabled(false);
+        c.setPadding(a.u(22), a.u(11), a.u(22), a.u(12));
+        c.setBackground(new GradientDrawable());
+        styleChip(c, selected, false);
+        c.setOnFocusChangeListener(new View.OnFocusChangeListener() {
+            @Override public void onFocusChange(View v, boolean f) {
+                if (f) Sounds.get(a).tick();
+                Object tag = c.getTag();
+                styleChip(c, tag != null && tag.equals(mood), f);
+            }
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.leftMargin = lp.rightMargin = a.u(5);
+        row.addView(c, lp);
+        return c;
+    }
+
+    private void styleChip(TextView c, boolean selected, boolean focused) {
+        GradientDrawable bg = (GradientDrawable) c.getBackground();
+        bg.setCornerRadius(a.u(Radius.PILL));
+        bg.setColor(focused ? Palette.SELECTED : selected ? 0x40FFFFFF : 0x14FFFFFF);
+        bg.setStroke(Math.max(1, a.u(1.5f)), selected && !focused ? Palette.TEXT_3 : 0x1FFFFFFF);
+        c.setTextColor(focused ? Palette.ON_SELECTED : selected ? 0xFFFFFFFF : 0xB3FFFFFF);
+    }
+
+    /** Petit lien sous les choix (Mes goûts, Faisons connaissance). */
+    private View small(LinearLayout row, String text, final Runnable click) {
+        final TextView b = a.text(20, "sans-serif-medium", Palette.TEXT_2);
+        b.setText(text);
+        b.setFocusable(true);
+        b.setClickable(true);
+        b.setSoundEffectsEnabled(false);
+        b.setPadding(a.u(22), a.u(10), a.u(22), a.u(11));
+        final GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(a.u(Radius.PILL));
+        bg.setColor(0x00FFFFFF);
+        b.setBackground(bg);
+        b.setOnFocusChangeListener(new View.OnFocusChangeListener() {
+            @Override public void onFocusChange(View v, boolean f) {
+                if (f) Sounds.get(a).tick();
+                bg.setColor(f ? Palette.SELECTED : 0x00FFFFFF);
+                b.setTextColor(f ? Palette.ON_SELECTED : Palette.TEXT_2);
+            }
+        });
+        b.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { Sounds.get(a).tock(); click.run(); } });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.leftMargin = lp.rightMargin = a.u(8);
+        row.addView(b, lp);
+        return b;
+    }
+
+    // ------------------------------------------------------------------ faisons connaissance
+
+    /** 12 titres très connus, de genres variés : « Tu l'as vu ? » ◀ pas aimé, ▼ pas vu, ▶ adoré. */
+    private void calibrate() {
+        backAction = null;
+        setDuel(false);
+        stageKeys.requestFocus();
+        message(L.t("Je choisis des titres connus…"));
+        hint.setText("");
+        final String ty = type;
+        io.execute(new Runnable() {
+            @Override public void run() {
+                int[] movieG = {28, 35, 18, 878, 27, 10749, 16, 80, 53, 12, 14, 10752};
+                int[] tvG = {10759, 35, 18, 80, 10765, 16, 9648, 99, 10751, 10768};
+                List<Tmdb.Title> got = new ArrayList<>();
+                Set<String> ids = new HashSet<>();
+                Random r = new Random();
+                for (String t : ty.isEmpty() ? new String[]{"movie", "tv"} : new String[]{ty}) {
+                    int[] gs = "movie".equals(t) ? movieG : tvG;
+                    int per = ty.isEmpty() && "tv".equals(t) ? 1 : ty.isEmpty() ? 1 : 2;
+                    for (int g : gs) {
+                        try {
+                            List<Tmdb.Title> l = Tmdb.famous(key, t, g, 1);
+                            java.util.Collections.shuffle(l, r);
+                            int n = 0;
+                            for (Tmdb.Title x : l) {
+                                String id = x.type + ":" + x.id;
+                                if (n >= per || x.poster.isEmpty() || away.contains(id) || !ids.add(id)) continue;
+                                got.add(x);
+                                n++;
+                            }
+                        } catch (Exception ignored) { }
+                    }
+                }
+                java.util.Collections.shuffle(got, r);
+                final List<Tmdb.Title> list = got.size() > CALIB ? new ArrayList<>(got.subList(0, CALIB)) : got;
+                a.h.post(new Runnable() {
+                    @Override public void run() {
+                        if (live != SwipePanel.this) return;
+                        if (list.isEmpty()) { endCalib(false); return; }
+                        calib = list;
+                        calibAt = 0;
+                        showCalib();
+                    }
+                });
+            }
+        });
+    }
+
+    private void showCalib() {
+        final Tmdb.Title t = calib.get(calibAt);
+        current = null;
+        stageBox.removeAllViews();
+        LinearLayout card = new LinearLayout(a);
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        final ImageView poster = new ImageView(a);
+        poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        poster.setBackgroundColor(0x22FFFFFF);
+        final float r = a.u(Radius.CARD);
+        poster.setOutlineProvider(new ViewOutlineProvider() {
+            @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), r); }
+        });
+        poster.setClipToOutline(true);
+        poster.setElevation(a.u(30));
+        card.addView(poster, new LinearLayout.LayoutParams(a.u(380), a.u(570)));
+        LinearLayout info = new LinearLayout(a);
+        info.setOrientation(LinearLayout.VERTICAL);
+        TextView step = a.text(20, "sans-serif-medium", 0xFFFFB3C6);
+        step.setLetterSpacing(0.12f);
+        step.setText(L.t("FAISONS CONNAISSANCE") + "  ·  " + (calibAt + 1) + " / " + calib.size());
+        info.addView(step);
+        TextView name = a.text(54, "sans-serif-light", Palette.TEXT);
+        name.setText(t.name);
+        name.setMaxLines(2);
+        name.setEllipsize(TextUtils.TruncateAt.END);
+        name.setPadding(0, a.u(14), 0, 0);
+        info.addView(name);
+        TextView meta = a.text(22, "sans-serif-medium", Palette.TEXT_2);
+        meta.setText(RecoPanel.metaShort(t) + (t.genres.isEmpty() ? "" : "  ·  " + t.genres));
+        meta.setPadding(0, a.u(12), 0, 0);
+        info.addView(meta);
+        TextView q = a.text(36, "sans-serif-light", Palette.TEXT);
+        q.setText(L.t("Tu l'as vu ?"));
+        q.setPadding(0, a.u(44), 0, a.u(22));
+        info.addView(q);
+        LinearLayout row = new LinearLayout(a);
+        choice(row, "◀", L.t("Pas aimé"));
+        choice(row, "▼", L.t("Pas vu"));
+        choice(row, "▶", L.t("Adoré"));
+        info.addView(row);
+        LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(a.u(760), ViewGroup.LayoutParams.WRAP_CONTENT);
+        il.leftMargin = a.u(64);
+        card.addView(info, il);
+        stageBox.addView(card, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        stage = card;
+        card.setAlpha(0f);
+        card.animate().alpha(1f).setDuration(220).start();
+        hint.setText(L.t("◀ Pas aimé     ▼ Pas vu     ▶ Adoré     Retour : passer cette étape"));
+        img.execute(new Runnable() {
+            @Override public void run() {
+                final Bitmap p = Tmdb.poster(t.poster, 342);
+                final Bitmap b = Tmdb.poster(t.backdrop, 780);
+                a.h.post(new Runnable() {
+                    @Override public void run() {
+                        if (calib == null || calib.get(calibAt) != t) return;
+                        if (p != null) poster.setImageBitmap(p);
+                        if (b != null) backdrop.setImageBitmap(b);
+                    }
+                });
+            }
+        });
+        // traits complets (réalisateur, acteurs, thèmes) : c'est ce qui rend la note utile
+        io.execute(new Runnable() {
+            @Override public void run() {
+                final TasteModel.Traits tr = Tmdb.traits(key, t, true, false);
+                a.h.post(new Runnable() { @Override public void run() { fullTraits.put(t.type + ":" + t.id, tr); } });
+            }
+        });
+    }
+
+    /** -1 pas aimé, 0 pas vu, 1 adoré. */
+    private void calibRate(int r) {
+        if (calib == null || busyAnim) return;
+        Tmdb.Title t = calib.get(calibAt);
+        String id = t.type + ":" + t.id;
+        if (r != 0) {
+            addTo("seen", id);
+            away.add(id);
+            TasteModel.Traits tr = fullTraits.containsKey(id) ? fullTraits.get(id) : Tmdb.traits(null, t, false, false);
+            model.rate(tr, r > 0 ? TasteModel.LOVED : TasteModel.DISLIKED);
+            if (r > 0) addTo("likes", id); // ses titres proches viendront ensuite
+            a.prefs.setTaste(model);
+        }
+        Sounds.get(a).tick();
+        animateOut(r == 0 ? 0 : r, r > 0 ? L.t("ADORÉ ♥") : r < 0 ? L.t("PAS AIMÉ") : L.t("PAS VU"), r > 0 ? 0xFF2FA36B : r < 0 ? 0xFFE0534A : 0xFF59606B, new Runnable() {
+            @Override public void run() {
+                if (calib == null) return;
+                calibAt++;
+                if (calibAt < calib.size()) showCalib(); else endCalib(true);
+            }
+        });
+    }
+
+    private void endCalib(boolean thanks) {
+        calib = null;
+        a.prefs.setMatchCalibrated(true);
+        if (thanks) a.showNotice(L.t("Merci ! Lumen te connaît un peu mieux"), 3000);
+        hint.setText(L.t("◀ Non     ▶ Oui     ▼ Déjà vu     ▲ Bande-annonce     OK On regarde ça"));
+        stageKeys.requestFocus();
+        message(L.t("Je cherche des titres pour toi…"));
+        pool.clear(); // le réservoir suit les goûts tout juste appris
+        page = 1;
+        refill(true);
+    }
+
+    // ------------------------------------------------------------------ mes goûts
+
+    /** Ce que Lumen a appris : OK sur un goût l'oublie ; « Repartir de zéro » efface tout (deux appuis). */
+    private void myTastes() {
+        stageBox.removeAllViews();
+        LinearLayout box = new LinearLayout(a);
+        box.setOrientation(LinearLayout.VERTICAL);
+        TextView t = a.text(46, "sans-serif-light", Palette.TEXT);
+        t.setText(L.t("Mes goûts"));
+        box.addView(t);
+        TextView s = a.text(22, "sans-serif", Palette.TEXT_2);
+        s.setText(model.votes + L.t(" votes, appris sur la TV et jamais envoyés. OK sur un goût pour l'oublier."));
+        s.setPadding(0, a.u(10), 0, a.u(30));
+        box.addView(s);
+        View first = null;
+        for (int pass = 0; pass < 2; pass++) {
+            final List<String> keys = model.summary(pass == 0, pass == 0 ? 14 : 8);
+            TextView l = a.text(17, "sans-serif-medium", Palette.TEXT_3);
+            l.setLetterSpacing(0.18f);
+            l.setText(pass == 0 ? L.t("TU AIMES") : L.t("MOINS"));
+            l.setPadding(0, 0, 0, a.u(12));
+            box.addView(l);
+            RecoPanel.Flow f = new RecoPanel.Flow(a, a.u(10));
+            for (final String k : keys) {
+                final String label = Tmdb.traitLabel(k, model.names());
+                if (label == null) continue;
+                final TextView c = a.text(21, "sans-serif-medium", Palette.TEXT);
+                c.setText(label);
+                c.setSingleLine(true);
+                c.setFocusable(true);
+                c.setClickable(true);
+                c.setSoundEffectsEnabled(false);
+                c.setPadding(a.u(22), a.u(11), a.u(22), a.u(12));
+                c.setBackground(new GradientDrawable());
+                styleChip(c, false, false);
+                c.setOnFocusChangeListener(new View.OnFocusChangeListener() {
+                    @Override public void onFocusChange(View v, boolean fo) { if (fo) Sounds.get(a).tick(); styleChip(c, false, fo); }
+                });
+                c.setOnClickListener(new View.OnClickListener() {
+                    @Override public void onClick(View v) {
+                        Sounds.get(a).tock();
+                        model.forget(k);
+                        a.prefs.setTaste(model);
+                        a.showNotice(L.t("Oublié : ") + label, 2400);
+                        View n = c.focusSearch(View.FOCUS_RIGHT);
+                        if (n == null) n = c.focusSearch(View.FOCUS_DOWN);
+                        c.setVisibility(View.GONE);
+                        if (n != null) n.requestFocus();
+                    }
+                });
+                f.addView(c);
+                if (first == null) first = c;
+            }
+            if (f.getChildCount() == 0) {
+                TextView none = a.text(21, "sans-serif", Palette.TEXT_3);
+                none.setText(pass == 0 ? L.t("Pas encore assez de votes") : L.t("Rien pour l'instant"));
+                box.addView(none);
+            } else box.addView(f, new LinearLayout.LayoutParams(a.u(1300), ViewGroup.LayoutParams.WRAP_CONTENT));
+            View gap = new View(a);
+            box.addView(gap, new LinearLayout.LayoutParams(1, a.u(30)));
+        }
+        LinearLayout row = new LinearLayout(a);
+        View back = pill(row, L.t("Retour"), new Runnable() { @Override public void run() { chooseType(); } });
+        final boolean[] armed = {false};
+        final TextView[] reset = new TextView[1];
+        reset[0] = (TextView) pill(row, L.t("Repartir de zéro"), new Runnable() {
+            @Override public void run() {
+                if (!armed[0]) { armed[0] = true; reset[0].setText(L.t("Appuie encore pour tout effacer")); return; }
+                model = new TasteModel();
+                a.prefs.setTaste(model);
+                a.prefs.setMatchCalibrated(false);
+                a.showNotice(L.t("Goûts effacés : Lumen repart de zéro"), 3000);
+                chooseType();
+            }
+        });
+        box.addView(row);
+        stageBox.addView(box, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        setDuel(true);
+        hint.setText(L.t("OK : oublier ce goût     Retour : revenir"));
+        backAction = new Runnable() { @Override public void run() { chooseType(); } };
+        (first != null ? first : back).requestFocus();
+    }
+
+    // ------------------------------------------------------------------ à deux, avec un autre profil
+
+    /** Le mode à deux vient de commencer alors que Ciné-Match était ouvert. */
+    void duoStarted() {
+        if (!a.prefs.hasProfiles() || partner >= 0) return;
+        final Tmdb.Title keep = current;
+        askPartner(new Runnable() {
+            @Override public void run() {
+                setDuel(false);
+                stageKeys.requestFocus();
+                hint.setText(L.t("◀ Non     ▶ Oui     ▼ Déjà vu     ▲ Bande-annonce     OK On regarde ça"));
+                if (keep != null) { current = keep; showCard(keep); } else start();
+            }
+        });
+    }
+
+    /** « À deux avec qui ? » : les goûts des deux comptent, et les votes du téléphone font apprendre l'autre profil. */
+    private void askPartner(final Runnable then) {
+        stageBox.removeAllViews();
+        LinearLayout box = new LinearLayout(a);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER_HORIZONTAL);
+        TextView t = a.text(46, "sans-serif-light", Palette.TEXT);
+        t.setText(L.t("À deux avec qui ?"));
+        box.addView(t);
+        TextView s = a.text(24, "sans-serif", Palette.TEXT_2);
+        s.setText(L.t("Lumen propose ce qui plaît aux deux. Les votes du téléphone apprennent les goûts de ce profil."));
+        s.setGravity(Gravity.CENTER);
+        s.setMaxWidth(a.u(1200));
+        s.setPadding(0, a.u(12), 0, a.u(36));
+        box.addView(s);
+        LinearLayout row = new LinearLayout(a);
+        row.setGravity(Gravity.CENTER);
+        View first = null;
+        for (final Profiles.Profile p : a.prefs.profiles()) {
+            if (p.id == a.prefs.activeProfile()) continue;
+            View v = pill(row, p.name, new Runnable() {
+                @Override public void run() { partner = p.id; partnerModel = a.prefs.tasteOf(p.id); partnerName = p.name; updateTitle(); then.run(); }
+            });
+            if (first == null) first = v;
+        }
+        View guest = pill(row, L.t("Un invité"), new Runnable() { @Override public void run() { partner = -1; partnerModel = null; partnerName = null; updateTitle(); then.run(); } });
+        if (first == null) first = guest;
+        box.addView(row);
+        stageBox.addView(box, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        setDuel(true);
+        hint.setText("");
+        backAction = new Runnable() { @Override public void run() { partner = -1; partnerModel = null; then.run(); } };
+        first.requestFocus();
+    }
+
+    /** Vote du téléphone : les goûts du profil partenaire apprennent (s'il y en a un). */
+    void partnerVote(boolean yes) {
+        if (partnerModel == null || current == null) return;
+        String id = current.type + ":" + current.id;
+        TasteModel.Traits tr = fullTraits.containsKey(id) ? fullTraits.get(id) : Tmdb.traits(null, current, false, current.provider != null);
+        partnerModel.rate(TasteModel.withContext(tr, ctx), yes ? TasteModel.LIKE : TasteModel.NOPE);
+        a.prefs.setTasteOf(partner, partnerModel);
     }
 
     private View stageKeys;
@@ -211,6 +661,20 @@ final class SwipePanel {
 
     private boolean onSwipeKey(int code, KeyEvent ev) {
         if (duelMode) return false;
+        if (calib != null) {
+            // « Faisons connaissance » : ◀ pas aimé, ▶ adoré, ▼ ou OK pas vu ; Retour passe l'étape
+            boolean vol = code == KeyEvent.KEYCODE_VOLUME_UP || code == KeyEvent.KEYCODE_VOLUME_DOWN || code == KeyEvent.KEYCODE_VOLUME_MUTE;
+            if (vol) return false;
+            if (ev.getAction() != KeyEvent.ACTION_UP) return true;
+            switch (code) {
+                case KeyEvent.KEYCODE_DPAD_LEFT: calibRate(-1); break;
+                case KeyEvent.KEYCODE_DPAD_RIGHT: calibRate(1); break;
+                case KeyEvent.KEYCODE_DPAD_DOWN: case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: calibRate(0); break;
+                case KeyEvent.KEYCODE_BACK: if (!busyAnim) endCalib(false); break;
+                default: break;
+            }
+            return true;
+        }
         if (seenAsk != null) {
             // « Tu as aimé ? » : ◀ pas aimé, ▶ adoré, ▼ ou OK bof ; Retour revient à la carte
             if (ev.getAction() != KeyEvent.ACTION_UP) return code != KeyEvent.KEYCODE_VOLUME_UP && code != KeyEvent.KEYCODE_VOLUME_DOWN && code != KeyEvent.KEYCODE_VOLUME_MUTE;
@@ -261,22 +725,42 @@ final class SwipePanel {
         final List<String> genres = model.topGenres(3);
         final List<String> seeds = new ArrayList<>(a.prefs.recoSet("likes"));
         java.util.Collections.reverse(seeds);
+        // pour chercher plus finement : tes thèmes (mots-clés), tes réalisateurs et acteurs préférés
+        final List<String> themes = model.top("k:", 3), directors = model.top("m:", 2), actors = model.top("c:", 3);
+        final String envie = "surprise".equals(mood) ? "" : mood;
         io.execute(new Runnable() {
             @Override public void run() {
                 List<Tmdb.Title> got = new ArrayList<>();
+                final Set<String> mineIds = new HashSet<>();
                 List<String[]> where = new ArrayList<>(mine);
                 if (where.isEmpty()) where.add(null); // pas d'appli connue : partout
+                // toutes tes applis en une recherche (« 8|119 »)
+                StringBuilder all = new StringBuilder();
+                for (String[] m : mine) all.append(all.length() > 0 ? "|" : "").append(m[1]);
+                String onApps = all.length() > 0 ? "&with_watch_providers=" + all : "";
                 try {
                     if (kid) got.addAll(Tmdb.discoverMine(key, type, Tmdb.POPULAR, mine, "enfants"));
                     else {
-                        for (String[] pr : where) {
-                            for (String ty : type.isEmpty() ? new String[]{"movie", "tv"} : new String[]{type}) {
-                                try { got.addAll(Tmdb.discoverPage(key, ty, pr, "", p, "popularity.desc")); } catch (Exception ignored) { }
-                                try { got.addAll(Tmdb.discoverPage(key, ty, pr, "", p, "vote_average.desc")); } catch (Exception ignored) { }
-                                if (!genres.isEmpty()) {
+                        for (String ty : RecoMoods.types(envie, type)) {
+                            String mq = RecoMoods.query(envie, ty);
+                            if (mq == null) continue;
+                            for (String[] pr : where) {
+                                try { got.addAll(Tmdb.discoverQuery(key, ty, pr, mq, p, "popularity.desc")); } catch (Exception ignored) { }
+                                try { got.addAll(Tmdb.discoverQuery(key, ty, pr, mq, p, "vote_average.desc")); } catch (Exception ignored) { }
+                                if (!genres.isEmpty() && envie.isEmpty()) {
                                     try { got.addAll(Tmdb.discoverPage(key, ty, pr, android.text.TextUtils.join("|", genres), p, "popularity.desc")); } catch (Exception ignored) { }
                                 }
                             }
+                            // tes thèmes préférés (braquage, voyage dans le temps…), sur toutes tes applis
+                            List<Tmdb.Title> fine = new ArrayList<>();
+                            if (!themes.isEmpty()) try { fine.addAll(Tmdb.discoverQuery(key, ty, null, mq + onApps + "&with_keywords=" + android.text.TextUtils.join("|", themes), p, "popularity.desc")); } catch (Exception ignored) { }
+                            // tes réalisateurs et acteurs préférés (films seulement : TMDB ne le permet pas pour les séries)
+                            if ("movie".equals(ty)) {
+                                if (!directors.isEmpty()) try { fine.addAll(Tmdb.discoverQuery(key, ty, null, mq + onApps + "&with_crew=" + android.text.TextUtils.join("|", directors), p, "popularity.desc")); } catch (Exception ignored) { }
+                                if (!actors.isEmpty()) try { fine.addAll(Tmdb.discoverQuery(key, ty, null, mq + onApps + "&with_cast=" + android.text.TextUtils.join("|", actors), p, "popularity.desc")); } catch (Exception ignored) { }
+                            }
+                            if (!onApps.isEmpty()) for (Tmdb.Title t : fine) mineIds.add(t.type + ":" + t.id);
+                            got.addAll(fine);
                         }
                         // proches de ce que tu aimes (les plus récents d'abord)
                         for (int i = 0; i < seeds.size() && i < 3; i++) {
@@ -295,17 +779,30 @@ final class SwipePanel {
                     String id = t.type + ":" + t.id;
                     if (away.contains(id) || shown.contains(id) || !ids.add(id) || t.poster.isEmpty()) continue;
                     if (!type.isEmpty() && !type.equals(t.type)) continue; // les titres proches peuvent être de l'autre type
+                    if (!fitsMood(t, envie)) continue; // l'envie du soir vaut aussi pour les titres proches
                     add.add(t);
                 }
                 a.h.post(new Runnable() {
                     @Override public void run() {
                         loading = false;
+                        onMine.addAll(mineIds);
                         pool.addAll(add);
                         if (showWhenReady && current == null) next();
                     }
                 });
             }
         });
+    }
+
+    /** Un titre correspond-il à l'envie du soir ? (genres de l'envie ; sans genre, comme « Court » : oui) */
+    static boolean fitsMood(Tmdb.Title t, String mood) {
+        String[] m = RecoMoods.find(mood);
+        if (m == null || m[0].isEmpty()) return true;
+        String gs = "movie".equals(t.type) ? m[2] : m[3];
+        if (gs == null) return false;
+        if (gs.isEmpty()) return true;
+        for (String g : gs.split("\\|")) for (int x : t.genreIds) if (String.valueOf(x).equals(g)) return true;
+        return false;
     }
 
     /** Titre suivant : le mieux noté selon tes goûts, avec un peu d'exploration. */
@@ -320,12 +817,17 @@ final class SwipePanel {
         List<Double> scores = new ArrayList<>();
         // varier les genres : au début surtout, deux cartes de suite du même genre apprennent peu
         double same = model.votes < 12 ? 0.9 : 0.3;
+        boolean surprise = "surprise".equals(mood);
         for (Tmdb.Title t : pool) {
-            double sc = model.score(Tmdb.traits(null, t, false, t.provider != null || mine.isEmpty()));
+            boolean avail = t.provider != null || mine.isEmpty() || onMine.contains(t.type + ":" + t.id);
+            // goûts selon le moment (un épisode court en semaine, un film le vendredi…)
+            TasteModel.Traits tr = TasteModel.withContext(Tmdb.traits(null, t, false, avail), ctx);
+            double sc = partnerModel != null ? TasteModel.together(model, partnerModel, tr) : model.score(tr);
             if (t.genreIds.length > 0 && recentGenres.contains(t.genreIds[0])) sc -= same;
+            if (surprise && tr.keys.contains("p:pepite")) sc += 0.6; // « Surprends-moi » : des pépites, moins évidentes
             scores.add(sc);
         }
-        int i = TasteModel.pick(scores, rnd);
+        int i = TasteModel.pick(scores, rnd, surprise ? 2 : 5);
         current = pool.remove(i);
         shown.add(current.type + ":" + current.id);
         if (current.genreIds.length > 0) { recentGenres.addFirst(current.genreIds[0]); while (recentGenres.size() > 2) recentGenres.removeLast(); }
@@ -465,13 +967,22 @@ final class SwipePanel {
         if (current == null || busyAnim) return;
         final Tmdb.Title t = current;
         if (seenAsk != null) closeSeenAsk();
-        if (PhoneDuo.active() && !fromPhone) { PhoneDuo.tvVote(this, yes); return; } // à deux : on attend l'autre vote
         final String id = t.type + ":" + t.id;
-        TasteModel.Traits tr = fullTraits.containsKey(id) ? fullTraits.get(id) : Tmdb.traits(null, t, false, t.provider != null);
-        // seul devant la TV, l'hésitation compte (à deux, le temps d'attente de l'autre ne dit rien)
-        double k = PhoneDuo.active() ? 1 : TasteModel.hesitation(yes, android.os.SystemClock.uptimeMillis() - shownAt);
-        if (yes) { model.rate(tr, TasteModel.LIKE * k); liked.add(t); likesSinceDuel++; addTo("likes", id); }
-        else { model.rate(tr, TasteModel.NOPE * k); addTo("swiped", id); }
+        TasteModel.Traits tr = TasteModel.withContext(fullTraits.containsKey(id) ? fullTraits.get(id) : Tmdb.traits(null, t, false, t.provider != null), ctx);
+        if (PhoneDuo.active() && !fromPhone) {
+            // à deux : ton vote t'apprend tout de suite, puis on attend celui du téléphone
+            model.rate(tr, yes ? TasteModel.LIKE : TasteModel.NOPE);
+            a.prefs.setTaste(model);
+            PhoneDuo.tvVote(this, yes);
+            return;
+        }
+        if (!PhoneDuo.active()) {
+            // seul devant la TV, l'hésitation compte
+            double k = TasteModel.hesitation(yes, android.os.SystemClock.uptimeMillis() - shownAt);
+            model.rate(tr, (yes ? TasteModel.LIKE : TasteModel.NOPE) * k);
+        }
+        if (yes) { liked.add(t); likesSinceDuel++; addTo("likes", id); }
+        else addTo("swiped", id);
         a.prefs.setTaste(model);
         updateCount();
         Sounds.get(a).tick();
@@ -609,10 +1120,10 @@ final class SwipePanel {
     private void watch(Tmdb.Title t) {
         if (t.provider != null && have.contains(t.provider[0])) {
             addTo("likes", t.type + ":" + t.id);
-            model.like(fullTraits.containsKey(t.type + ":" + t.id) ? fullTraits.get(t.type + ":" + t.id) : Tmdb.traits(null, t, false, true));
+            model.like(TasteModel.withContext(fullTraits.containsKey(t.type + ":" + t.id) ? fullTraits.get(t.type + ":" + t.id) : Tmdb.traits(null, t, false, true), ctx));
             a.prefs.setTaste(model);
             a.prefs.addRecoHistory(t.type + ":" + t.id);
-            RecoPanel.openIn(a, t.provider, t.name);
+            RecoPanel.openIn(a, t.provider, t);
         } else a.showNotice(L.t("Pas sur tes applis · ▶ pour le garder, ◀ pour passer"));
     }
 
@@ -620,7 +1131,7 @@ final class SwipePanel {
         // regarder la bande-annonce : un petit signe d'intérêt (une fois par titre)
         String id = t.type + ":" + t.id;
         if (trailered.add(id)) {
-            model.rate(fullTraits.containsKey(id) ? fullTraits.get(id) : Tmdb.traits(null, t, false, t.provider != null), TasteModel.TRAILER);
+            model.rate(TasteModel.withContext(fullTraits.containsKey(id) ? fullTraits.get(id) : Tmdb.traits(null, t, false, t.provider != null), ctx), TasteModel.TRAILER);
             a.prefs.setTaste(model);
         }
         io.execute(new Runnable() {
@@ -771,7 +1282,7 @@ final class SwipePanel {
 
     private void watchOrSearch(Tmdb.Title t) {
         a.prefs.addRecoHistory(t.type + ":" + t.id);
-        if (t.provider != null && have.contains(t.provider[0])) RecoPanel.openIn(a, t.provider, t.name);
+        if (t.provider != null && have.contains(t.provider[0])) RecoPanel.openIn(a, t.provider, t);
         else RecoPanel.globalSearchTitle(a, t.name);
     }
 

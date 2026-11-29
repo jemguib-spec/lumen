@@ -43,8 +43,8 @@ final class SyncState {
             // applis
             "favorites", "hidden_apps", "locked_apps",
             // À l'affiche
-            "reco_filter", "reco_mode", "reco_type", "reco_match_type", "reco_hist", "tmdb_shared_ok",
-            "reco_mood", "reco_list", "reco_likes", "reco_nope", "reco_seen", "home_reco", "reco_taste", "reco_swiped",
+            "reco_filter", "reco_mode", "reco_type", "reco_match_type", "reco_match_calib", "reco_hist", "tmdb_shared_ok",
+            "reco_mood", "reco_list", "reco_likes", "reco_nope", "reco_seen", "home_reco", "reco_taste", "reco_swiped", "reco_seasons",
             // maison, profils, sécurité, système
             "ha_url", "ha_cert", "ha_cine_open", "ha_film", "ha_pause", "ha_pinned", "ha_home", "ha_cine_apps",
             Profiles.LIST_KEY, "avatar", "screen_limit", "ha_alerts", "profile_ask", "pin", "phone_remote_only", "auto_update",
@@ -55,7 +55,7 @@ final class SyncState {
 
     /** Gardés sur leur TV : ils tiennent à l'appareil, à la télécommande, ou à ce qui s'y passe en ce moment. */
     static final Set<String> LOCAL = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
-            "remote_keys", "remote_ask", "remote_hint", "remote_hint_day", "screen_used", "reco_list_check", "video_disk_gb", "video_4k", "show_perf",
+            "remote_keys", "remote_ask", "remote_hint", "remote_hint_day", "screen_used", "reco_list_check", "reco_pending", "reco_watched", "reco_seasons_check", "video_disk_gb", "video_4k", "show_perf",
             Profiles.ACTIVE_KEY, "pin_fails", "pin_last_fail", "trusted_phones", "tmdb_shared", "ha_last_scene",
             "notif_seen", "setup_step", "install_help_shown", "tip_step", "watch_next_asked", "restarting",
             "who_chosen", "who_chosen_boot", "who_off",

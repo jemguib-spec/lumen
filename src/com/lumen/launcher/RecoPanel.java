@@ -410,7 +410,7 @@ final class RecoPanel {
     // ------------------------------------------------------------------ volet des filtres
 
     /** Pastilles qui passent à la ligne quand elles ne tiennent plus. */
-    private static final class Flow extends ViewGroup {
+    static final class Flow extends ViewGroup {
         private final int gap;
         Flow(Context c, int gap) { super(c); this.gap = gap; }
 
@@ -675,7 +675,8 @@ final class RecoPanel {
                                     }
                                 }
                                 final java.util.Map<String, Double> sc = new java.util.HashMap<>();
-                                for (Tmdb.Title t : got) sc.put(t.type + ":" + t.id, m.score(Tmdb.traits(null, t, false, t.provider != null)));
+                                String cx = now();
+                                for (Tmdb.Title t : got) sc.put(t.type + ":" + t.id, m.score(TasteModel.withContext(Tmdb.traits(null, t, false, t.provider != null), cx)));
                                 java.util.Collections.sort(got, new java.util.Comparator<Tmdb.Title>() {
                                     @Override public int compare(Tmdb.Title x, Tmdb.Title y) { return Double.compare(sc.get(y.type + ":" + y.id), sc.get(x.type + ":" + x.id)); }
                                 });
@@ -767,6 +768,12 @@ final class RecoPanel {
                 });
             }
         });
+    }
+
+    /** Moment de la journée pour les goûts (TasteModel.context). */
+    static String now() {
+        java.util.Calendar c = java.util.Calendar.getInstance();
+        return TasteModel.context(c.get(java.util.Calendar.DAY_OF_WEEK), c.get(java.util.Calendar.HOUR_OF_DAY));
     }
 
     private static List<String[]> filtersOf(MainActivity a, List<String[]> mine) {
@@ -1344,7 +1351,7 @@ final class RecoPanel {
                         for (final String[] p : provs) {
                             if (!have.contains(p[0])) continue;
                             LinearLayout r = a.iconRow(Glyph.SPARK, L.t("Regarder sur ") + p[2], null, new View.OnClickListener() {
-                                @Override public void onClick(View v) { a.prefs.addRecoHistory(t.type + ":" + t.id); openIn(a, p, t.name); }
+                                @Override public void onClick(View v) { a.prefs.addRecoHistory(t.type + ":" + t.id); openIn(a, p, t); }
                             }, false);
                             AppRepo.App app = a.repo.findByPackage(p[0]);
                             if (app != null) ((ImageView) r.getChildAt(0)).setImageDrawable(app.icon(a.getPackageManager()));
@@ -1471,7 +1478,7 @@ final class RecoPanel {
     private static void learn(final MainActivity a, final String key, final Tmdb.Title t, final boolean like) {
         io.execute(new Runnable() {
             @Override public void run() {
-                final TasteModel.Traits tr = Tmdb.traits(key, t, true, false);
+                final TasteModel.Traits tr = TasteModel.withContext(Tmdb.traits(key, t, true, false), now());
                 a.h.post(new Runnable() {
                     @Override public void run() {
                         TasteModel m = a.prefs.taste();
@@ -1514,7 +1521,7 @@ final class RecoPanel {
     /** Ouvre le titre dans l'appli qui le propose (sa recherche) ; sinon la recherche de la TV. */
     private static void watch(final MainActivity a, final Tmdb.Title t, final String key) {
         a.prefs.addRecoHistory(t.type + ":" + t.id);
-        if (t.provider != null) { openIn(a, t.provider, t.name); return; }
+        if (t.provider != null) { openIn(a, t.provider, t); return; }
         a.showNotice(L.t("Recherche de « ") + t.name + " »…");
         io.execute(new Runnable() {
             @Override public void run() {
@@ -1526,13 +1533,19 @@ final class RecoPanel {
                 final String[] chosen = pick;
                 a.h.post(new Runnable() {
                     @Override public void run() {
-                        if (chosen != null) openIn(a, chosen, t.name);
+                        if (chosen != null) openIn(a, chosen, t);
                         else if (a.prefs.isKidProfile()) a.showNotice(L.t("Ce titre n'est sur aucune de tes applis"));
                         else globalSearch(a, t.name);
                     }
                 });
             }
         });
+    }
+
+    /** Comme openIn, en retenant le titre : au retour, « Alors, … ? » (WatchFeedback). */
+    static void openIn(MainActivity a, String[] provider, Tmdb.Title t) {
+        WatchFeedback.started(a, t);
+        openIn(a, provider, t.name);
     }
 
     static void openIn(MainActivity a, String[] provider, String title) {

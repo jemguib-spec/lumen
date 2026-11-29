@@ -17,7 +17,13 @@ final class RecoQuery {
     /** Ce que la phrase demande ; like non vide : « comme … » (titres proches de ce titre). */
     static final class Ask {
         String mood = "", type = "", provider = "", like = "";
+        /** « trouve-moi une comédie », « Ciné-Match », « quoi regarder » : Ciné-Match plutôt qu'une liste. */
+        boolean match;
     }
+
+    private static final String[] MATCH_WORDS = {"cine match", "cinematch", "cine-match", "tinder", "swipe", "trouve moi", "trouve-moi",
+            "propose moi", "propose-moi", "choisis moi", "choisis-moi", "quoi regarder", "on regarde quoi", "idee de film", "une idee de serie",
+            "surprends moi", "surprends-moi", "conseille moi", "conseille-moi"};
 
     private static String fold(String s) {
         return Normalizer.normalize(s == null ? "" : s, Normalizer.Form.NFD).replaceAll("\\p{M}", "")
@@ -37,6 +43,7 @@ final class RecoQuery {
             {"sf", "science-fiction", "science fiction", "sci-fi", "de science-fiction"},
             {"docu", "documentaire", "documentaires", "docu", "docus"},
             {"horreur", "d'horreur", "epouvante", "horrifique"},
+            {"court", "court", "courte", "courts", "courtes", "rapide", "pas trop long"},
     };
 
     /** null si la phrase ne parle pas de films ou de séries. providers : { paquet, id, nom } (TmdbPolicy). */
@@ -61,7 +68,10 @@ final class RecoQuery {
             String bare = n.replace("+", "").replace(" video", "").trim();
             if (q.contains(" " + n + " ") || q.contains(" " + bare + " ")) { a.provider = p[0]; break; }
         }
-        boolean asks = !a.like.isEmpty() || film || serie || !a.mood.isEmpty() && (!a.provider.isEmpty() || q.contains(" un ") || q.contains(" une ") || q.contains(" des "));
+        for (String w : MATCH_WORDS) if (q.contains(" " + w + " ") || q.contains(" " + w)) a.match = true;
+        if (q.contains(" surprends")) a.mood = a.mood.isEmpty() ? "surprise" : a.mood;
+        if (!a.like.isEmpty()) a.match = false; // « comme Inception » : la liste des titres proches
+        boolean asks = a.match || !a.like.isEmpty() || film || serie || !a.mood.isEmpty() && (!a.provider.isEmpty() || q.contains(" un ") || q.contains(" une ") || q.contains(" des "));
         return asks ? a : null;
     }
 }

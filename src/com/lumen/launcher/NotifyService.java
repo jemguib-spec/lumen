@@ -82,6 +82,7 @@ public final class NotifyService extends NotificationListenerService {
             }
         } catch (Throwable ignored) { }
         tell(null, false);
+        MediaWatch.start(this); // ce que tu regardes dans les applis de streaming (pour les goûts, gardé sur la TV)
     }
 
     /** API 24 (Lumen se compile contre l'API 23) : appelée quand Android retire l'accès. */

@@ -293,6 +293,7 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
             }, 4000);
         }
         WatchList.maybeCheck(this); // Ma liste : un titre arrivé sur une de tes applis (toutes les 6 h au plus)
+        WatchFeedback.onResume(this); // « Alors, Dune ? », ce que tu as regardé dans les applis, nouvelles saisons
         // temps d'écran fini (profil enfant) : on le redit à chaque retour sur l'accueil
         if (timers != null && (pendingTimeUp || timers.activeOver())) {
             pendingTimeUp = false;
@@ -427,6 +428,7 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
     @Override public void onBackPressed() {
         if (overlay != null || appsOpen) Sounds.get(this).back();
         if (recoOpen && RecoPanel.back()) return; // fiche ou « similaires » → retour d'un niveau
+        if (overlay != null && SwipePanel.back()) return; // Ciné-Match : Mes goûts, choix du partenaire → écran précédent
         if (movingTile != null) { stopMoving(); return; }
         if (overlay != null && Onboarding.back(this)) return; // assistant du premier démarrage : étape précédente
         if (overlay != null && SettingsPanel.back(this)) return; // sous-page des réglages : on remonte d'un niveau

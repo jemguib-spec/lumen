@@ -2,6 +2,20 @@
 
 Chaque version a sa section « ## version ». `tools/publish.sh` publie le texte de la section dans la GitHub Release et dans `dist/latest.json` : c'est ce que la TV affiche dans Réglages › Système › Nouveautés.
 
+## 4.48.0
+
+Ciné-Match conseille beaucoup mieux :
+
+- **Faisons connaissance** : à la première ouverture, 12 titres très connus de genres variés. « Tu l'as vu ? » ◀ Pas aimé, ▼ Pas vu, ▶ Adoré. Les conseils sont bons dès le début, sans attendre une quinzaine de votes. À refaire quand tu veux (« Refaire connaissance »).
+- **L'envie du soir** : sur l'écran de départ, une envie facultative (Rire, Frissons, Émotion, Action, Court, Surprends-moi). Elle oriente seulement cette séance, sans changer tes goûts. « Surprends-moi » propose des pépites moins évidentes.
+- **Selon le moment** : Lumen apprend que tu préfères peut-être un épisode court un soir de semaine et un film le week-end.
+- **De meilleurs titres** : Lumen cherche aussi par tes thèmes préférés (braquage, voyage dans le temps…), tes réalisateurs et acteurs favoris, sur tes applis.
+- **Ce que tu regardes vraiment** : au retour d'un film lancé depuis Lumen, « Alors, Dune ? » ♥ Adoré · Bof · Pas aimé. Sans réponse, un long visionnage compte comme un « oui » discret. Avec l'accès aux notifications, Lumen reconnaît aussi ce que tu regardes dans Netflix, Prime Video… (quand l'appli donne le titre) et le range dans « déjà vu ». Tout reste sur la TV.
+- **À deux, pour de vrai** : lancé depuis le téléphone, Ciné-Match demande avec quel profil. Il propose ce qui plaît aux deux, et les votes du téléphone apprennent les goûts de ce profil.
+- **Mes goûts** : ce que Lumen a appris (genres, réalisateurs, acteurs, époques). OK sur un goût pour l'oublier, ou « Repartir de zéro ». Les goûts anciens s'estompent doucement : ils suivent tes envies d'aujourd'hui.
+- **Nouvelle saison** : pour les séries que tu as aimées, Lumen te prévient quand une nouvelle saison arrive, avec l'appli qui la propose.
+- **À la voix ou dans la recherche** : « trouve-moi une comédie courte », « propose-moi une série », « surprends-moi », « Ciné-Match » ouvrent Ciné-Match réglé ainsi.
+
 ## 4.47.1
 
 - Ciné-Match : l'accueil ne se voit plus derrière. Seule l'image du film en cours est en fond, sur un noir profond.
