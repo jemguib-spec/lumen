@@ -1,7 +1,7 @@
 {
-  "version": "4.46.3",
-  "size": 4236800,
-  "sha256": "a5202a4d985bcb1cacc9ff5557e6df7a9eb824327e0af45712366015f5334e45",
-  "file": "Lumen-4.46.3.apk",
-  "notes": "- **Ciné-Match : Films, Séries ou les deux.** En ouvrant Ciné-Match, trois choix : Films, Séries, Les deux. Le dernier choix est déjà sélectionné : un seul OK pour commencer. Il est rappelé dans le titre (« Ciné-Match · Films »). Lancé depuis le téléphone (à deux), Ciné-Match reprend directement le dernier choix.\n- À l'affiche : l'affiche sélectionnée n'est plus coupée en haut."
+  "version": "4.47.0",
+  "size": 4240896,
+  "sha256": "d0cddebd99155b806010305396e4d7c410d15ae7a59ad52e4e86c59930fdaa10",
+  "file": "Lumen-4.47.0.apk",
+  "notes": "- **Ciné-Match : une vraie catégorie « Déjà vu »** (▼). Au lieu du tampon « NON », la carte demande « Tu as aimé ? » : ◀ Pas aimé, ▼ Bof, ▶ Adoré. Un film déjà vu et adoré en dit plus qu'un simple « oui » : il compte davantage, et ses titres proches seront proposés. Un déjà-vu n'est plus jamais reproposé. Retour revient à la carte.\n- **Ciné-Match apprend vraiment à te connaître** :\n  - l'hésitation compte : un « oui » immédiat pèse plus qu'un « oui » après un long moment, et un « non » hésitant pèse moins (il veut dire « peut-être ») ;\n  - regarder la bande-annonce (▲) est un petit signe d'intérêt ;\n  - au début, Lumen varie les genres d'une carte à l'autre pour apprendre plus vite ce que tu aimes.\n- **Tu vois ce qu'il a appris** : sur la carte, « ♥ Parce que tu aimes : Science-Fiction · Christopher Nolan · Années 2010 ». Sur l'écran de départ : « Lumen te connaît (42 votes) · Tu aimes : … · Moins : … »."
 }
