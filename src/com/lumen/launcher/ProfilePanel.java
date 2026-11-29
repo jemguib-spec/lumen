@@ -102,6 +102,19 @@ final class ProfilePanel {
                 }
             }, false), a.rowLp());
         }
+        if (p.id != Profiles.MAIN && a.prefs.isKidProfile(p.id)) {
+            // temps d'écran par jour : OK passe à la durée suivante (30 min, 1 h… illimité)
+            card.addView(a.iconRow(Glyph.MOON, L.t("Temps d'écran par jour"), new MainActivity.Value() {
+                @Override public String get() {
+                    int lim = a.prefs.screenLimitOf(p.id);
+                    if (lim <= 0) return L.t(ScreenTime.label(0));
+                    int left = ScreenTime.left(lim, a.timers.usedToday(p.id));
+                    return ScreenTime.label(lim) + L.t(" · reste ") + ScreenTime.label(Math.max(left, 0)).replace("Illimité", "0 min");
+                }
+            }, new View.OnClickListener() {
+                @Override public void onClick(View v) { a.prefs.setScreenLimit(p.id, ScreenTime.next(a.prefs.screenLimitOf(p.id))); }
+            }, false), a.rowLp());
+        }
         card.addView(a.iconRow(Glyph.IMAGE, L.t("Image du profil"), new MainActivity.Value() {
             @Override public String get() {
                 int i = a.prefs.avatarOf(p.id);
@@ -258,6 +271,7 @@ final class ProfilePanel {
     /** quiet : sans le message « Profil : … » (la page « Qui regarde ? » dit déjà bonjour). */
     static boolean switchTo(MainActivity a, int id, boolean quiet) {
         if (id == a.prefs.activeProfile()) return true;
+        if (a.timers != null && a.timers.over(id)) { a.showNotice(L.t("Temps d'écran fini pour aujourd'hui : à demain !"), 4000); return false; }
         float scale = a.textScale;
         boolean contrast = a.highContrast;
         if (!a.prefs.switchProfile(id)) return false;

@@ -203,6 +203,7 @@ final class RemoteKeyPanel {
             case RemoteKeys.VEILLE: return Glyph.MOON;
             case RemoteKeys.AMBIANCE: return Glyph.IMAGE;
             case RemoteKeys.SOUNDS: return Glyph.SOUND;
+            case RemoteKeys.INPUTS: return Glyph.INPUT;
             case RemoteKeys.TV_SETTINGS:
             case RemoteKeys.ANDROID_SETTINGS: return Glyph.GEAR;
             default: return Glyph.RESTART; // retour
@@ -231,6 +232,10 @@ final class RemoteKeyPanel {
             case RemoteKeys.VEILLE: a.enterAmbient(); break;
             case RemoteKeys.AMBIANCE: a.openAmbiance(); break;
             case RemoteKeys.SOUNDS: a.toggleSounds(); break;
+            case RemoteKeys.INPUTS:
+                if (InputsPanel.inputs(a).isEmpty()) a.showNotice(L.t("Pas d'entrée HDMI ni de chaîne sur cette TV"));
+                else InputsPanel.openInputs(a);
+                break;
             case RemoteKeys.TV_SETTINGS:
             case RemoteKeys.ANDROID_SETTINGS:
                 // le vrai menu Paramètres de la TV (Android / fabricant), derrière le code PIN s'il y en a un

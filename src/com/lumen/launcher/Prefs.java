@@ -184,6 +184,14 @@ final class Prefs {
     boolean sounds() { return sp.getBoolean("sounds", true); }
     /** Notifications des applis affichées sur l'accueil (dès que l'accès est donné). */
     boolean notifyOn() { return sp.getBoolean("notif_on", true); }
+    /** Alertes de la maison (porte, fuite, sonnette) sur la TV. */
+    boolean haAlerts() { return sp.getBoolean("ha_alerts", true); }
+    void setHaAlerts(boolean b) { sp.edit().putBoolean("ha_alerts", b).apply(); }
+    /** Temps d'écran par jour d'un profil (minutes, 0 : illimité) et temps passé aujourd'hui (« 20261129:45 »). */
+    int screenLimitOf(int profile) { return sp.raw().getInt(Profiles.key("screen_limit", profile), 0); }
+    void setScreenLimit(int profile, int minutes) { sp.raw().edit().putInt(Profiles.key("screen_limit", profile), minutes).apply(); }
+    String screenUsedRaw(int profile) { return sp.raw().getString(Profiles.key("screen_used", profile), ""); }
+    void setScreenUsedRaw(int profile, String v) { sp.raw().edit().putString(Profiles.key("screen_used", profile), v).apply(); }
     void setNotifyOn(boolean b) { sp.edit().putBoolean("notif_on", b).apply(); }
     /** Durée d'affichage de la grande carte, en secondes (NotifyPolicy.SECONDS). */
     int notifySeconds() { return sp.getInt("notif_secs", NotifyPolicy.DEFAULT_SECONDS); }

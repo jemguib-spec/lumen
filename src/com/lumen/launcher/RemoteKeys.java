@@ -16,12 +16,26 @@ final class RemoteKeys {
 
     /** Fonctions que l'on peut relier à une touche ; « app:clé » ouvre une appli. */
     static final String NONE = "none", SETTINGS = "settings", BACK = "back", APPS = "apps", SEARCH = "search",
-            RECO = "reco", RESUME = "resume", HOME = "maison", VEILLE = "veille", AMBIANCE = "ambiance", TV_SETTINGS = "tv", ANDROID_SETTINGS = "android", SOUNDS = "sons";
+            RECO = "reco", RESUME = "resume", HOME = "maison", VEILLE = "veille", AMBIANCE = "ambiance", TV_SETTINGS = "tv", ANDROID_SETTINGS = "android", SOUNDS = "sons", INPUTS = "entrees";
     static final String APP_PREFIX = "app:";
     /** Toutes les fonctions proposées. TV_SETTINGS est en tête du panneau ; les autres sont dans « Autres fonctions » (MORE). */
-    static final String[] ACTIONS = {TV_SETTINGS, SETTINGS, BACK, APPS, SEARCH, RESUME, RECO, HOME, VEILLE, AMBIANCE, SOUNDS};
+    static final String[] ACTIONS = {TV_SETTINGS, SETTINGS, BACK, APPS, SEARCH, RESUME, RECO, HOME, VEILLE, AMBIANCE, SOUNDS, INPUTS};
     /** Sous « Autres fonctions » : ce qui sert moins souvent. */
-    static final String[] MORE = {SETTINGS, BACK, APPS, SEARCH, RESUME, RECO, HOME, VEILLE, AMBIANCE, SOUNDS};
+    static final String[] MORE = {APPS, INPUTS, RESUME, SETTINGS, BACK, SEARCH, RECO, HOME, VEILLE, AMBIANCE, SOUNDS};
+
+    /**
+     * Rôle d'une touche jamais reliée, sur l'accueil de Lumen seulement (ailleurs, l'appli à l'écran
+     * la garde) : LIST et Guide → toutes les applis, ⓘ → Reprendre, 📺 → entrées HDMI et TV.
+     */
+    static String homeDefault(String id) {
+        if (id == null) return null;
+        switch (id) {
+            case "k165": return RESUME;                     // ⓘ Info
+            case "k170": return INPUTS;                     // 📺 TV
+            case "k172": case "k256": case "k257": return APPS; // Guide, LIST (menu des contenus de la TV)
+            default: return null;
+        }
+    }
     /** Ancien nom (4.36.0) de TV_SETTINGS : toujours lu, plus proposé. */
     static boolean tvSettings(String action) { return TV_SETTINGS.equals(action) || ANDROID_SETTINGS.equals(action); }
 
@@ -106,6 +120,7 @@ final class RemoteKeys {
             case SOUNDS: return L.t("Couper ou remettre les sons");
             case ANDROID_SETTINGS:
             case TV_SETTINGS: return L.t("Paramètres de la TV");
+            case INPUTS: return L.t("Entrées (HDMI, TV)");
             case NONE: return L.t("Laisser la TV s'en charger");
             default: return isApp(action) ? L.t("Ouvrir une appli") : "";
         }

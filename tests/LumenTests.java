@@ -663,6 +663,30 @@ public class LumenTests {
                 && "chambre".equals(HomeAssistant.roomKind("Chambre parents")) && "enfant".equals(HomeAssistant.roomKind("Chambre de Léo (enfant)"))
                 && "entree".equals(HomeAssistant.roomKind("Entrée")) && "cuisine".equals(HomeAssistant.roomKind("CUISINE"))
                 && "maison".equals(HomeAssistant.roomKind("Grenier aménagé")) == false && "maison".equals(HomeAssistant.roomKind("Véranda")));
+        // temps d'écran : compté par jour, remis à zéro le lendemain
+        String st = ScreenTime.add("", "20261129", 1);
+        for (int i = 0; i < 59; i++) st = ScreenTime.add(st, "20261129", 1);
+        check("temps d'écran : minutes du jour, nouveau jour à zéro, limite atteinte",
+                ScreenTime.used(st, "20261129") == 60 && ScreenTime.used(st, "20261130") == 0
+                && ScreenTime.over(60, 60) && !ScreenTime.over(0, 500) && ScreenTime.left(90, 60) == 30
+                && ScreenTime.left(0, 999) == Integer.MAX_VALUE && ScreenTime.used("abc", "20261129") == 0
+                && ScreenTime.next(0) == 30 && ScreenTime.next(180) == 0 && "1 h 30".equals(ScreenTime.label(90)) && "45 min".equals(ScreenTime.label(45)));
+        // alertes de la maison : seulement les capteurs qui comptent, seulement au changement
+        check("alertes : porte, fuite, fumée, sonnette ; le reste ignoré",
+                AlertPolicy.DOOR.equals(AlertPolicy.kind("binary_sensor.porte_entree", "door", "Porte d'entrée"))
+                && AlertPolicy.LEAK.equals(AlertPolicy.kind("binary_sensor.fuite_cuisine", "moisture", "Fuite cuisine"))
+                && AlertPolicy.DANGER.equals(AlertPolicy.kind("binary_sensor.detecteur", "smoke", "Détecteur"))
+                && AlertPolicy.BELL.equals(AlertPolicy.kind("event.sonnette", "doorbell", "Sonnette"))
+                && AlertPolicy.BELL.equals(AlertPolicy.kind("binary_sensor.carillon", "", "Sonnette du portail"))
+                && AlertPolicy.kind("binary_sensor.mouvement", "motion", "Mouvement salon") == null
+                && AlertPolicy.kind("light.salon", "door", "x") == null && !AlertPolicy.validId("binary_sensor.x'];{{"));
+        check("alertes : à l'ouverture seulement, jamais à la première lecture ni au retour d'une panne",
+                AlertPolicy.fires("binary_sensor.porte", AlertPolicy.DOOR, "off", "on")
+                && !AlertPolicy.fires("binary_sensor.porte", AlertPolicy.DOOR, "on", "off")
+                && !AlertPolicy.fires("binary_sensor.porte", AlertPolicy.DOOR, null, "on")
+                && !AlertPolicy.fires("binary_sensor.porte", AlertPolicy.DOOR, "unavailable", "on")
+                && AlertPolicy.fires("event.sonnette", AlertPolicy.BELL, "2026-11-29T20:00:00", "2026-11-29T21:12:03")
+                && !AlertPolicy.fires("event.sonnette", AlertPolicy.BELL, "2026-11-29T20:00:00", "2026-11-29T20:00:00"));
         java.util.List<HomeAssistant.Entity> heat = java.util.Arrays.asList(thermo, temp, hum, tempNoRoom);
         check("HA capteurs : sans choix, seulement les thermomètres des pièces ; choisis, tous",
                 HomeAssistant.shown(heat, new java.util.HashSet<String>(), 10).size() == 2

@@ -687,6 +687,11 @@ final class SettingsPanel {
                 }, new GlassUi.IntSetter() {
                     @Override public void set(int i) { a.prefs.setNotifySeconds(NotifyPolicy.SECONDS[i]); }
                 }), a.rowLp());
+                if (a.prefs.haConfigured()) col.addView(toggle(a, L.t("Alertes de la maison"), new GlassUi.Bool() {
+                    @Override public boolean get() { return a.prefs.haAlerts(); }
+                }, new Runnable() {
+                    @Override public void run() { a.prefs.setHaAlerts(!a.prefs.haAlerts()); }
+                }), a.rowLp());
                 col.addView(rubric(a, card, Glyph.GRID, L.t("Applis qui notifient"), new MainActivity.Value() {
                     @Override public String get() { int n = a.prefs.notifyMuted().size(); return n == 0 ? L.t("Toutes") : n + (n > 1 ? L.t(" coupées") : L.t(" coupée")); }
                 }, NOTIF_APPS), a.rowLp());
@@ -867,6 +872,16 @@ final class SettingsPanel {
                         if (RemoteService.openSystemScreen(a)) { a.closeOverlay(false); a.showNotice(L.t("Choisis « Lumen télécommande » et active-le"), 5000); return; }
                         a.showNotice(L.t("Paramètres de la TV › Accessibilité › Lumen télécommande"), 5000);
                     }
+                }), a.rowLp());
+                col.addView(a.listRow(L.t("Configurer mes boutons"), new MainActivity.Value() {
+                    @Override public String get() { return "Netflix, Prime Video, YouTube…   ›"; }
+                }, new View.OnClickListener() {
+                    @Override public void onClick(View v) { ButtonSetup.open(a); }
+                }), a.rowLp());
+                col.addView(a.listRow(L.t("Relier un bouton…"), new MainActivity.Value() {
+                    @Override public String get() { return "LIST, ⓘ, 📺…   ›"; }
+                }, new View.OnClickListener() {
+                    @Override public void onClick(View v) { ButtonSetup.pickAny(a); }
                 }), a.rowLp());
                 col.addView(toggle(a, L.t("Proposer de relier une touche inconnue"), new GlassUi.Bool() {
                     @Override public boolean get() { return a.prefs.remoteAsk(); }

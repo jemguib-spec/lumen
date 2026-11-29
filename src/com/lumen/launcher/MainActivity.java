@@ -192,6 +192,14 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
     static final String EXTRA_REMOTE_ACTION = "fr.lumen.remote_action";
     private String pendingRemoteAction;
 
+    /** Une touche de la télécommande est attendue (assistant des boutons, « Relier un bouton… ») : elle lui est donnée. */
+    interface KeyCapture { void onKey(String id); }
+    KeyCapture keyCapture;
+    /** Temps d'écran des profils enfant et minuterie de sommeil ; alertes de la maison. */
+    Timers timers;
+    private HouseAlerts alerts;
+    private boolean pendingTimeUp;
+
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         live = this;
@@ -247,6 +255,11 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         registerReceiver(packageReceiver, f);
         registerReceiver(screenOff, new IntentFilter(Intent.ACTION_SCREEN_OFF));
         registerReceiver(screenOn, new IntentFilter(Intent.ACTION_SCREEN_ON));
+        timers = new Timers(this);
+        timers.start();
+        alerts = new HouseAlerts(this);
+        alerts.start();
+        pendingTimeUp = getIntent() != null && getIntent().getBooleanExtra(Timers.EXTRA_TIME_UP, false);
         if (SettingsPanel.reopenPage >= 0) h.post(new Runnable() { @Override public void run() { SettingsPanel.reopen(MainActivity.this); } });
         if (Onboarding.reopenAfterRebuild) {
             Onboarding.reopenAfterRebuild = false; // langue ou taille du texte changée dans l'assistant : il revient à la même étape
@@ -275,6 +288,11 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
             h.postDelayed(new Runnable() {
                 @Override public void run() { if (resumedNow) showNotice(L.t("Boutons ⚙, Netflix, YouTube de la télécommande : Réglages › Télécommande › Boutons de la télécommande partout"), 9000); }
             }, 4000);
+        }
+        // temps d'écran fini (profil enfant) : on le redit à chaque retour sur l'accueil
+        if (timers != null && (pendingTimeUp || timers.activeOver())) {
+            pendingTimeUp = false;
+            h.postDelayed(new Runnable() { @Override public void run() { if (resumedNow && timers.activeOver() && overlay == null) timers.showTimeUp(); } }, 300);
         }
         if (pendingRemoteAction != null) {
             final String act = pendingRemoteAction;
@@ -375,6 +393,8 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
 
     @Override protected void onDestroy() {
         if (live == this) live = null;
+        if (timers != null) timers.stop();
+        if (alerts != null) alerts.stop();
         try { unregisterReceiver(packageReceiver); } catch (Exception ignored) { }
         try { unregisterReceiver(screenOff); } catch (Exception ignored) { }
         try { unregisterReceiver(screenOn); } catch (Exception ignored) { }
@@ -389,6 +409,7 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         super.onNewIntent(intent);
         String act = remoteActionOf(intent);
         if (act != null) { pendingRemoteAction = act; return; } // bouton de la télécommande : sa fonction, dès que Lumen est à l'écran
+        if (intent != null && intent.getBooleanExtra(Timers.EXTRA_TIME_UP, false)) pendingTimeUp = true;
         stopMoving();
         // « Qui regarde ? » reste affichée : au démarrage, Android rouvre souvent Lumen plusieurs fois
         // l'assistant du premier démarrage aussi : la touche Accueil ne le fait pas perdre
@@ -1013,6 +1034,10 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
                 && !(getCurrentFocus() != null && "choice".equals(getCurrentFocus().getTag()))) { SettingsPanel.back(this); return true; }
         // touche sans rôle dans Lumen (Guide, couleurs, chiffres…) : sa fonction reliée, ou la proposition d'en relier une
         String remoteKey = getCurrentFocus() instanceof android.widget.EditText ? null : RemoteKeys.id(code, e.getScanCode());
+        if (remoteKey != null && keyCapture != null) {
+            if (!down && e.getRepeatCount() == 0) keyCapture.onKey(remoteKey);
+            return true;
+        }
         if (remoteKey != null) return onRemoteKey(remoteKey, e, down);
         if (!down && code == KeyEvent.KEYCODE_MENU && overlay == null) { SettingsPanel.openSettings(MainActivity.this); return true; }
         // micro de la télécommande : recherche vocale (si Android laisse la touche arriver jusqu'à Lumen)
@@ -1027,7 +1052,8 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
     private boolean onRemoteKey(String id, KeyEvent e, boolean down) {
         String action = prefs.remoteKeys().get(id);
         // ⚙ quand l'accueil Google est désactivé : la TV n'en fait plus rien, même « laissée à la TV »
-        if (action == null || RemoteKeys.NONE.equals(action)) { String d = RemoteService.defaultAction(this, id); if (d != null) action = d; }
+        String d = action == null ? RemoteService.defaultAction(this, id, true) : RemoteKeys.NONE.equals(action) ? RemoteService.defaultAction(this, id) : null;
+        if (d != null) action = d;
         boolean linked = action != null && !RemoteKeys.NONE.equals(action);
         // touche non reliée, ou panneau ouvert (le code PIN se tape aux touches chiffrées) : l'écran en cours passe d'abord
         if ((!linked || overlay != null) && super.dispatchKeyEvent(e)) {

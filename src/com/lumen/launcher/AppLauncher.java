@@ -21,6 +21,8 @@ final class AppLauncher {
 
     /** La vignette s'agrandit jusqu'à remplir l'écran, puis l'appli s'ouvre. */
     void launchAnimated(final AppRepo.App app, final Tile from) {
+        // temps d'écran fini sur ce profil enfant : plus d'appli aujourd'hui
+        if (a.timers != null && a.timers.activeOver()) { a.timers.showTimeUp(); return; }
         whenUnlocked(app, new Runnable() { @Override public void run() { launchUnlocked(app, from); } });
     }
 
@@ -117,6 +119,7 @@ final class AppLauncher {
     }
 
     void launch(AppRepo.App app) {
+        if (a.timers != null && a.timers.activeOver()) { a.timers.showTimeUp(); return; }
         a.lastLaunched = app;
         if (a.cinema != null) a.cinema.onLaunch(app.pkg);
         a.prefs.addRecent(app.key);

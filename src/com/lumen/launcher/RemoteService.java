@@ -181,6 +181,12 @@ public class RemoteService extends AccessibilityService {
         return "k176".equals(id) && googleHomeOff(c) ? RemoteKeys.TV_SETTINGS : null;
     }
 
+    /** Idem, avec les rôles qui ne valent que sur l'accueil de Lumen (LIST, ⓘ, 📺). */
+    static String defaultAction(Context c, String id, boolean onHome) {
+        String d = defaultAction(c, id);
+        return d != null || !onHome ? d : RemoteKeys.homeDefault(id);
+    }
+
     /** Touche enfoncée que le service a gardée, en attente de son relâchement. */
     private String pendingKey;
 
@@ -192,12 +198,19 @@ public class RemoteService extends AccessibilityService {
         String id = RemoteKeys.id(ev.getKeyCode(), ev.getScanCode());
         if (id == null) return false; // navigation, volume, lecture, lettres… : jamais regardées
         boolean up = ev.getAction() == KeyEvent.ACTION_UP;
-        Prefs p = new Prefs(this);
-        String action = p.remoteKeys().get(id);
-        if (action == null || RemoteKeys.NONE.equals(action)) { String d = defaultAction(this, id); if (d != null) action = d; }
-        boolean linked = action != null && !RemoteKeys.NONE.equals(action);
         MainActivity m = MainActivity.live;
         boolean home = m != null && m.resumedNow;
+        // « Configurer mes boutons » ou « Relier un bouton… » attend une touche : elle lui revient
+        if (home && m.keyCapture != null) {
+            if (up) { final MainActivity mm = m; final String cid = id; m.h.post(new Runnable() { @Override public void run() { if (mm.keyCapture != null) mm.keyCapture.onKey(cid); } }); }
+            return true;
+        }
+        Prefs p = new Prefs(this);
+        String action = p.remoteKeys().get(id);
+        // jamais reliée : rôle par défaut ; « laissée à la TV » : seul l'engrenage est repris (la TV n'en fait plus rien)
+        String d = action == null ? defaultAction(this, id, home) : RemoteKeys.NONE.equals(action) ? defaultAction(this, id) : null;
+        if (d != null) action = d;
+        boolean linked = action != null && !RemoteKeys.NONE.equals(action);
         if (!linked) {
             // la TV la garde peut-être pour elle : on la laisse passer ; sur l'accueil, Lumen proposera de la relier
             if (up && home && action == null) m.scheduleRemoteAsk(id);
@@ -282,6 +295,83 @@ public class RemoteService extends AccessibilityService {
             c.startActivity(i);
             return true;
         } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /**
+     * Petit bandeau en haut à droite, par-dessus l'appli à l'écran (Netflix…) : alerte de la maison,
+     * temps d'écran, minuterie. Ne prend ni la sélection ni les touches ; disparaît seul. false si
+     * le service n'est pas actif.
+     */
+    static boolean showBanner(final String title, final String text, final int accent, final long holdMs) {
+        final RemoteService s = instance;
+        if (s == null) return false;
+        try {
+            final android.view.WindowManager wm = (android.view.WindowManager) s.getSystemService(WINDOW_SERVICE);
+            android.util.DisplayMetrics dm = new android.util.DisplayMetrics();
+            wm.getDefaultDisplay().getRealMetrics(dm);
+            float unit = Math.max(dm.widthPixels, dm.heightPixels) / 1920f;
+            Fonts.init(s);
+            android.widget.LinearLayout card = new android.widget.LinearLayout(s);
+            card.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+            card.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            int pad = Math.round(26 * unit);
+            card.setPadding(pad, Math.round(22 * unit), Math.round(34 * unit), Math.round(22 * unit));
+            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+            bg.setCornerRadius(36 * unit);
+            bg.setColor(0xF01A2029);
+            bg.setStroke(Math.max(1, Math.round(2 * unit)), (accent & 0x00FFFFFF) | 0x99000000);
+            card.setBackground(bg);
+            android.view.View dot = new android.view.View(s);
+            android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
+            d.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+            d.setColor(accent);
+            dot.setBackground(d);
+            android.widget.LinearLayout.LayoutParams dl = new android.widget.LinearLayout.LayoutParams(Math.round(18 * unit), Math.round(18 * unit));
+            dl.rightMargin = Math.round(20 * unit);
+            card.addView(dot, dl);
+            android.widget.LinearLayout col = new android.widget.LinearLayout(s);
+            col.setOrientation(android.widget.LinearLayout.VERTICAL);
+            android.widget.TextView t = new android.widget.TextView(s);
+            t.setText(title);
+            t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 30 * unit);
+            t.setTypeface(Fonts.get("sans-serif-medium", android.graphics.Typeface.NORMAL));
+            t.setTextColor(0xFFFFFFFF);
+            t.setSingleLine(true);
+            col.addView(t);
+            if (text != null && !text.isEmpty()) {
+                android.widget.TextView b = new android.widget.TextView(s);
+                b.setText(text);
+                b.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 23 * unit);
+                b.setTypeface(Fonts.get("sans-serif", android.graphics.Typeface.NORMAL));
+                b.setTextColor(0xCCFFFFFF);
+                b.setMaxLines(2);
+                b.setMaxWidth(Math.round(620 * unit));
+                col.addView(b);
+            }
+            card.addView(col);
+            final android.widget.FrameLayout z = new android.widget.FrameLayout(s);
+            android.widget.FrameLayout.LayoutParams cl = new android.widget.FrameLayout.LayoutParams(-2, -2);
+            z.addView(card, cl);
+            android.view.WindowManager.LayoutParams lp = new android.view.WindowManager.LayoutParams(-2, -2, 2032 /* TYPE_ACCESSIBILITY_OVERLAY */,
+                    android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                            | android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, android.graphics.PixelFormat.TRANSLUCENT);
+            lp.gravity = android.view.Gravity.TOP | android.view.Gravity.END;
+            lp.x = Math.round(64 * unit);
+            lp.y = Math.round(56 * unit);
+            wm.addView(z, lp);
+            z.setAlpha(0f);
+            z.setTranslationY(-20 * unit);
+            z.animate().alpha(1f).translationY(0).setDuration(260).withEndAction(new Runnable() {
+                @Override public void run() {
+                    z.animate().alpha(0f).setStartDelay(holdMs).setDuration(400).withEndAction(new Runnable() {
+                        @Override public void run() { try { wm.removeView(z); } catch (Exception ignored) { } }
+                    }).start();
+                }
+            }).start();
+            return true;
+        } catch (Throwable e) {
             return false;
         }
     }

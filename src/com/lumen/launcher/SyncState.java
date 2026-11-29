@@ -46,7 +46,7 @@ final class SyncState {
             "reco_filter", "reco_mode", "reco_type", "reco_hist", "tmdb_shared_ok",
             // maison, profils, sécurité, système
             "ha_url", "ha_cert", "ha_cine_open", "ha_film", "ha_pause", "ha_pinned", "ha_home", "ha_cine_apps",
-            Profiles.LIST_KEY, "avatar", "profile_ask", "pin", "phone_remote_only", "auto_update",
+            Profiles.LIST_KEY, "avatar", "screen_limit", "ha_alerts", "profile_ask", "pin", "phone_remote_only", "auto_update",
             // secrets : envoyés en clair dans l'échange chiffré, rangés chiffrés (Vault) à l'arrivée
             "tmdb_key", "pexels_key", "ha_token",
             // météo (réglages à part : « weather: »)
@@ -54,7 +54,7 @@ final class SyncState {
 
     /** Gardés sur leur TV : ils tiennent à l'appareil, à la télécommande, ou à ce qui s'y passe en ce moment. */
     static final Set<String> LOCAL = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
-            "remote_keys", "remote_ask", "remote_hint", "video_disk_gb", "video_4k", "show_perf",
+            "remote_keys", "remote_ask", "remote_hint", "screen_used", "video_disk_gb", "video_4k", "show_perf",
             Profiles.ACTIVE_KEY, "pin_fails", "pin_last_fail", "trusted_phones", "tmdb_shared", "ha_last_scene",
             "notif_seen", "setup_step", "install_help_shown", "tip_step", "watch_next_asked", "restarting",
             "who_chosen", "who_chosen_boot", "who_off",

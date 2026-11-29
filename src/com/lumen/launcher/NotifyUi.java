@@ -310,6 +310,10 @@ final class NotifyUi implements NotifyService.Listener {
             @Override public void run() { a.enterAmbient(); }
         });
         if (first == null) first = v;
+        int sl = a.timers == null ? 0 : a.timers.sleepLeft();
+        chip(row, Glyph.MOON, sl > 0 ? L.t("Veille dans ") + ScreenTime.label(sl) : L.t("Minuterie"), new Runnable() {
+            @Override public void run() { a.timers.openSleepPanel(); }
+        });
         if (!kid) chip(row, a.prefs.sounds() ? Glyph.SOUND_OFF : Glyph.SOUND, a.prefs.sounds() ? L.t("Couper les sons") : L.t("Remettre les sons"), new Runnable() {
             @Override public void run() { a.toggleSounds(); }
         });

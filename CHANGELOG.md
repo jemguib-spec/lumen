@@ -2,6 +2,15 @@
 
 Chaque version a sa section « ## version ». `tools/publish.sh` publie le texte de la section dans la GitHub Release et dans `dist/latest.json` : c'est ce que la TV affiche dans Réglages › Système › Nouveautés.
 
+## 4.41.0
+
+- **Configurer mes boutons** (Réglages › Système › Télécommande) : Lumen demande d'appuyer sur le bouton Netflix, puis Prime Video, YouTube… et relie chacun à son appli en un geste. « Passer » saute un bouton absent.
+- **Relier un bouton…** : appuie sur n'importe quel bouton (LIST, ⓘ, 📺, Guide, couleur…) et choisis sa fonction. Nouvelle fonction possible : « Entrées (HDMI, TV) ».
+- Rôles par défaut sur l'accueil, tant que tu n'as rien choisi : LIST et Guide ouvrent toutes les applis, ⓘ ouvre Reprendre, 📺 ouvre les entrées HDMI et la TV. Dans les autres applis, ces boutons gardent leur rôle.
+- **Alertes de la maison** : une porte, une fenêtre ou le garage qui s'ouvre, une fuite d'eau, de la fumée ou du gaz, la sonnette. Un message apparaît sur l'accueil, ou un bandeau par-dessus l'appli à l'écran (Netflix…) quand « Boutons de la télécommande partout » est activé. Désactivables dans Réglages › Notifications.
+- **Temps d'écran des profils enfant** : Réglages › Profils › le profil › Temps d'écran par jour (30 min à 3 h, ou illimité). Le temps compte même dans les autres applis. Un bandeau prévient 5 minutes avant ; à la fin, Lumen revient à l'écran (« C'est fini pour aujourd'hui ») et plus aucune appli ne s'ouvre sur ce profil jusqu'au lendemain.
+- **Minuterie de sommeil** : dans le volet (▲ depuis l'accueil), « Minuterie » met la TV en veille dans 15 min à 2 h. Elle prévient une minute avant.
+
 ## 4.40.0
 
 - Réglages plus simples. Sur la première page : Fond d'écran, Accueil et applis, Veille et ambiances, Sons, Notifications, Profils, Téléphone, **Langue et lisibilité** (la langue n'est plus cachée dans Accueil) et Système.
