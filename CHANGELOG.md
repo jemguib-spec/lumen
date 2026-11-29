@@ -2,6 +2,14 @@
 
 Chaque version a sa section « ## version ». `tools/publish.sh` publie le texte de la section dans la GitHub Release et dans `dist/latest.json` : c'est ce que la TV affiche dans Réglages › Système › Nouveautés.
 
+## 4.43.0
+
+- À l'affiche : une rangée d'**envies** sous les filtres : Rire, Frissons, Émotion, En famille, Court (films de moins d'1 h 40, épisodes courts), et les genres Action, Animation, Policier, Science-fiction, Documentaire, Horreur. Elle s'applique à Populaire, Top 10, Nouveautés et Mieux notés.
+- Nouveaux onglets : **Top 10** et **Ma liste**.
+- Sur la fiche d'un titre : **Ajouter à ma liste**, **J'aime**, **Pas pour moi**, **Déjà vu**. Les titres déjà vus ou écartés ne sont plus proposés. « Pour toi » part d'abord de ce que tu aimes, puis de ce que tu as ouvert.
+- **Alerte Ma liste** : quand un titre de ta liste arrive sur une de tes applis (Netflix, Prime Video…), Lumen te prévient, sur l'accueil ou par un bandeau par-dessus l'appli à l'écran. Vérifié toutes les 6 heures au plus, et juste après un ajout.
+- Fiche plus riche : durée, nombre de saisons, âge conseillé (classification française), distribution principale, et **la saga** du film en un appui.
+
 ## 4.42.0
 
 - Boutons Netflix, Prime Video, YouTube et ⚙ pour toutes les marques, plus seulement TCL : Google (Chromecast, Google TV Streamer et TV avec télécommande Google : YouTube 190, Netflix 191), Sony BRAVIA (dont les modèles qui envoient le même code pour YouTube, Prime Video et Disney+), Xiaomi Mi Box, NVIDIA SHIELD, TCL. ⚙ ouvre les Paramètres de la TV.

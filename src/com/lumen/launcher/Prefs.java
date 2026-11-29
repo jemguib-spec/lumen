@@ -429,6 +429,19 @@ final class Prefs {
     void clearRecoHistory() { sp.edit().remove("reco_hist").apply(); }
 
     /** Type dans « À l'affiche » : "" = films et séries, "movie" ou "tv". */
+    /** Envie choisie dans « À l'affiche » (RecoMoods), « » : toutes. */
+    String recoMood() { String m = sp.getString("reco_mood", ""); return RecoMoods.valid(m) ? m : ""; }
+    void setRecoMood(String m) { sp.edit().putString("reco_mood", RecoMoods.valid(m) ? m : "").apply(); }
+    /** Ma liste (RecoLists). */
+    List<RecoLists.Item> recoList() { return RecoLists.parse(sp.getString("reco_list", "")); }
+    void setRecoList(List<RecoLists.Item> l) { sp.edit().putString("reco_list", RecoLists.serialize(l)).apply(); }
+    /** Dernière vérification des applis des titres de Ma liste. */
+    long recoListChecked() { return sp.getLong("reco_list_check", 0); }
+    void setRecoListChecked(long t) { sp.edit().putLong("reco_list_check", t).apply(); }
+    /** J'aime, Pas pour moi, Déjà vu : « movie:603,tv:1399 ». */
+    java.util.Set<String> recoSet(String which) { return RecoLists.parseSet(sp.getString(recoSetKey(which), "")); }
+    void setRecoSet(String which, java.util.Set<String> s) { sp.edit().putString(recoSetKey(which), RecoLists.serializeSet(s)).apply(); }
+    private static String recoSetKey(String which) { return "likes".equals(which) ? "reco_likes" : "nope".equals(which) ? "reco_nope" : "reco_seen"; }
     String recoType() { return sp.getString("reco_type", ""); }
     void setRecoType(String t) { sp.edit().putString("reco_type", t).apply(); }
 

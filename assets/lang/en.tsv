@@ -160,7 +160,6 @@ Contraste renforcé	High contrast
 Contrôlée par 	Controlled by 
 Crédits des fonds	Background credits
 Créés par Lumen (tools/scenes.py), animations dessinées sur la TV.	Made by Lumen (tools/scenes.py), animations drawn on the TV.
-D'APRÈS CE QUE TU AS OUVERT	BASED ON WHAT YOU OPENED
 Dans le même esprit que 	In the same spirit as 
 De 	From 
 De minuit	From midnight
@@ -321,7 +320,6 @@ OK pour réafficher l'appli	OK to show the app again
 Options	Options
 Oublier les téléphones mémorisés	Forget remembered phones
 Outils et autres	Tools and others
-Ouvre quelques films ou séries depuis « À l'affiche » : Lumen te proposera ensuite des titres à ton goût (calculé sur la TV).	Open a few films or series from “Now showing”: Lumen will then suggest titles to your taste (computed on the TV).
 Ouvrir les ambiances	Open ambiences
 Ouvrir les réglages du téléphone	Open phone settings
 Ouvrir À l'affiche	Open Now showing
@@ -942,3 +940,41 @@ Bouton Prime Video	Prime Video button
 Bouton Apple TV	Apple TV button
 Bouton Pluto TV	Pluto TV button
 Pour les boutons ⚙, Netflix, Prime Video, YouTube : Réglages › Système › Télécommande › Boutons de la télécommande partout	For the ⚙, Netflix, Prime Video, YouTube buttons: Settings › System › Remote › Remote buttons everywhere
+ ans	 years
+ est arrivé sur 	 is now on 
+ min par épisode	 min per episode
+ saisons	 seasons
+ · Ma liste	 · My list
+1 saison	1 season
+Ajouté ✓	Added ✓
+Avec 	With 
+D'APRÈS TES GOÛTS	BASED ON YOUR TASTE
+Dans ta liste : Lumen te prévient quand il arrive sur tes applis	In your list: Lumen tells you when it arrives on your apps
+Dès 	Ages 
+Déjà vu	Already seen
+Déjà vu : il ne sera plus proposé	Already seen: it won't be suggested again
+J'aime	I like it
+LE TOP 10 	TOP 10 
+La saga	The saga
+MA LISTE	MY LIST
+Ma liste	My list
+Noté : « Pour toi » en tiendra compte	Noted: “For you” will take it into account
+Ouvre ou aime quelques films et séries (« J'aime » sur leur fiche) : Lumen te proposera ensuite des titres à ton goût, calculés sur la TV.	Open or like a few films and series (“I like it” on their page): Lumen will then suggest titles to your taste, worked out on the TV.
+Pas pour moi	Not for me
+Retiré de ta liste	Removed from your list
+Ta liste est vide : sur la fiche d'un titre, « Ajouter à ma liste ». Lumen te prévient quand il arrive sur tes applis.	Your list is empty: on a title's page, “Add to my list”. Lumen tells you when it arrives on your apps.
+Top 10	Top 10
+Tous publics	All ages
+Écarté : il ne sera plus proposé	Dismissed: it won't be suggested again
+Action	Action
+Animation	Animation
+Court	Short
+Documentaire	Documentary
+En famille	Family
+Frissons	Thrills
+Horreur	Horror
+Policier	Crime
+Rire	Laughs
+Science-fiction	Science fiction
+Toutes les envies	Any mood
+Émotion	Emotion

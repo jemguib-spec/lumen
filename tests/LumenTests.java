@@ -687,6 +687,25 @@ public class LumenTests {
                 && !AlertPolicy.fires("binary_sensor.porte", AlertPolicy.DOOR, "unavailable", "on")
                 && AlertPolicy.fires("event.sonnette", AlertPolicy.BELL, "2026-11-29T20:00:00", "2026-11-29T21:12:03")
                 && !AlertPolicy.fires("event.sonnette", AlertPolicy.BELL, "2026-11-29T20:00:00", "2026-11-29T20:00:00"));
+        // À l'affiche : envies traduites en filtres TMDB (genres films ≠ séries)
+        check("À l'affiche : envies → genres, durée, note ; sans équivalent séries, films seulement",
+                RecoMoods.query("rire", "movie").contains("with_genres=35") && RecoMoods.query("action", "tv").contains("with_genres=10759")
+                && RecoMoods.query("frissons", "movie").contains("27%7C53") && RecoMoods.query("horreur", "tv") == null
+                && RecoMoods.types("horreur", "").equals(java.util.Arrays.asList("movie")) && RecoMoods.types("rire", "").size() == 2
+                && RecoMoods.query("court", "movie").contains("with_runtime.lte=100") && "".equals(RecoMoods.query("", "tv"))
+                && RecoMoods.query("inconnue", "movie").isEmpty() && !RecoMoods.valid("x") && RecoMoods.valid("famille")
+                && RecoMoods.NAMES.length == RecoMoods.ALL.length && RecoMoods.NAMES[5].equals(RecoMoods.ALL[5][1]) && RecoMoods.NAMES[11].equals(RecoMoods.ALL[11][1]));
+        java.util.List<RecoLists.Item> ml = RecoLists.toggle(new java.util.ArrayList<RecoLists.Item>(), new RecoLists.Item("movie:603", "Matrix\tX", "/abc.jpg", "1999", ""));
+        ml = RecoLists.toggle(ml, new RecoLists.Item("tv:1399", "Game of Thrones", "/b.jpg", "2011", "com.netflix.ninja"));
+        java.util.List<RecoLists.Item> back = RecoLists.parse(RecoLists.serialize(ml));
+        check("À l'affiche : Ma liste relue telle quelle, le plus récent d'abord, sans caractères de séparation",
+                back.size() == 2 && "tv:1399".equals(back.get(0).id) && "MatrixX".equals(back.get(1).name) && "/abc.jpg".equals(back.get(1).poster)
+                && RecoLists.contains(back, "movie:603") && RecoLists.toggle(back, back.get(1)).size() == 1
+                && RecoLists.parse("film:1\tx\t/a\t2000").isEmpty() && RecoLists.parse("movie:5\tx\tjavascript:x\t2000").get(0).poster.isEmpty());
+        check("À l'affiche : arrivée sur une nouvelle appli repérée",
+                RecoLists.arrived("com.a", java.util.Arrays.asList("com.a", "com.b")).equals(java.util.Arrays.asList("com.b"))
+                && RecoLists.arrived("·", java.util.Arrays.asList("com.a")).size() == 1 && RecoLists.arrived("com.a", java.util.Arrays.asList("com.a")).isEmpty()
+                && RecoLists.parseSet("movie:1,bad,tv:2").size() == 2);
         java.util.List<HomeAssistant.Entity> heat = java.util.Arrays.asList(thermo, temp, hum, tempNoRoom);
         check("HA capteurs : sans choix, seulement les thermomètres des pièces ; choisis, tous",
                 HomeAssistant.shown(heat, new java.util.HashSet<String>(), 10).size() == 2

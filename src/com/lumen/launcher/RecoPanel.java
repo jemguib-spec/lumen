@@ -65,7 +65,13 @@ final class RecoPanel {
         // modes : de simples mots, le mode choisi en blanc et souligné (sobre, comme des onglets)
         final LinearLayout modes = new LinearLayout(a);
         modes.setPadding(a.u(24), a.u(4), a.u(24), a.u(6));
-        card.addView(modes);
+        HorizontalScrollView modesScroll = new HorizontalScrollView(a);
+        modesScroll.setHorizontalScrollBarEnabled(false);
+        modesScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        modesScroll.setHorizontalFadingEdgeEnabled(true);
+        modesScroll.setFadingEdgeLength(a.u(60));
+        modesScroll.addView(modes);
+        card.addView(modesScroll);
         final TextView sub = a.text(18, "sans-serif-medium", Palette.TEXT_3);
         sub.setLetterSpacing(0.12f);
         sub.setPadding(a.u(28), 0, 0, a.u(20));
@@ -80,7 +86,7 @@ final class RecoPanel {
         final String key = a.prefs.tmdbKey();
         if (key.isEmpty()) {
             seg.setVisibility(View.GONE);
-            modes.setVisibility(View.GONE);
+            modesScroll.setVisibility(View.GONE);
             sub.setText(L.t("FILMS ET SÉRIES DU MOMENT"));
             TextView how = a.text(24, "sans-serif", 0xB3FFFFFF);
             how.setText(L.t("Les films et séries les plus regardés en ce moment, sur toutes les plateformes ou seulement sur tes applis. ")
@@ -125,6 +131,16 @@ final class RecoPanel {
         chips.setPadding(a.u(20), a.u(6), a.u(20), a.u(18));
         chipsScroll.addView(chips);
         card.addView(chipsScroll);
+        // envies : humeurs (Rire, Frissons…) et genres
+        HorizontalScrollView moodScroll = new HorizontalScrollView(a);
+        moodScroll.setHorizontalScrollBarEnabled(false);
+        moodScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        moodScroll.setHorizontalFadingEdgeEnabled(true);
+        moodScroll.setFadingEdgeLength(a.u(70));
+        final LinearLayout moods = new LinearLayout(a);
+        moods.setPadding(a.u(20), 0, a.u(20), a.u(16));
+        moodScroll.addView(moods);
+        card.addView(moodScroll);
 
         ScrollView sv = new ScrollView(a);
         sv.setVerticalScrollBarEnabled(false);
@@ -171,9 +187,43 @@ final class RecoPanel {
             });
             styleChip(a, c, f[0].equals(f0), false);
         }
-        // Populaire · Nouveautés · Mieux notés · Pour toi
+        mood = a.prefs.recoMood();
+        final List<TextView> moodViews = new ArrayList<>();
+        for (int mi = 0; mi < RecoMoods.ALL.length; mi++) {
+            final String code = RecoMoods.ALL[mi][0];
+            final TextView c = a.text(20, "sans-serif-medium", Palette.TEXT);
+            c.setText(L.t(RecoMoods.NAMES[mi]));
+            c.setSingleLine(true);
+            c.setFocusable(true);
+            c.setClickable(true);
+            c.setSoundEffectsEnabled(false);
+            c.setPadding(a.u(22), a.u(9), a.u(22), a.u(10));
+            GradientDrawable bg = new GradientDrawable();
+            bg.setCornerRadius(a.u(Radius.PILL));
+            c.setBackground(bg);
+            c.setTag(code);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.rightMargin = a.u(10);
+            moods.addView(c, lp);
+            moodViews.add(c);
+            c.setOnFocusChangeListener(new View.OnFocusChangeListener() {
+                @Override public void onFocusChange(View v, boolean has) { if (has) Sounds.get(a).tick(); styleChip(a, c, code.equals(mood), has); }
+            });
+            c.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    Sounds.get(a).tock();
+                    mood = code;
+                    a.prefs.setRecoMood(code);
+                    for (TextView x : moodViews) styleChip(a, x, x.getTag().equals(mood), x.isFocused());
+                    if (lastFilter != null) load(a, card, list, sub, key, lastFilter, mine, false);
+                }
+            });
+            styleChip(a, c, code.equals(mood), false);
+        }
+        // Populaire · Top 10 · Nouveautés · Mieux notés · Pour toi · Ma liste
         mode = a.prefs.recoMode();
-        final String[][] modeList = {{Tmdb.POPULAR, L.t("Populaire")}, {Tmdb.NEW, L.t("Nouveautés")}, {Tmdb.TOP, L.t("Mieux notés")}, {Tmdb.FOR_YOU, L.t("Pour toi")}};
+        final String[][] modeList = {{Tmdb.POPULAR, L.t("Populaire")}, {Tmdb.TOP10, L.t("Top 10")}, {Tmdb.NEW, L.t("Nouveautés")},
+                {Tmdb.TOP, L.t("Mieux notés")}, {Tmdb.FOR_YOU, L.t("Pour toi")}, {Tmdb.MY_LIST, L.t("Ma liste")}};
         final List<TextView> modeViews = new ArrayList<>();
         for (final String[] md : modeList) {
             final TextView mv = a.text(22, "sans-serif-medium", Palette.TEXT_3);
@@ -259,7 +309,7 @@ final class RecoPanel {
         });
     }
 
-    private static String type = "", mode = Tmdb.POPULAR;
+    private static String type = "", mode = Tmdb.POPULAR, mood = "";
 
     private static void styleMode(MainActivity a, TextView v, boolean selected, boolean focused) {
         v.setTextColor(focused ? Palette.ON_SELECTED : selected ? 0xFFFFFFFF : Palette.TEXT_3);
@@ -313,10 +363,13 @@ final class RecoPanel {
                              final String key, final String[] filter, final List<String[]> mine, final boolean focusFirst) {
         list.removeAllViews();
         lastFilter = filter;
-        final String ty = type, md = mode;
+        final String ty = type, md = mode, mo = mood;
         String what = ty.isEmpty() ? "" : ty.equals("movie") ? "FILMS · " : "SÉRIES · ";
         String where = filter[0].isEmpty() ? "PARTOUT" : filter[0].equals("mine") ? "SUR TES APPLIS" : "SUR " + filter[1].toUpperCase(Locale.FRANCE);
-        sub.setText(what + (Tmdb.FOR_YOU.equals(md) ? L.t("D'APRÈS CE QUE TU AS OUVERT")
+        String envie = mo.isEmpty() || Tmdb.MY_LIST.equals(md) || Tmdb.FOR_YOU.equals(md) ? "" : L.t(RecoMoods.find(mo)[1]).toUpperCase(Locale.FRANCE) + " · ";
+        sub.setText(envie + what + (Tmdb.MY_LIST.equals(md) ? L.t("MA LISTE")
+                : Tmdb.TOP10.equals(md) ? L.t("LE TOP 10 ") + where
+                : Tmdb.FOR_YOU.equals(md) ? L.t("D'APRÈS TES GOÛTS")
                 : Tmdb.NEW.equals(md) ? L.t("LES NOUVEAUTÉS ") + where
                 : Tmdb.TOP.equals(md) ? L.t("LES MIEUX NOTÉS ") + where
                 : filter[0].isEmpty() ? L.t("LES PLUS REGARDÉS CETTE SEMAINE") : L.t("LES PLUS POPULAIRES ") + where));
@@ -329,18 +382,42 @@ final class RecoPanel {
                 List<Tmdb.Title> got = null;
                 String err = null;
                 try {
-                    if (Tmdb.FOR_YOU.equals(md)) {
-                        List<String> hist = a.prefs.recoHistory();
-                        if (hist.isEmpty()) err = L.t("Ouvre quelques films ou séries depuis « À l'affiche » : Lumen te proposera ensuite des titres à ton goût (calculé sur la TV).");
-                        else got = Tmdb.forYou(key, hist, ty);
-                    } else if (Tmdb.POPULAR.equals(md)) {
+                    Set<String> away = new HashSet<>(a.prefs.recoSet("seen"));
+                    away.addAll(a.prefs.recoSet("nope"));
+                    if (Tmdb.MY_LIST.equals(md)) {
+                        got = new ArrayList<>();
+                        for (RecoLists.Item it : a.prefs.recoList()) {
+                            if (!ty.isEmpty() && !ty.equals(it.type())) continue;
+                            Tmdb.Title t = new Tmdb.Title();
+                            t.id = it.tmdbId(); t.type = it.type(); t.name = it.name; t.poster = it.poster; t.year = it.year; t.overview = ""; t.backdrop = "";
+                            got.add(t);
+                        }
+                        if (got.isEmpty()) err = L.t("Ta liste est vide : sur la fiche d'un titre, « Ajouter à ma liste ». Lumen te prévient quand il arrive sur tes applis.");
+                    } else if (Tmdb.FOR_YOU.equals(md)) {
+                        // les titres aimés d'abord, puis ceux ouverts ; jamais ce qui est déjà vu ou écarté
+                        List<String> seeds = new ArrayList<>(a.prefs.recoSet("likes"));
+                        java.util.Collections.reverse(seeds);
+                        for (String h : a.prefs.recoHistory()) if (!seeds.contains(h)) seeds.add(h);
+                        if (seeds.isEmpty()) err = L.t("Ouvre ou aime quelques films et séries (« J'aime » sur leur fiche) : Lumen te proposera ensuite des titres à ton goût, calculés sur la TV.");
+                        else got = Tmdb.forYou(key, seeds, ty, away);
+                    } else if ((Tmdb.POPULAR.equals(md) || Tmdb.TOP10.equals(md)) && !mo.isEmpty()) {
+                        // une envie choisie : la découverte, filtrée par genre et durée
+                        if (filter[0].isEmpty()) got = Tmdb.discover(key, ty, Tmdb.POPULAR, null, mo);
+                        else if (filter[0].equals("mine")) got = Tmdb.discoverMine(key, ty, Tmdb.POPULAR, mine, mo);
+                        else for (String[] p : mine) if (p[0].equals(filter[0])) got = Tmdb.discover(key, ty, Tmdb.POPULAR, p, mo);
+                    } else if (Tmdb.POPULAR.equals(md) || Tmdb.TOP10.equals(md)) {
                         if (filter[0].isEmpty()) got = Tmdb.trending(key, ty);
                         else if (filter[0].equals("mine")) got = Tmdb.mine(key, mine, ty);
                         else for (String[] p : mine) if (p[0].equals(filter[0])) got = Tmdb.onProvider(key, p, 10, ty);
                     } else {
-                        if (filter[0].isEmpty()) got = Tmdb.discover(key, ty, md, null);
-                        else if (filter[0].equals("mine")) got = Tmdb.discoverMine(key, ty, md, mine);
-                        else for (String[] p : mine) if (p[0].equals(filter[0])) got = Tmdb.discover(key, ty, md, p);
+                        if (filter[0].isEmpty()) got = Tmdb.discover(key, ty, md, null, mo);
+                        else if (filter[0].equals("mine")) got = Tmdb.discoverMine(key, ty, md, mine, mo);
+                        else for (String[] p : mine) if (p[0].equals(filter[0])) got = Tmdb.discover(key, ty, md, p, mo);
+                    }
+                    if (got != null && !Tmdb.MY_LIST.equals(md)) {
+                        List<Tmdb.Title> kept = new ArrayList<>();
+                        for (Tmdb.Title t : got) if (!away.contains(t.type + ":" + t.id)) kept.add(t);
+                        got = Tmdb.TOP10.equals(md) && kept.size() > 10 ? new ArrayList<>(kept.subList(0, 10)) : kept;
                     }
                 } catch (Net.HttpError e) {
                     err = e.code == 401 ? KEY_REFUSED : L.t("Service indisponible pour l'instant");
@@ -352,7 +429,7 @@ final class RecoPanel {
                 final String error = err;
                 a.h.post(new Runnable() {
                     @Override public void run() {
-                        if (!card.isAttachedToWindow() || lastFilter != filter || !ty.equals(type) || !md.equals(mode)) return; // filtre changé entre-temps
+                        if (!card.isAttachedToWindow() || lastFilter != filter || !ty.equals(type) || !md.equals(mode) || !mo.equals(mood)) return; // filtre changé entre-temps
                         list.removeAllViews();
                         if (titles == null || titles.isEmpty()) {
                             wait.setText(error != null ? error : L.t("Rien à afficher avec ce filtre · essaie « Partout » ou un autre type"));
@@ -678,6 +755,12 @@ final class RecoPanel {
         meta.setPadding(a.u(28), a.u(8), a.u(20), a.u(22));
         list.addView(meta);
 
+        // durée, âge conseillé, saisons, distribution : remplis dès que TMDB répond
+        final TextView facts = a.text(20, "sans-serif", Palette.TEXT_2);
+        facts.setPadding(a.u(28), 0, a.u(20), a.u(18));
+        facts.setLineSpacing(a.u(6), 1f);
+        facts.setVisibility(View.GONE);
+        list.addView(facts);
         final LinearLayout actions = new LinearLayout(a);
         actions.setOrientation(LinearLayout.VERTICAL);
         list.addView(actions);
@@ -686,6 +769,36 @@ final class RecoPanel {
         wait.setPadding(a.u(28), 0, 0, a.u(12));
         actions.addView(wait);
 
+        // Ma liste et goûts : gardés sur la TV
+        final String tid = t.type + ":" + t.id;
+        list.addView(a.iconRow(Glyph.PLUS, L.t("Ma liste"), new MainActivity.Value() {
+            @Override public String get() { return RecoLists.contains(a.prefs.recoList(), tid) ? L.t("Ajouté ✓") : L.t("Ajouter"); }
+        }, new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                boolean had = RecoLists.contains(a.prefs.recoList(), tid);
+                a.prefs.setRecoList(RecoLists.toggle(a.prefs.recoList(), new RecoLists.Item(tid, t.name, t.poster, t.year, "")));
+                a.showNotice(had ? L.t("Retiré de ta liste") : L.t("Dans ta liste : Lumen te prévient quand il arrive sur tes applis"), 3200);
+                WatchList.checkSoon(a);
+            }
+        }, false), a.rowLp());
+        list.addView(a.iconRow(Glyph.STAR, L.t("J'aime"), new MainActivity.Value() {
+            @Override public String get() { return a.prefs.recoSet("likes").contains(tid) ? "✓" : ""; }
+        }, new View.OnClickListener() {
+            @Override public void onClick(View v) { toggleSet(a, "likes", tid, "nope"); }
+        }, false), a.rowLp());
+        list.addView(a.iconRow(Glyph.CLOSE, L.t("Pas pour moi"), new MainActivity.Value() {
+            @Override public String get() { return a.prefs.recoSet("nope").contains(tid) ? "✓" : ""; }
+        }, new View.OnClickListener() {
+            @Override public void onClick(View v) { toggleSet(a, "nope", tid, "likes"); }
+        }, false), a.rowLp());
+        list.addView(a.iconRow(Glyph.HIDE, L.t("Déjà vu"), new MainActivity.Value() {
+            @Override public String get() { return a.prefs.recoSet("seen").contains(tid) ? "✓" : ""; }
+        }, new View.OnClickListener() {
+            @Override public void onClick(View v) { toggleSet(a, "seen", tid, null); }
+        }, false), a.rowLp());
+        final LinearLayout sagaBox = new LinearLayout(a);
+        sagaBox.setOrientation(LinearLayout.VERTICAL);
+        list.addView(sagaBox);
         // toujours présents : titres similaires, recherche de la TV, retour
         list.addView(a.iconRow(Glyph.SPARK, L.t("Titres similaires"), null, new View.OnClickListener() {
             @Override public void onClick(View v) { similar(a, list, t, key); }
@@ -706,11 +819,28 @@ final class RecoPanel {
                 try { for (String[] p : Tmdb.providersOf(key, t)) { boolean dup = false; for (String[] q : ps) if (q[0].equals(p[0])) dup = true; if (!dup) ps.add(p); } }
                 catch (Exception ignored) { }
                 final String trailer = Tmdb.trailer(key, t);
+                Tmdb.Details dd = null;
+                try { dd = Tmdb.details(key, t); } catch (Exception ignored) { }
+                final Tmdb.Details det = dd;
                 final Set<String> have = visiblePackages(a);
                 final List<String[]> provs = ps;
                 a.h.post(new Runnable() {
                     @Override public void run() {
                         if (!actions.isAttachedToWindow()) return;
+                        if (det != null) {
+                            String f = facts(det, t);
+                            if (!f.isEmpty()) { facts.setText(f); facts.setVisibility(View.VISIBLE); }
+                            if (!det.collectionId.isEmpty()) {
+                                final String cid = det.collectionId, cname = det.collectionName;
+                                sagaBox.addView(a.iconRow(Glyph.GRID, L.t("La saga"), new MainActivity.Value() {
+                                    @Override public String get() { return cname + "   ›"; }
+                                }, new View.OnClickListener() {
+                                    @Override public void onClick(View v) {
+                                        titles(a, list, key, cname, new Loader() { @Override public List<Tmdb.Title> load() throws Exception { return Tmdb.collection(key, cid); } });
+                                    }
+                                }, false), a.rowLp());
+                            }
+                        }
                         actions.removeAllViews();
                         View first = null;
                         for (final String[] p : provs) {
@@ -751,7 +881,18 @@ final class RecoPanel {
     }
 
     /** « Titres similaires » : la liste se remplit des titres proches ; Retour revient à la fiche. */
+    /** Une liste de titres à charger (titres similaires, saga). */
+    private interface Loader { List<Tmdb.Title> load() throws Exception; }
+
+    /** « Dans le même esprit que… » */
     private static void similar(final MainActivity a, final LinearLayout list, final Tmdb.Title t, final String key) {
+        titles(a, list, key, L.t("Dans le même esprit que ") + t.name, new Loader() {
+            @Override public List<Tmdb.Title> load() throws Exception { return Tmdb.similar(key, t); }
+        });
+    }
+
+    /** La liste se remplit de titres (similaires, saga) ; Retour revient à la fiche. */
+    private static void titles(final MainActivity a, final LinearLayout list, final String key, String heading, final Loader loader) {
         final List<View> saved = new ArrayList<>();
         for (int i = 0; i < list.getChildCount(); i++) saved.add(list.getChildAt(i));
         final View focused = a.getCurrentFocus();
@@ -766,14 +907,14 @@ final class RecoPanel {
         };
         list.removeAllViews();
         final TextView head = a.text(18, "sans-serif-medium", Palette.TEXT_3);
-        head.setText((L.t("Dans le même esprit que ") + t.name).toUpperCase(Locale.FRANCE));
+        head.setText(heading.toUpperCase(Locale.FRANCE));
         head.setLetterSpacing(0.06f);
         head.setPadding(a.u(28), a.u(8), a.u(20), a.u(16));
         list.addView(head);
         io.execute(new Runnable() {
             @Override public void run() {
                 List<Tmdb.Title> got = null;
-                try { got = Tmdb.similar(key, t); } catch (Exception ignored) { }
+                try { got = loader.load(); } catch (Exception ignored) { }
                 final List<Tmdb.Title> titles = got;
                 a.h.post(new Runnable() {
                     @Override public void run() {
@@ -795,6 +936,42 @@ final class RecoPanel {
                 });
             }
         });
+    }
+
+    /** « 2 h 16 · Tous publics · 3 saisons » puis « Avec … ». */
+    private static String facts(Tmdb.Details d, Tmdb.Title t) {
+        StringBuilder b = new StringBuilder();
+        if (d.runtime > 0) b.append("movie".equals(t.type) ? ScreenTime.label(d.runtime) : d.runtime + L.t(" min par épisode"));
+        if (d.seasons > 0) b.append(b.length() > 0 ? "  ·  " : "").append(d.seasons == 1 ? L.t("1 saison") : d.seasons + L.t(" saisons"));
+        String age = certName(d.cert);
+        if (!age.isEmpty()) b.append(b.length() > 0 ? "  ·  " : "").append(age);
+        if (!d.cast.isEmpty()) {
+            b.append(b.length() > 0 ? "\n" : "").append(L.t("Avec ")).append(android.text.TextUtils.join(", ", d.cast));
+        }
+        return b.toString();
+    }
+
+    /** Classification française : « U » ou « TP » → Tous publics, « 12 » → Déconseillé aux moins de 12 ans. */
+    static String certName(String c) {
+        if (c == null || c.trim().isEmpty()) return "";
+        String x = c.trim().toUpperCase(Locale.ROOT).replace("+", "").replace("-", "");
+        if (x.equals("U") || x.equals("TP") || x.equals("TOUS PUBLICS") || x.equals("0") || x.equals("AL")) return L.t("Tous publics");
+        if (x.matches("[0-9]{1,2}")) return L.t("Dès ") + x + L.t(" ans");
+        return "";
+    }
+
+    /** J'aime, Pas pour moi, Déjà vu : bascule ; « J'aime » et « Pas pour moi » s'excluent. */
+    private static void toggleSet(MainActivity a, String which, String tid, String opposite) {
+        Set<String> s = new java.util.LinkedHashSet<>(a.prefs.recoSet(which));
+        boolean on = !s.remove(tid);
+        if (on) s.add(tid);
+        a.prefs.setRecoSet(which, s);
+        if (on && opposite != null) {
+            Set<String> o = new java.util.LinkedHashSet<>(a.prefs.recoSet(opposite));
+            if (o.remove(tid)) a.prefs.setRecoSet(opposite, o);
+        }
+        if (on) a.showNotice("seen".equals(which) ? L.t("Déjà vu : il ne sera plus proposé") : "nope".equals(which)
+                ? L.t("Écarté : il ne sera plus proposé") : L.t("Noté : « Pour toi » en tiendra compte"), 2600);
     }
 
     private static void playTrailer(MainActivity a, String videoKey) {

@@ -143,20 +143,24 @@ final class Tmdb {
 
     // ------------------------------------------------------------------ modes : nouveautés, mieux notés
 
-    static final String POPULAR = "popular", NEW = "new", TOP = "top", FOR_YOU = "foryou";
+    static final String POPULAR = "popular", NEW = "new", TOP = "top", FOR_YOU = "foryou", TOP10 = "top10", MY_LIST = "mylist";
 
     /**
      * Découverte selon le mode, partout (abonnements disponibles en France) ou sur un service.
      * provider null = partout.
      */
-    static List<Title> discover(String key, String type, String mode, String[] provider) throws Exception {
+    static List<Title> discover(String key, String type, String mode, String[] provider) throws Exception { return discover(key, type, mode, provider, ""); }
+
+    /** mood : envie (RecoMoods) — genres, durée ; les types sans équivalent sont sautés. */
+    static List<Title> discover(String key, String type, String mode, String[] provider, String mood) throws Exception {
         List<Title> out = new ArrayList<>();
-        String[] types = type.isEmpty() ? new String[]{"movie", "tv"} : new String[]{type};
+        List<String> types = RecoMoods.types(mood, type);
         List<List<Title>> per = new ArrayList<>();
         String today = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(new java.util.Date());
         for (String ty : types) {
             StringBuilder q = new StringBuilder("/discover/").append(ty).append("?watch_region=FR&with_watch_monetization_types=flatrate");
             if (provider != null) q.append("&with_watch_providers=").append(provider[1]);
+            q.append(RecoMoods.query(mood, ty));
             String date = "movie".equals(ty) ? "primary_release_date" : "first_air_date";
             if (NEW.equals(mode)) q.append("&sort_by=").append(date).append(".desc&").append(date).append(".lte=").append(today).append("&vote_count.gte=15");
             else if (TOP.equals(mode)) q.append("&sort_by=vote_average.desc&vote_count.gte=").append(provider == null ? 2000 : 300);
@@ -168,9 +172,11 @@ final class Tmdb {
     }
 
     /** Sur toutes mes applis, selon le mode (les meilleurs de chaque service, mêlés, sans doublon). */
-    static List<Title> discoverMine(String key, String type, String mode, List<String[]> providers) throws Exception {
+    static List<Title> discoverMine(String key, String type, String mode, List<String[]> providers) throws Exception { return discoverMine(key, type, mode, providers, ""); }
+
+    static List<Title> discoverMine(String key, String type, String mode, List<String[]> providers, String mood) throws Exception {
         List<List<Title>> per = new ArrayList<>();
-        for (String[] p : providers) { try { per.add(discover(key, type, mode, p)); } catch (Exception ignored) { } }
+        for (String[] p : providers) { try { per.add(discover(key, type, mode, p, mood)); } catch (Exception ignored) { } }
         List<Title> out = new ArrayList<>();
         Set<String> seen = new HashSet<>();
         for (int i = 0; i < 20 && out.size() < 24; i++)
@@ -187,10 +193,14 @@ final class Tmdb {
      * « Pour toi » : à partir des derniers titres ouverts depuis Lumen (gardés sur la TV seulement),
      * les recommandations de chacun, mêlées, sans ce que tu as déjà ouvert.
      */
-    static List<Title> forYou(String key, List<String> history, String type) throws Exception {
+    static List<Title> forYou(String key, List<String> history, String type) throws Exception { return forYou(key, history, type, new HashSet<String>()); }
+
+    /** seeds : titres aimés d'abord, puis ouverts ; exclude : déjà vus, pas pour moi (jamais proposés). */
+    static List<Title> forYou(String key, List<String> history, String type, Set<String> exclude) throws Exception {
         List<List<Title>> per = new ArrayList<>();
         Set<String> seen = new HashSet<>(history);
-        for (int i = 0; i < history.size() && i < 4; i++) {
+        seen.addAll(exclude);
+        for (int i = 0; i < history.size() && i < 5; i++) {
             String[] p = history.get(i).split(":");
             if (p.length != 2) continue;
             Title t = new Title();
@@ -206,6 +216,59 @@ final class Tmdb {
                 if ((type.isEmpty() || type.equals(x.type)) && seen.add(x.type + ":" + x.id)) out.add(x);
             }
         return out;
+    }
+
+    /** Détails d'une fiche : durée, âge conseillé en France, distribution, saga, saisons. */
+    static final class Details {
+        int runtime, seasons;
+        String cert = "", collectionId = "", collectionName = "";
+        final List<String> cast = new ArrayList<>();
+    }
+
+    static Details details(String key, Title t) throws Exception {
+        boolean movie = "movie".equals(t.type);
+        JSONObject o = get("/" + t.type + "/" + t.id + "?append_to_response=credits," + (movie ? "release_dates" : "content_ratings"), key);
+        Details d = new Details();
+        if (movie) d.runtime = o.optInt("runtime", 0);
+        else {
+            JSONArray rt = o.optJSONArray("episode_run_time");
+            if (rt != null && rt.length() > 0) d.runtime = rt.optInt(0, 0);
+            d.seasons = o.optInt("number_of_seasons", 0);
+        }
+        JSONObject col = o.optJSONObject("belongs_to_collection");
+        if (col != null && col.optLong("id") > 0) { d.collectionId = String.valueOf(col.optLong("id")); d.collectionName = col.optString("name"); }
+        JSONObject credits = o.optJSONObject("credits");
+        JSONArray cast = credits == null ? null : credits.optJSONArray("cast");
+        for (int i = 0; cast != null && i < cast.length() && d.cast.size() < 4; i++) {
+            String n = cast.optJSONObject(i) == null ? "" : cast.optJSONObject(i).optString("name");
+            if (!n.isEmpty()) d.cast.add(n);
+        }
+        // âge conseillé : la classification française
+        JSONObject ratings = o.optJSONObject(movie ? "release_dates" : "content_ratings");
+        JSONArray rs = ratings == null ? null : ratings.optJSONArray("results");
+        for (int i = 0; rs != null && i < rs.length(); i++) {
+            JSONObject r = rs.optJSONObject(i);
+            if (r == null || !"FR".equals(r.optString("iso_3166_1"))) continue;
+            if (movie) {
+                JSONArray rd = r.optJSONArray("release_dates");
+                for (int k = 0; rd != null && k < rd.length() && d.cert.isEmpty(); k++) d.cert = rd.optJSONObject(k).optString("certification", "");
+            } else d.cert = r.optString("rating", "");
+        }
+        return d;
+    }
+
+    /** Les films d'une saga, dans l'ordre de sortie. */
+    static List<Title> collection(String key, String id) throws Exception {
+        if (!id.matches("[0-9]{1,10}")) return new ArrayList<>();
+        JSONObject o = get("/collection/" + id, key);
+        JSONArray parts = o.optJSONArray("parts");
+        JSONObject wrap = new JSONObject();
+        wrap.put("results", parts == null ? new JSONArray() : parts);
+        List<Title> l = parse(wrap, "movie", null);
+        java.util.Collections.sort(l, new java.util.Comparator<Title>() {
+            @Override public int compare(Title x, Title y) { return x.year.compareTo(y.year); }
+        });
+        return l;
     }
 
     /** Bande-annonce YouTube (clé vidéo), en français de préférence ; null s'il n'y en a pas. */

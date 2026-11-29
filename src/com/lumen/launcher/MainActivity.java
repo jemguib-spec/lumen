@@ -291,6 +291,7 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
                 @Override public void run() { if (resumedNow) showNotice(L.t("Pour les boutons ⚙, Netflix, Prime Video, YouTube : Réglages › Système › Télécommande › Boutons de la télécommande partout"), 9000); }
             }, 4000);
         }
+        WatchList.maybeCheck(this); // Ma liste : un titre arrivé sur une de tes applis (toutes les 6 h au plus)
         // temps d'écran fini (profil enfant) : on le redit à chaque retour sur l'accueil
         if (timers != null && (pendingTimeUp || timers.activeOver())) {
             pendingTimeUp = false;
