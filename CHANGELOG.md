@@ -2,6 +2,17 @@
 
 Chaque version a sa section « ## version ». `tools/publish.sh` publie le texte de la section dans la GitHub Release et dans `dist/latest.json` : c'est ce que la TV affiche dans Réglages › Système › Nouveautés.
 
+## 4.50.0
+
+**Ciné-Match : ton film en 5 minutes.**
+
+- **Plus rapide** : les titres se chargent dès l'ouverture, pendant l'écran de départ, et toutes les recherches partent en même temps. L'affiche du titre suivant se prépare pendant que tu regardes la carte. Les cartes passent plus vite.
+- **Seulement ce que tu peux regarder ce soir** : plus de titre « Pas sur tes applis », chaque carte compte.
+- **Lumen s'adapte pendant la séance** : deux « non » à l'horreur, et l'horreur recule tout de suite ; un genre qui te plaît avance.
+- **Ça se conclut** : au 3ᵉ « oui », le duel démarre tout seul et désigne celui de ce soir. À 4 minutes, Lumen fait choisir : duel entre tes coups de cœur, ton seul coup de cœur, ou « Le choix de Lumen ». Retour depuis le duel : on continue à chercher (2 minutes de plus).
+- **L'objectif est affiché** : « ♥ 2 / 3 · ton film en 3 min ».
+- **Choisis pour moi** (écran de départ) : pas envie de chercher ? Lumen propose directement le titre qu'il te conseille le plus, avec « Regarder sur… ».
+
 ## 4.49.1
 
 - À l'affiche : **Tout · Films · Séries** directement dans la barre du haut, à côté de Filtres. Un appui suffit, sans ouvrir les filtres. Le bouton Filtres devient plus court (« Filtres », ou « Filtres · Netflix · Rire » quand un filtre est choisi).

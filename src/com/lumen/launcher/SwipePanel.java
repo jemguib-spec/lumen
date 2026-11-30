@@ -37,7 +37,16 @@ import java.util.concurrent.Executors;
 final class SwipePanel {
     private static final ExecutorService io = Executors.newSingleThreadExecutor();
     private static final ExecutorService img = Executors.newFixedThreadPool(2);
-    private static final int DUEL_AFTER = 4, POOL_LOW = 12;
+    /** 3 « oui » : on passe au duel ; à 4 minutes, Lumen fait choisir (le but : un film en 5 minutes). */
+    private static final int DUEL_AFTER = 3, POOL_LOW = 12;
+    private static final long GOAL_MS = 4 * 60_000L, GOAL_SHOWN_MIN = 5;
+    /** Début de la séance (0 : pas encore commencée) ; en séance de cartes ; choisir dès que le réservoir est prêt. */
+    private long sessionStart;
+    private boolean swiping, pickWhenReady;
+    /** Type du préchargement (lancé dès l'ouverture, pendant l'écran de départ). */
+    private String prefetchType;
+    /** Ce soir : genres refusés ou aimés pendant cette séance (Lumen s'adapte tout de suite, sans attendre d'apprendre). */
+    private final Map<Integer, Integer> sesNo = new HashMap<>(), sesYes = new HashMap<>();
 
     private final MainActivity a;
     private final String key;
@@ -169,6 +178,9 @@ final class SwipePanel {
         updateCount();
         type = a.prefs.matchType();
         if (presetType != null) { type = presetType; mood = presetMood; presetType = presetMood = null; }
+        // les titres se chargent déjà pendant l'écran de départ : la première carte arrive aussitôt
+        prefetchType = type;
+        if (mood.isEmpty()) refill(false);
         if (!ask && PhoneDuo.on() && a.prefs.hasProfiles())
             askPartner(new Runnable() { @Override public void run() { start(); } }); // à deux : avec quel profil ?
         else if (ask) chooseType(); else start();
@@ -182,6 +194,7 @@ final class SwipePanel {
     private void chooseType() {
         stageBox.removeAllViews();
         backAction = null;
+        swiping = false;
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -190,7 +203,7 @@ final class SwipePanel {
         t.setGravity(Gravity.CENTER);
         box.addView(t);
         TextView s = a.text(24, "sans-serif", Palette.TEXT_2);
-        s.setText(L.t("Un titre à la fois : ◀ non, ▶ oui, ▼ déjà vu. Lumen apprend tes goûts."));
+        s.setText(L.t("Ton film en 5 minutes : ◀ non, ▶ oui, ▼ déjà vu. Au 3ᵉ oui, le duel désigne celui de ce soir."));
         s.setGravity(Gravity.CENTER);
         s.setPadding(0, a.u(12), 0, a.u(12));
         box.addView(s);
@@ -245,6 +258,7 @@ final class SwipePanel {
         box.addView(row);
         LinearLayout more = new LinearLayout(a);
         more.setGravity(Gravity.CENTER);
+        small(more, L.t("Choisis pour moi"), new Runnable() { @Override public void run() { updateTitle(); chooseForMe(); } });
         small(more, L.t("Mes goûts"), new Runnable() { @Override public void run() { myTastes(); } });
         if (!kid) small(more, a.prefs.matchCalibrated() ? L.t("Refaire connaissance") : L.t("Faisons connaissance"), new Runnable() {
             @Override public void run() { calibrate(); }
@@ -262,10 +276,20 @@ final class SwipePanel {
         backAction = null;
         setDuel(false);
         updateTitle();
+        if (!type.equals(prefetchType) || !mood.isEmpty()) { resetPool(); prefetchType = null; } // autre choix que le préchargement
         // la première fois : quelques titres connus à noter, pour que les conseils soient bons tout de suite
         if (!kid && !PhoneDuo.active() && !a.prefs.matchCalibrated() && model.votes < 8) { calibrate(); return; }
+        beginSwiping();
+    }
+
+    /** La séance de cartes commence : l'horloge des 5 minutes part. */
+    private void beginSwiping() {
         hint.setText(L.t("◀ Non     ▶ Oui     ▼ Déjà vu     ▲ Bande-annonce     OK On regarde ça"));
         stageKeys.requestFocus();
+        swiping = true;
+        sessionStart = android.os.SystemClock.uptimeMillis();
+        updateCount();
+        if (!pool.isEmpty()) { next(); return; }
         message(L.t("Je cherche des titres pour toi…"));
         refill(true);
     }
@@ -279,6 +303,57 @@ final class SwipePanel {
     }
 
     private String partnerName;
+
+    /** Retour depuis le duel ou le titre de ce soir : on continue à chercher (2 minutes de plus si l'heure était passée). */
+    private final Runnable keepLooking = new Runnable() {
+        @Override public void run() {
+            setDuel(false);
+            swiping = true;
+            long now = android.os.SystemClock.uptimeMillis();
+            if (now - sessionStart >= GOAL_MS - 30_000L) sessionStart = now - GOAL_MS + 120_000L;
+            hint.setText(L.t("◀ Non     ▶ Oui     ▼ Déjà vu     ▲ Bande-annonce     OK On regarde ça"));
+            stageKeys.requestFocus();
+            current = null;
+            next();
+        }
+    };
+
+    /** L'heure est venue : le duel entre tes coups de cœur, ton seul coup de cœur, ou le choix de Lumen. */
+    private void decide() {
+        swiping = false;
+        if (liked.size() >= 2) {
+            a.showNotice(L.t("C'est l'heure de choisir !"), 2500);
+            duel(new ArrayList<>(liked));
+        } else if (liked.size() == 1) winner(liked.get(0));
+        else chooseForMeNow();
+    }
+
+    /** « Choisis pour moi » : le titre que Lumen te conseille le plus, tout de suite. */
+    private void chooseForMe() {
+        swiping = false;
+        if (!pool.isEmpty() && !loading) { chooseForMeNow(); return; }
+        setDuel(false);
+        stageKeys.requestFocus();
+        message(L.t("Je cherche le meilleur titre pour toi…"));
+        hint.setText("");
+        pickWhenReady = true;
+        refill(false); // si le préchargement est en cours, il choisira en arrivant
+    }
+
+    private void chooseForMeNow() {
+        if (pool.isEmpty()) { message(L.t("Rien à proposer pour l'instant · essaie une autre envie")); setDuel(false); return; }
+        int best = -1;
+        double top = -1e9;
+        for (int k = 0; k < pool.size(); k++) {
+            Tmdb.Title t = pool.get(k);
+            boolean avail = t.provider != null || mine.isEmpty() || onMine.contains(t.type + ":" + t.id);
+            TasteModel.Traits tr = TasteModel.withContext(Tmdb.traits(null, t, false, avail), ctx);
+            double sc = partnerModel != null ? TasteModel.together(model, partnerModel, tr) : model.score(tr);
+            if (sc > top) { top = sc; best = k; }
+        }
+        Tmdb.Title t = pool.remove(best);
+        winner(t, L.t("LE CHOIX DE LUMEN"));
+    }
 
     /** Retour sur un écran à pastilles (Mes goûts, choix du partenaire) : revenir plutôt que tout fermer. */
     private Runnable backAction;
@@ -354,6 +429,7 @@ final class SwipePanel {
     /** 12 titres très connus, de genres variés : « Tu l'as vu ? » ◀ pas aimé, ▼ pas vu, ▶ adoré. */
     private void calibrate() {
         backAction = null;
+        swiping = false;
         setDuel(false);
         stageKeys.requestFocus();
         message(L.t("Je choisis des titres connus…"));
@@ -499,12 +575,8 @@ final class SwipePanel {
         calib = null;
         a.prefs.setMatchCalibrated(true);
         if (thanks) a.showNotice(L.t("Merci ! Lumen te connaît un peu mieux"), 3000);
-        hint.setText(L.t("◀ Non     ▶ Oui     ▼ Déjà vu     ▲ Bande-annonce     OK On regarde ça"));
-        stageKeys.requestFocus();
-        message(L.t("Je cherche des titres pour toi…"));
-        pool.clear(); // le réservoir suit les goûts tout juste appris
-        page = 1;
-        refill(true);
+        resetPool(); // le réservoir suit les goûts tout juste appris
+        beginSwiping();
     }
 
     // ------------------------------------------------------------------ mes goûts
@@ -709,7 +781,13 @@ final class SwipePanel {
 
     private void updateCount() {
         int n = liked.size();
-        count.setText((PhoneDuo.active() ? L.t("À deux") + "   ·   " : "") + (n == 0 ? "" : "♥  " + n));
+        // l'objectif, visible : 3 coups de cœur puis le duel, ou Lumen fait choisir avant 5 minutes
+        String goal = "";
+        if (swiping && sessionStart > 0) {
+            long left = GOAL_SHOWN_MIN - (android.os.SystemClock.uptimeMillis() - sessionStart) / 60_000L;
+            goal = "♥  " + n + " / " + DUEL_AFTER + "     " + (left <= 1 ? L.t("on choisit bientôt") : L.t("ton film en ") + left + L.t(" min"));
+        } else if (n > 0) goal = "♥  " + n;
+        count.setText((PhoneDuo.active() ? L.t("À deux") + "   ·   " : "") + goal);
     }
 
     private void message(String text) {
@@ -722,80 +800,123 @@ final class SwipePanel {
 
     // ------------------------------------------------------------------ réservoir de candidats
 
+    /** Recherches TMDB en parallèle : la première carte arrive vite. */
+    private static final ExecutorService net = Executors.newFixedThreadPool(5);
+    /** Change quand le réservoir repart de zéro (autre type, autre envie) : les réponses d'avant sont ignorées. */
+    private int generation;
+
+    private interface Fetch { List<Tmdb.Title> get() throws Exception; }
+
+    /** Repart de zéro (autre type ou autre envie que ceux du préchargement). */
+    private void resetPool() {
+        generation++;
+        pool.clear();
+        onMine.clear();
+        page = 1;
+        loading = false;
+    }
+
     private void refill(final boolean showWhenReady) {
         if (loading) return;
         loading = true;
+        final int gen = generation;
         final int p = page++;
+        final String ty0 = type;
         final List<String> genres = model.topGenres(3);
         final List<String> seeds = new ArrayList<>(a.prefs.recoSet("likes"));
         java.util.Collections.reverse(seeds);
         // pour chercher plus finement : tes thèmes (mots-clés), tes réalisateurs et acteurs préférés
         final List<String> themes = model.top("k:", 3), directors = model.top("m:", 2), actors = model.top("c:", 3);
         final String envie = "surprise".equals(mood) ? "" : mood;
+        // copie prise ici (fil de l'écran) : le réservoir change pendant que les recherches tournent
+        final Set<String> known = new HashSet<>();
+        for (Tmdb.Title t : pool) known.add(t.type + ":" + t.id);
+        final Set<String> shownNow = new HashSet<>(shown), awayNow = new HashSet<>(away);
         io.execute(new Runnable() {
             @Override public void run() {
-                List<Tmdb.Title> got = new ArrayList<>();
                 final Set<String> mineIds = new HashSet<>();
                 List<String[]> where = new ArrayList<>(mine);
                 if (where.isEmpty()) where.add(null); // pas d'appli connue : partout
                 // toutes tes applis en une recherche (« 8|119 »)
                 StringBuilder all = new StringBuilder();
                 for (String[] m : mine) all.append(all.length() > 0 ? "|" : "").append(m[1]);
-                String onApps = all.length() > 0 ? "&with_watch_providers=" + all : "";
-                try {
-                    if (kid) got.addAll(Tmdb.discoverMine(key, type, Tmdb.POPULAR, mine, "enfants"));
-                    else {
-                        for (String ty : RecoMoods.types(envie, type)) {
-                            String mq = RecoMoods.query(envie, ty);
-                            if (mq == null) continue;
-                            for (String[] pr : where) {
-                                try { got.addAll(Tmdb.discoverQuery(key, ty, pr, mq, p, "popularity.desc")); } catch (Exception ignored) { }
-                                try { got.addAll(Tmdb.discoverQuery(key, ty, pr, mq, p, "vote_average.desc")); } catch (Exception ignored) { }
-                                if (!genres.isEmpty() && envie.isEmpty()) {
-                                    try { got.addAll(Tmdb.discoverPage(key, ty, pr, android.text.TextUtils.join("|", genres), p, "popularity.desc")); } catch (Exception ignored) { }
-                                }
-                            }
-                            // tes thèmes préférés (braquage, voyage dans le temps…), sur toutes tes applis
-                            List<Tmdb.Title> fine = new ArrayList<>();
-                            if (!themes.isEmpty()) try { fine.addAll(Tmdb.discoverQuery(key, ty, null, mq + onApps + "&with_keywords=" + android.text.TextUtils.join("|", themes), p, "popularity.desc")); } catch (Exception ignored) { }
-                            // tes réalisateurs et acteurs préférés (films seulement : TMDB ne le permet pas pour les séries)
-                            if ("movie".equals(ty)) {
-                                if (!directors.isEmpty()) try { fine.addAll(Tmdb.discoverQuery(key, ty, null, mq + onApps + "&with_crew=" + android.text.TextUtils.join("|", directors), p, "popularity.desc")); } catch (Exception ignored) { }
-                                if (!actors.isEmpty()) try { fine.addAll(Tmdb.discoverQuery(key, ty, null, mq + onApps + "&with_cast=" + android.text.TextUtils.join("|", actors), p, "popularity.desc")); } catch (Exception ignored) { }
-                            }
-                            if (!onApps.isEmpty()) for (Tmdb.Title t : fine) mineIds.add(t.type + ":" + t.id);
-                            got.addAll(fine);
+                final String onApps = all.length() > 0 ? "&with_watch_providers=" + all : "";
+                List<Fetch> jobs = new ArrayList<>(), onAppsJobs = new ArrayList<>();
+                if (kid) jobs.add(new Fetch() { public List<Tmdb.Title> get() throws Exception { return Tmdb.discoverMine(key, ty0, Tmdb.POPULAR, mine, "enfants"); } });
+                else {
+                    for (final String ty : RecoMoods.types(envie, ty0)) {
+                        final String mq = RecoMoods.query(envie, ty);
+                        if (mq == null) continue;
+                        for (final String[] pr : where) {
+                            jobs.add(new Fetch() { public List<Tmdb.Title> get() throws Exception { return Tmdb.discoverQuery(key, ty, pr, mq, p, "popularity.desc"); } });
+                            jobs.add(new Fetch() { public List<Tmdb.Title> get() throws Exception { return Tmdb.discoverQuery(key, ty, pr, mq, p, "vote_average.desc"); } });
+                            if (!genres.isEmpty() && envie.isEmpty())
+                                jobs.add(new Fetch() { public List<Tmdb.Title> get() throws Exception { return Tmdb.discoverPage(key, ty, pr, android.text.TextUtils.join("|", genres), p, "popularity.desc"); } });
                         }
-                        // proches de ce que tu aimes (les plus récents d'abord)
-                        for (int i = 0; i < seeds.size() && i < 3; i++) {
-                            String[] s = seeds.get((i + p - 1) % seeds.size()).split(":");
-                            Tmdb.Title t = new Tmdb.Title();
-                            t.type = s[0];
-                            t.id = s[1];
-                            try { got.addAll(Tmdb.similar(key, t)); } catch (Exception ignored) { }
-                        }
+                        // tes thèmes, réalisateurs et acteurs préférés, sur toutes tes applis en une fois
+                        if (!themes.isEmpty())
+                            onAppsJobs.add(new Fetch() { public List<Tmdb.Title> get() throws Exception { return Tmdb.discoverQuery(key, ty, null, mq + onApps + "&with_keywords=" + android.text.TextUtils.join("|", themes), p, "popularity.desc"); } });
+                        if ("movie".equals(ty) && !directors.isEmpty())
+                            onAppsJobs.add(new Fetch() { public List<Tmdb.Title> get() throws Exception { return Tmdb.discoverQuery(key, ty, null, mq + onApps + "&with_crew=" + android.text.TextUtils.join("|", directors), p, "popularity.desc"); } });
+                        if ("movie".equals(ty) && !actors.isEmpty())
+                            onAppsJobs.add(new Fetch() { public List<Tmdb.Title> get() throws Exception { return Tmdb.discoverQuery(key, ty, null, mq + onApps + "&with_cast=" + android.text.TextUtils.join("|", actors), p, "popularity.desc"); } });
                     }
-                } catch (Exception ignored) { }
+                    // sans appli connue : les titres proches de ce que tu aimes (avec des applis, ils ne seraient
+                    // peut-être pas dessus : une carte perdue, alors on ne les prend pas)
+                    if (mine.isEmpty()) for (int i = 0; i < seeds.size() && i < 3; i++) {
+                        String[] sd = seeds.get((i + p - 1) % seeds.size()).split(":");
+                        final Tmdb.Title t = new Tmdb.Title();
+                        t.type = sd[0];
+                        t.id = sd[1];
+                        jobs.add(new Fetch() { public List<Tmdb.Title> get() throws Exception { return Tmdb.similar(key, t); } });
+                    }
+                }
+                // toutes les recherches partent ensemble ; on sait lesquelles portaient sur toutes tes applis
+                int n0 = jobs.size();
+                jobs.addAll(onAppsJobs);
+                List<List<Tmdb.Title>> res = fetchAll(jobs);
+                List<Tmdb.Title> got = new ArrayList<>(), fine = new ArrayList<>();
+                for (int k = 0; k < res.size(); k++) (k < n0 ? got : fine).addAll(res.get(k));
+                if (!onApps.isEmpty()) for (Tmdb.Title t : fine) mineIds.add(t.type + ":" + t.id);
+                got.addAll(fine);
                 final List<Tmdb.Title> add = new ArrayList<>();
-                Set<String> ids = new HashSet<>();
-                for (Tmdb.Title t : pool) ids.add(t.type + ":" + t.id);
+                Set<String> ids = new HashSet<>(known);
                 for (Tmdb.Title t : got) {
                     String id = t.type + ":" + t.id;
-                    if (away.contains(id) || shown.contains(id) || !ids.add(id) || t.poster.isEmpty()) continue;
-                    if (!type.isEmpty() && !type.equals(t.type)) continue; // les titres proches peuvent être de l'autre type
+                    if (awayNow.contains(id) || shownNow.contains(id) || !ids.add(id) || t.poster.isEmpty()) continue;
+                    if (!ty0.isEmpty() && !ty0.equals(t.type)) continue;
                     if (!fitsMood(t, envie)) continue; // l'envie du soir vaut aussi pour les titres proches
+                    // seulement ce que tu peux regarder ce soir : un titre hors de tes applis, c'est une carte perdue
+                    if (!mine.isEmpty() && t.provider == null && !mineIds.contains(id)) continue;
                     add.add(t);
                 }
                 a.h.post(new Runnable() {
                     @Override public void run() {
+                        if (gen != generation) return; // repartis de zéro entre-temps
                         loading = false;
                         onMine.addAll(mineIds);
                         pool.addAll(add);
-                        if (showWhenReady && current == null) next();
+                        if (pickWhenReady) { pickWhenReady = false; chooseForMeNow(); return; }
+                        if ((showWhenReady || swiping) && current == null && calib == null && !duelMode) next();
                     }
                 });
             }
         });
+    }
+
+    /** Lance les recherches ensemble (12 s au plus) ; une liste par recherche (vide si elle n'a pas répondu). */
+    private static List<List<Tmdb.Title>> fetchAll(List<Fetch> jobs) {
+        List<java.util.concurrent.Future<List<Tmdb.Title>>> fs = new ArrayList<>();
+        for (final Fetch f : jobs) fs.add(net.submit(new java.util.concurrent.Callable<List<Tmdb.Title>>() {
+            @Override public List<Tmdb.Title> call() { try { return f.get(); } catch (Exception e) { return new ArrayList<>(); } }
+        }));
+        List<List<Tmdb.Title>> out = new ArrayList<>();
+        long end = System.currentTimeMillis() + 12_000;
+        for (java.util.concurrent.Future<List<Tmdb.Title>> f : fs) {
+            try { out.add(f.get(Math.max(1, end - System.currentTimeMillis()), java.util.concurrent.TimeUnit.MILLISECONDS)); }
+            catch (Exception e) { f.cancel(true); out.add(new ArrayList<Tmdb.Title>()); }
+        }
+        return out;
     }
 
     /** Un titre correspond-il à l'envie du soir ? (genres de l'envie ; sans genre, comme « Court » : oui) */
@@ -811,6 +932,9 @@ final class SwipePanel {
 
     /** Titre suivant : le mieux noté selon tes goûts, avec un peu d'exploration. */
     private void next() {
+        updateCount();
+        // le but : un film en 5 minutes. À 4 minutes, Lumen fait choisir parmi tes coups de cœur.
+        if (swiping && sessionStart > 0 && android.os.SystemClock.uptimeMillis() - sessionStart >= GOAL_MS) { decide(); return; }
         if (pool.isEmpty()) {
             if (!loading && page > 6) { message(L.t("Plus rien à proposer pour l'instant · essaie « À l'affiche »")); current = null; return; }
             message(L.t("Je cherche d'autres titres…"));
@@ -829,9 +953,22 @@ final class SwipePanel {
             double sc = partnerModel != null ? TasteModel.together(model, partnerModel, tr) : model.score(tr);
             if (t.genreIds.length > 0 && recentGenres.contains(t.genreIds[0])) sc -= same;
             if (surprise && tr.keys.contains("p:pepite")) sc += 0.6; // « Surprends-moi » : des pépites, moins évidentes
+            // ce soir : les genres refusés reculent, ceux qui plaisent avancent, dès cette séance
+            for (int g : t.genreIds) {
+                Integer no = sesNo.get(g), yes = sesYes.get(g);
+                if (no != null) sc -= 0.45 * no;
+                if (yes != null) sc += 0.3 * yes;
+            }
             scores.add(sc);
         }
         int i = TasteModel.pick(scores, rnd, surprise ? 2 : 5);
+        // l'affiche du titre suivant le plus probable se charge pendant que tu regardes celui-ci
+        int j = -1;
+        for (int k = 0; k < scores.size(); k++) if (k != i && (j < 0 || scores.get(k) > scores.get(j))) j = k;
+        if (j >= 0) {
+            final String nextPoster = pool.get(j).poster, nextBack = pool.get(j).backdrop;
+            img.execute(new Runnable() { @Override public void run() { Tmdb.poster(nextPoster, 500); Tmdb.poster(nextBack, 780); } });
+        }
         current = pool.remove(i);
         shown.add(current.type + ":" + current.id);
         if (current.genreIds.length > 0) { recentGenres.addFirst(current.genreIds[0]); while (recentGenres.size() > 2) recentGenres.removeLast(); }
@@ -918,7 +1055,7 @@ final class SwipePanel {
         card.setAlpha(0f);
         card.setScaleX(0.94f);
         card.setScaleY(0.94f);
-        card.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(260).setInterpolator(new DecelerateInterpolator(2f)).start();
+        card.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(200).setInterpolator(new DecelerateInterpolator(2f)).start();
         img.execute(new Runnable() {
             @Override public void run() {
                 final Bitmap p = Tmdb.poster(t.poster, 500);
@@ -987,12 +1124,17 @@ final class SwipePanel {
         }
         if (yes) { liked.add(t); likesSinceDuel++; addTo("likes", id); }
         else addTo("swiped", id);
+        for (int g : t.genreIds) { Map<Integer, Integer> m = yes ? sesYes : sesNo; Integer c = m.get(g); m.put(g, c == null ? 1 : c + 1); }
         a.prefs.setTaste(model);
         updateCount();
         Sounds.get(a).tick();
         animateOut(yes, new Runnable() {
             @Override public void run() {
-                if (yes && likesSinceDuel >= DUEL_AFTER && liked.size() >= 2) { likesSinceDuel = 0; askDuel(); }
+                if (yes && likesSinceDuel >= DUEL_AFTER && liked.size() >= 2) {
+                    likesSinceDuel = 0;
+                    a.showNotice("♥  " + liked.size() + L.t(" coups de cœur : on choisit !"), 2500);
+                    duel(new ArrayList<>(liked));
+                }
                 else next();
             }
         });
@@ -1141,7 +1283,7 @@ final class SwipePanel {
         FrameLayout.LayoutParams stl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
         stageBox.addView(stamp, stl);
         stamp.setRotation(dir * -8);
-        s.animate().translationX(dir * a.u(1400)).translationY(dir == 0 ? a.u(900) : 0).rotation(dir * 10).alpha(0f).setDuration(320)
+        s.animate().translationX(dir * a.u(1400)).translationY(dir == 0 ? a.u(900) : 0).rotation(dir * 10).alpha(0f).setDuration(240)
                 .setInterpolator(new android.view.animation.AccelerateInterpolator(1.4f)).withEndAction(new Runnable() {
                     @Override public void run() { busyAnim = false; then.run(); }
                 }).start();
@@ -1203,6 +1345,7 @@ final class SwipePanel {
     /** Deux affiches côte à côte : ◀ garde celle de gauche, ▶ celle de droite ; la gagnante affronte la suivante. */
     private void duel(final List<Tmdb.Title> left) {
         setDuel(true);
+        backAction = keepLooking;
         if (left.size() == 1) { winner(left.get(0)); return; }
         stageBox.removeAllViews();
         final Tmdb.Title x = left.get(0), y = left.get(1);
@@ -1264,13 +1407,18 @@ final class SwipePanel {
         return c;
     }
 
-    private void winner(final Tmdb.Title t) {
+    private void winner(final Tmdb.Title t) { winner(t, L.t("CE SOIR")); }
+
+    /** Le titre de ce soir (gagnant du duel, ou « le choix de Lumen ») : Regarder en un appui. */
+    private void winner(final Tmdb.Title t, String header) {
+        setDuel(true);
+        backAction = keepLooking;
         stageBox.removeAllViews();
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER_HORIZONTAL);
         TextView h = a.text(26, "sans-serif-medium", Palette.TEXT_2);
-        h.setText(L.t("CE SOIR"));
+        h.setText(header);
         h.setLetterSpacing(0.2f);
         box.addView(h);
         final ImageView p = new ImageView(a);
@@ -1290,8 +1438,14 @@ final class SwipePanel {
         box.addView(n);
         LinearLayout row = new LinearLayout(a);
         row.setGravity(Gravity.CENTER);
-        View go = pill(row, t.provider != null ? L.t("Regarder sur ") + t.provider[2] : L.t("Chercher sur la TV"), new Runnable() {
+        final View go = pill(row, t.provider != null ? L.t("Regarder sur ") + t.provider[2] : L.t("Regarder"), new Runnable() {
             @Override public void run() { watchOrSearch(t); }
+        });
+        if (t.provider == null) io.execute(new Runnable() { // l'appli qui le propose, pour « Regarder sur … »
+            @Override public void run() {
+                try { for (String[] p : Tmdb.providersOf(key, t)) if (have.contains(p[0])) { t.provider = p; break; } } catch (Exception ignored) { }
+                a.h.post(new Runnable() { @Override public void run() { if (t.provider != null && go.isAttachedToWindow()) ((TextView) go).setText(L.t("Regarder sur ") + t.provider[2]); } });
+            }
         });
         pill(row, L.t("Bande-annonce"), new Runnable() { @Override public void run() { trailer(t); } });
         pill(row, L.t("Rejouer"), new Runnable() {
