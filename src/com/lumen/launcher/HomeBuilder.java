@@ -88,6 +88,8 @@ final class HomeBuilder {
         Tile match = Tile.button(a, Glyph.HEART, L.t("Ciné-Match"), bs);
         match.setFocusListener(a.homeFocus);
         match.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { SwipePanel.open(a); } });
+        // appui long : on commence tout de suite, réglé comme la dernière fois (Films, Séries ou les deux)
+        match.setOnLongClickListener(new View.OnLongClickListener() { @Override public boolean onLongClick(View v) { SwipePanel.open(a, false); return true; } });
         Tile house = a.houseButton = Tile.button(a, Glyph.HOME, L.t("Maison"), bs);
         house.setFocusListener(a.homeFocus);
         house.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { HomePanel.open(a); } });

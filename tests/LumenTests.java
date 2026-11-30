@@ -768,6 +768,57 @@ public class LumenTests {
         check("goûts : l'hésitation compte (oui immédiat plus fort, non hésitant plus faible)",
                 TasteModel.hesitation(true, 1000) > 1 && TasteModel.hesitation(true, 20000) < 1 && TasteModel.hesitation(true, 5000) == 1
                 && TasteModel.hesitation(false, 15000) < TasteModel.hesitation(false, 4000) && TasteModel.hesitation(false, 0) == 1);
+        // ---- Ciné-Match : ton film en 5 minutes
+        check("Ciné-Match : trois affiches les 2 premières minutes, seul ; à deux, une carte à la fois",
+                MatchPolicy.trio(0, false) && MatchPolicy.trio(119_000, false) && !MatchPolicy.trio(120_000, false)
+                && !MatchPolicy.trio(10_000, true) && !MatchPolicy.trio(-1, false));
+        check("Ciné-Match : ◀ maintenu = jamais, appui court = pas ce soir (appris plus doucement)",
+                MatchPolicy.never(900) && !MatchPolicy.never(120) && MatchPolicy.NOT_TONIGHT > 0 && MatchPolicy.NOT_TONIGHT < 1
+                && TasteModel.NOPE * MatchPolicy.NOT_TONIGHT > TasteModel.DISLIKED);
+        check("Ciné-Match : heure de fin (« finit vers 22 h 47 », tard après minuit et demi)",
+                MatchPolicy.endsAt(20, 51, 116) == 22 * 60 + 47 && "22 h 47".equals(MatchPolicy.clock(MatchPolicy.endsAt(20, 51, 116), true))
+                && "1:05".equals(MatchPolicy.clock(MatchPolicy.endsAt(22, 35, 150), false)) && "0 h 05".equals(MatchPolicy.clock(1445, true))
+                && MatchPolicy.late(MatchPolicy.endsAt(22, 35, 150)) && !MatchPolicy.late(MatchPolicy.endsAt(22, 0, 140))
+                && MatchPolicy.endsAt(21, 0, 0) == -1 && !MatchPolicy.late(-1));
+        check("Ciné-Match : note minimale (pépites pour « Surprends-moi », assouplie si rien ne passe)",
+                MatchPolicy.minRating(false, false) > 6 && MatchPolicy.minRating(true, false) > MatchPolicy.minRating(false, false)
+                && MatchPolicy.minRating(false, true) < MatchPolicy.minRating(false, false)
+                && MatchPolicy.minVotes("movie", false, false, false) > MatchPolicy.minVotes("tv", false, false, false)
+                && MatchPolicy.minVotes("movie", true, false, false) < MatchPolicy.minVotes("movie", false, false, false)
+                && MatchPolicy.minVotes("movie", false, true, true) < MatchPolicy.minVotes("movie", false, false, true)
+                && MatchPolicy.goodEnough(7.5, false, false) && !MatchPolicy.goodEnough(5.1, false, false) && MatchPolicy.goodEnough(0, false, false)
+                && !MatchPolicy.goodEnough(6.3, true, false));
+        long nowMs = 1_800_000_000_000L;
+        check("Ciné-Match : coups de cœur gardés 3 jours, réservoir 12 h, préparé le soir au plus toutes les 3 h",
+                MatchPolicy.heartsFresh(nowMs - 3600_000L, nowMs) && !MatchPolicy.heartsFresh(nowMs - 4 * 24 * 3600_000L, nowMs) && !MatchPolicy.heartsFresh(0, nowMs)
+                && MatchPolicy.poolFresh(nowMs - 3600_000L, nowMs) && !MatchPolicy.poolFresh(nowMs - 13 * 3600_000L, nowMs)
+                && MatchPolicy.warmNow(19, 0, 0, nowMs) && !MatchPolicy.warmNow(10, 0, 0, nowMs)
+                && !MatchPolicy.warmNow(19, nowMs - 3600_000L, 0, nowMs) && MatchPolicy.warmNow(20, nowMs - 4 * 3600_000L, 0, nowMs)
+                && !MatchPolicy.warmNow(21, 0, nowMs - 600_000L, nowMs));
+        check("Ciné-Match à deux, duel : même choix il gagne, désaccord : les goûts des deux, sans réponse : la TV",
+                MatchPolicy.duelPick(1, 1, 5, 0) == 1 && MatchPolicy.duelPick(0, 1, 2, 3) == 1 && MatchPolicy.duelPick(0, 1, 3, 2) == 0
+                && MatchPolicy.duelPick(1, -1, 9, 0) == 1 && MatchPolicy.duelPick(-1, 0, 0, 9) == 0);
+        DuoDeck dk = new DuoDeck();
+        dk.tvShows("movie:1");
+        boolean dm1 = dk.tv("movie:1", true);
+        String toPhone = dk.forPhone();
+        dk.phoneShows("movie:1");
+        boolean dm2 = dk.phone("movie:1", true);
+        dk.phoneShows("movie:2");
+        dk.phone("movie:2", true);
+        String toTv = dk.forTv();
+        boolean dm3 = dk.tv("movie:2", false);
+        dk.phone("tv:3", false);
+        check("Ciné-Match à deux : chacun son paquet, un oui passe chez l'autre, deux oui = match",
+                !dm1 && "movie:1".equals(toPhone) && dm2 && "movie:2".equals(toTv) && !dm3 && dk.forTv() == null && dk.forPhone() == null
+                && dk.matches().equals(java.util.Arrays.asList("movie:1")) && dk.singles().equals(java.util.Arrays.asList("movie:2"))
+                && dk.seenByAny("tv:3") && !dk.seenByAny("movie:9") && !dk.phone("movie:1", true));
+        java.util.Calendar nov = java.util.Calendar.getInstance();
+        nov.set(2026, java.util.Calendar.NOVEMBER, 30);
+        check("envie « Nouveau » : films sortis depuis 10 mois, séries diffusées depuis 6 mois",
+                RecoMoods.query("nouveau", "movie", nov).contains("primary_release_date.gte=2026-01-30")
+                && RecoMoods.query("nouveau", "tv", nov).contains("air_date.gte=2026-05-30") && RecoMoods.query("nouveau", "tv", nov).contains("air_date.lte=2026-11-30")
+                && RecoMoods.recent("2025", nov) && !RecoMoods.recent("2019", nov) && !RecoMoods.recent("", nov) && RecoMoods.valid("nouveau"));
         TasteModel seenM = new TasteModel(), likeM = new TasteModel();
         seenM.rate(heist, TasteModel.LOVED);
         likeM.like(heist);

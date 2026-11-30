@@ -973,7 +973,6 @@ Je cherche d'autres titres…	Looking for more titles…
 Je cherche des titres pour toi…	Looking for titles for you…
 Le duel	The duel
 Match ! 	Match! 
-NON	NO
 OUI ♥	YES ♥
 On choisit celui de ce soir, en duel ?	Shall we pick tonight's one, in a duel?
 Pas de bande-annonce pour ce titre	No trailer for this title
@@ -986,7 +985,6 @@ TV 	TV
 Téléphone 	Phone 
 ou	or
 À deux	Two players
-À deux : chacun vote, la TV montre les matchs	Two players: each votes, the TV shows the matches
 À l'affiche n'est pas activé sur la TV	Trending is not turned on on the TV
 ◀ ▶ choisir     OK garder     	◀ ▶ choose     OK keep     
 Aime quelques films et séries (Ciné-Match, ou « J'aime » dans Plus…) : Lumen te proposera ensuite des titres à ton goût, calculés sur la TV.	Like a few films and series (Movie Match, or “Like” under More…): Lumen will then suggest titles to your taste, worked out on the TV.
@@ -1018,7 +1016,6 @@ DÉJÀ VU ♥	ALREADY SEEN ♥
 Pas aimé	Didn't like it
 Bof	Meh
 Adoré	Loved it
-◀ Non     ▶ Oui     ▼ Déjà vu     ▲ Bande-annonce     OK On regarde ça	◀ No     ▶ Yes     ▼ Already seen     ▲ Trailer     OK Let's watch
 Années 	The 
 Formats courts	Short formats
 Pépites peu connues	Hidden gems
@@ -1093,6 +1090,22 @@ Choisis pour moi	Choose for me
 Je cherche le meilleur titre pour toi…	Finding the best title for you…
 LE CHOIX DE LUMEN	LUMEN'S PICK
 Rien à proposer pour l'instant · essaie une autre envie	Nothing to suggest for now · try another mood
-Ton film en 5 minutes : ◀ non, ▶ oui, ▼ déjà vu. Au 3ᵉ oui, le duel désigne celui de ce soir.	Your film in 5 minutes: ◀ no, ▶ yes, ▼ already seen. On the 3rd yes, the duel picks tonight's.
 on choisit bientôt	choosing soon
 ton film en 	your film in 
+ coups de cœur de la dernière fois sont encore là	 favourites from last time are still here
+ matchs	 matches
+ matchs : on choisit !	 matches: let's choose!
+1 match	1 match
+AUCUN	NONE
+JAMAIS	NEVER
+MATCH ♥	MATCH ♥
+Nouveau	New
+PAS CE SOIR	NOT TONIGHT
+Pas d'accord : Lumen départage avec vos goûts à tous les deux	You disagree: Lumen settles it with both your tastes
+Ton coup de cœur de la dernière fois est encore là	Your favourite from last time is still here
+Ton film en 5 minutes : d'abord trois affiches à la fois, OK pour ton coup de cœur. Au 3ᵉ, le duel désigne celui de ce soir.	Your film in 5 minutes: first three posters at a time, OK for your favourite. At the 3rd, the duel picks tonight's one.
+finit tard, vers 	ends late, around 
+finit vers 	ends around 
+À deux : chacun son paquet, un oui des deux fait un match	Together: each your own cards, a yes from both makes a match
+◀ Pas ce soir (maintenu : jamais)     ▶ Oui     ▼ Déjà vu     ▲ Bande-annonce     OK On regarde ça	◀ Not tonight (hold: never)     ▶ Yes     ▼ Seen it     ▲ Trailer     OK Watch this
+◀ ▶ choisir     OK ♥ Celui-là     ▼ Aucun des trois     ▲ Bande-annonce	◀ ▶ choose     OK ♥ This one     ▼ None of them     ▲ Trailer

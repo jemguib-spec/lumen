@@ -479,6 +479,9 @@ final class Prefs {
     boolean matchCalibrated() { return sp.getBoolean("reco_match_calib", false); }
     void setMatchCalibrated(boolean b) { sp.edit().putBoolean("reco_match_calib", b).apply(); }
     void setMatchType(String t) { sp.edit().putString("reco_match_type", t).apply(); }
+    /** Ciné-Match : coups de cœur pas encore regardés (JSON, par profil), reproposés pendant 3 jours. */
+    String matchHearts() { return sp.getString("reco_match_hearts", ""); }
+    void setMatchHearts(String v) { sp.edit().putString("reco_match_hearts", v).apply(); }
     void setRecoType(String t) { sp.edit().putString("reco_type", t).apply(); }
 
     /** Téléphones déjà acceptés sur la TV (empreintes, jamais l'identifiant lui-même). */

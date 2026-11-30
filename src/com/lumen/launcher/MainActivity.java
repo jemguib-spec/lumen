@@ -256,6 +256,7 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         registerReceiver(packageReceiver, f);
         registerReceiver(screenOff, new IntentFilter(Intent.ACTION_SCREEN_OFF));
         registerReceiver(screenOn, new IntentFilter(Intent.ACTION_SCREEN_ON));
+        Tmdb.diskCache(new java.io.File(getCacheDir(), "tmdb")); // affiches de Ciné-Match gardées d'une fois à l'autre
         timers = new Timers(this);
         timers.start();
         alerts = new HouseAlerts(this);
@@ -279,6 +280,11 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
     /** Écran « lumen » du démarrage en cours. */
     boolean splashing;
 
+    /** Ciné-Match prêt d'avance le soir : titres trouvés et affiches téléchargées avant qu'on l'ouvre. */
+    private final Runnable warmMatch = new Runnable() {
+        @Override public void run() { if (resumedNow && overlay == null) SwipePanel.warm(MainActivity.this); }
+    };
+
     @Override protected void onResume() {
         super.onResume();
         resumedNow = true;
@@ -294,6 +300,8 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         }
         WatchList.maybeCheck(this); // Ma liste : un titre arrivé sur une de tes applis (toutes les 6 h au plus)
         WatchFeedback.onResume(this); // « Alors, Dune ? », ce que tu as regardé dans les applis, nouvelles saisons
+        h.removeCallbacks(warmMatch);
+        h.postDelayed(warmMatch, 20_000L); // le soir, Ciné-Match se prépare en coulisses (une fois l'accueil calme)
         // temps d'écran fini (profil enfant) : on le redit à chaque retour sur l'accueil
         if (timers != null && (pendingTimeUp || timers.activeOver())) {
             pendingTimeUp = false;

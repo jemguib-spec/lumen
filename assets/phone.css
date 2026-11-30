@@ -242,7 +242,7 @@ body.mono .app:active img,body.mono .sc:active img{filter:none;opacity:1}
 .wall.off img{opacity:.25;filter:grayscale(1)}
 .wall .eye{position:absolute;right:var(--gap);bottom:var(--gap);font-size:11px;background:rgba(0,0,0,.55);height:calc(2 * var(--pill));line-height:calc(2 * var(--pill));border-radius:var(--pill);padding:0 6px;color:#fff}
 .wall:not(.off) .eye{display:none}
-/* Coup de cœur à deux */
+/* Ciné-Match à deux */
 .duostart{width:100%}
 .duo{display:flex;flex-direction:column;gap:12px}
 .duo img{width:62%;max-width:260px;aspect-ratio:2/3;object-fit:cover;border-radius:var(--r);align-self:center;background:var(--card)}
@@ -251,5 +251,8 @@ body.mono .app:active img,body.mono .sc:active img{filter:none;opacity:1}
 .duotxt span{font-size:13px;color:var(--dim)}
 .duotxt p{font-size:14px;line-height:1.4;margin:6px 0 0}
 #duoYes{border-color:rgba(255,138,76,.6)}
+.duelpick{padding:var(--pad-row);align-items:center;text-align:center}
+.duelpick img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:var(--r-ic);background:var(--card)}
+.duelpick b{font-size:14px;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .card.voted{opacity:.45}
 .duostop{width:100%}

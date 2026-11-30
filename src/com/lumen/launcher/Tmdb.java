@@ -18,7 +18,8 @@ import java.util.Set;
 
 /**
  * Films et séries du moment (TMDB). Tout passe par Net (HTTPS, liste blanche, TMDB permis seulement
- * avec une clé). Réponses gardées 6 h en mémoire, affiches en mémoire (8 Mo au plus).
+ * avec une clé). Réponses gardées 6 h en mémoire, affiches en mémoire (8 Mo au plus) et sur la TV
+ * (cache de l'appli, 300 images au plus) : Ciné-Match s'ouvre avec ses affiches déjà là.
  */
 final class Tmdb {
     private Tmdb() { }
@@ -369,12 +370,67 @@ final class Tmdb {
      * RecoMoods…). provider null : partout, ou sur plusieurs applis avec « &with_watch_providers=8|119 » dans extra.
      */
     static List<Title> discoverQuery(String key, String type, String[] provider, String extra, int page, String sort) throws Exception {
+        return discoverQuery(key, type, provider, extra, page, sort, "vote_average.desc".equals(sort) ? 400 : 40, 0);
+    }
+
+    /** minVotes, minRating : la note minimale (Ciné-Match : pas de navet populaire ; 0 : pas de note minimale). */
+    static List<Title> discoverQuery(String key, String type, String[] provider, String extra, int page, String sort, int minVotes, double minRating) throws Exception {
         StringBuilder q = new StringBuilder("/discover/").append(type).append("?watch_region=FR&with_watch_monetization_types=flatrate&page=").append(Math.max(1, Math.min(page, 20)));
         if (provider != null) q.append("&with_watch_providers=").append(provider[1]);
-        if (extra != null) q.append(extra.replace("|", "%7C"));
-        q.append("&sort_by=").append(sort == null ? "popularity.desc" : sort).append("&vote_count.gte=").append("vote_average.desc".equals(sort) ? 400 : 40);
+        if (extra != null) {
+            String ex = extra.replace("|", "%7C");
+            // une envie a déjà sa note minimale (« &vote_average.gte=6 ») : la plus exigeante des deux suffit
+            if (minRating > 0) ex = ex.replaceAll("&vote_average\\.gte=[0-9.]+", "");
+            q.append(ex);
+        }
+        if (minRating > 0) q.append("&vote_average.gte=").append(String.format(java.util.Locale.ROOT, "%.1f", minRating));
+        q.append("&sort_by=").append(sort == null ? "popularity.desc" : sort).append("&vote_count.gte=").append(Math.max(0, minVotes));
         return parse(get(q.toString(), key), type, provider);
     }
+
+    // ------------------------------------------------------------------ enregistrer un titre (Ciné-Match)
+
+    static JSONObject toJson(Title t) throws Exception {
+        JSONObject o = new JSONObject();
+        o.put("id", t.id).put("type", t.type).put("name", t.name).put("year", t.year).put("overview", t.overview == null ? "" : t.overview)
+                .put("poster", t.poster).put("backdrop", t.backdrop).put("genres", t.genres).put("lang", t.lang)
+                .put("rating", t.rating).put("pop", t.popularity);
+        JSONArray g = new JSONArray();
+        for (int x : t.genreIds) g.put(x);
+        o.put("g", g);
+        if (t.provider != null && t.provider.length == 3) o.put("prov", new JSONArray().put(t.provider[0]).put(t.provider[1]).put(t.provider[2]));
+        return o;
+    }
+
+    /** null si l'enregistrement est abîmé (le titre est alors simplement oublié). */
+    static Title fromJson(JSONObject o) {
+        if (o == null) return null;
+        Title t = new Title();
+        t.id = o.optString("id");
+        t.type = o.optString("type");
+        if (!t.id.matches("[0-9]{1,10}") || !("movie".equals(t.type) || "tv".equals(t.type))) return null;
+        t.name = o.optString("name");
+        t.year = o.optString("year");
+        t.overview = o.optString("overview");
+        t.poster = o.optString("poster");
+        t.backdrop = o.optString("backdrop");
+        t.genres = o.optString("genres");
+        t.lang = o.optString("lang");
+        t.rating = o.optDouble("rating", 0);
+        t.popularity = o.optDouble("pop", 0);
+        JSONArray g = o.optJSONArray("g");
+        if (g != null) {
+            t.genreIds = new int[Math.min(g.length(), 6)];
+            for (int k = 0; k < t.genreIds.length; k++) t.genreIds[k] = g.optInt(k);
+        }
+        JSONArray p = o.optJSONArray("prov");
+        if (p != null && p.length() == 3) t.provider = new String[]{p.optString(0), p.optString(1), p.optString(2)};
+        if (t.name.isEmpty() || !validPath(t.poster) || (!t.backdrop.isEmpty() && !validPath(t.backdrop))) return null;
+        return t;
+    }
+
+    /** Chemin d'image TMDB (« /abc123.jpg ») : rien d'autre ne va dans une adresse ni dans un nom de fichier. */
+    static boolean validPath(String p) { return p != null && p.matches("/[A-Za-z0-9_-]{1,64}\\.(jpg|png)"); }
 
     /** Série : { nom, nombre de saisons, date du dernier épisode diffusé, saison de ce dernier épisode } (alerte « nouvelle saison »). */
     static String[] seasonInfo(String key, String id) throws Exception {
@@ -446,13 +502,55 @@ final class Tmdb {
         String k = width + path;
         Bitmap b = posters.get(k);
         if (b != null) return b;
+        java.io.File f = diskFile(path, width);
+        if (f != null && f.isFile()) {
+            b = BitmapFactory.decodeFile(f.getAbsolutePath());
+            if (b != null) { posters.put(k, b); f.setLastModified(System.currentTimeMillis()); return b; }
+        }
         try {
             byte[] d = Net.getBytes("https://image.tmdb.org/t/p/w" + width + path, 2 << 20);
             b = BitmapFactory.decodeByteArray(d, 0, d.length);
-            if (b != null) posters.put(k, b);
+            if (b != null) { posters.put(k, b); keep(f, d); }
             return b;
         } catch (Exception e) {
             return null;
         }
+    }
+
+    // ------------------------------------------------------------------ affiches gardées sur la TV
+
+    private static volatile java.io.File disk;
+    private static int writes;
+    private static final int DISK_MAX = 300;
+
+    /** Dossier du cache des affiches (cache de l'appli : Android peut le vider, rien n'en dépend). */
+    static void diskCache(java.io.File dir) { disk = dir; }
+
+    private static java.io.File diskFile(String path, int width) {
+        java.io.File d = disk;
+        if (d == null || !validPath(path)) return null;
+        return new java.io.File(d, "w" + width + "_" + path.substring(1));
+    }
+
+    private static void keep(java.io.File f, byte[] data) {
+        if (f == null) return;
+        try {
+            java.io.File dir = f.getParentFile();
+            if (dir != null && !dir.isDirectory() && !dir.mkdirs()) return;
+            java.io.File tmp = new java.io.File(dir, f.getName() + ".part");
+            try (java.io.FileOutputStream o = new java.io.FileOutputStream(tmp)) { o.write(data); }
+            if (!tmp.renameTo(f)) tmp.delete();
+            synchronized (Tmdb.class) { if (++writes % 40 == 0) prune(dir); }
+        } catch (Exception ignored) { }
+    }
+
+    /** Au-delà de 300 images, les moins récemment vues partent. */
+    private static void prune(java.io.File dir) {
+        java.io.File[] all = dir.listFiles();
+        if (all == null || all.length <= DISK_MAX) return;
+        java.util.Arrays.sort(all, new java.util.Comparator<java.io.File>() {
+            @Override public int compare(java.io.File x, java.io.File y) { return Long.compare(x.lastModified(), y.lastModified()); }
+        });
+        for (int i = 0; i < all.length - DISK_MAX * 3 / 4; i++) all[i].delete();
     }
 }

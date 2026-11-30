@@ -44,7 +44,7 @@ final class PhoneGate {
     static final Set<String> REMOTE_ONLY = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
             "/api/state", "/api/icon", "/api/key", "/api/text", "/api/ping", "/api/launch", "/api/bye", "/api/name",
             "/api/closeapp", "/api/next", "/api/veille", "/api/ambiance", "/api/timer", "/api/pin", "/api/pickthumb",
-            "/api/duo", "/api/duo/start", "/api/duo/vote", "/api/duo/stop", "/api/duo/poster")));
+            "/api/duo", "/api/duo/start", "/api/duo/vote", "/api/duo/pick", "/api/duo/stop", "/api/duo/poster")));
 
     /** Images demandées par la page via <img> (pas d'en-tête possible) : lecture seule, sans signature ni limite. */
     static final Set<String> IMAGES = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(

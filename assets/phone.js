@@ -463,8 +463,8 @@ $('closeAppBtn').addEventListener('click', async () => {
 $('homeBtn').addEventListener('click', () => press('home'));
 $('nextBtn').addEventListener('click', () => act('/api/next', null, t('Fond suivant')));
 
-// ------------------------------------------------------------------ Coup de cœur à deux
-// le même titre que sur la TV : chacun vote ; deux « oui » font un « Match ! » sur la TV
+// ------------------------------------------------------------------ Ciné-Match à deux
+// chacun son paquet : ici les titres du téléphone ; un oui des deux fait un « Match ! ». Au duel, les deux choisissent.
 let duoTimer = null, duoV = -1, duoMatches = 0;
 async function duoLoad() {
   try {
@@ -474,21 +474,35 @@ async function duoLoad() {
     if (!d.active) { box.hidden = true; $('duoStart').hidden = false; duoStop(false); return; }
     $('duoStart').hidden = true;
     box.hidden = false;
-    const c = d.card || {};
-    $('duoName').textContent = c.name || '…';
-    $('duoMeta').textContent = c.meta || '';
-    $('duoFacts').textContent = c.facts || '';
-    $('duoOver').textContent = c.overview || '';
-    $('duoWhere').textContent = c.where ? t('Sur ') + c.where : '';
-    if (d.v !== duoV) { duoV = d.v; $('duoPoster').src = '/api/duo/poster?v=' + d.v + '&t=' + Date.now(); }
-    $('duoVotes').hidden = !!c.winner;
-    $('duoNo').classList.toggle('voted', !!d.me);
-    $('duoYes').classList.toggle('voted', !!d.me);
-    $('duoState').textContent = c.winner ? t('Ce soir : ') + c.name
-      : d.me ? (d.tv ? '' : t('En attente du vote à la télécommande…'))
-      : d.tv ? t('La télécommande a voté : à toi !') : t('À vous deux de voter');
-    if (d.matches > duoMatches && d.lastMatch) toast('♥ ' + t('Match ! ') + d.lastMatch);
-    duoMatches = d.matches;
+    const n = d.matches || 0, count = n === 1 ? t('1 match') : n + t(' matchs');
+    if (d.duel) {
+      $('duoCard').hidden = true;
+      $('duoDuel').hidden = false;
+      $('duoNameX').textContent = d.duel.x || '';
+      $('duoNameY').textContent = d.duel.y || '';
+      if (d.v !== duoV) {
+        duoV = d.v;
+        $('duoPosterX').src = '/api/duo/poster?s=0&v=' + d.v + '&t=' + Date.now();
+        $('duoPosterY').src = '/api/duo/poster?s=1&v=' + d.v + '&t=' + Date.now();
+      }
+      $('duoPickX').classList.toggle('voted', !!d.duel.picked);
+      $('duoPickY').classList.toggle('voted', !!d.duel.picked);
+      $('duoState').textContent = d.duel.picked ? t('En attente du choix à la télécommande…') : t('Touche celui que tu préfères');
+    } else {
+      const c = d.card || {};
+      $('duoCard').hidden = false;
+      $('duoDuel').hidden = true;
+      $('duoName').textContent = c.name || '…';
+      $('duoMeta').textContent = c.meta || '';
+      $('duoFacts').textContent = c.facts || '';
+      $('duoOver').textContent = c.overview || '';
+      $('duoWhere').textContent = c.where ? t('Sur ') + c.where : '';
+      if (d.v !== duoV) { duoV = d.v; $('duoPoster').src = '/api/duo/poster?v=' + d.v + '&t=' + Date.now(); }
+      $('duoVotes').hidden = !!c.winner || !c.name;
+      $('duoState').textContent = c.winner ? t('Ce soir : ') + c.name : c.name ? '♥ ' + count : t('Je cherche des titres…');
+    }
+    if (n > duoMatches && d.lastMatch) { toast('♥ ' + t('Match ! ') + d.lastMatch); if (navigator.vibrate) navigator.vibrate([20, 60, 20]); }
+    duoMatches = n;
   } catch (e) { }
 }
 function duoStart() {
@@ -506,8 +520,25 @@ $('duoStart').addEventListener('click', async () => {
   const j = await act('/api/duo/start', null, t('Regarde la TV : le premier titre arrive'));
   if (j) { duoV = -1; duoMatches = 0; duoStart(); }
 });
-$('duoYes').addEventListener('click', async () => { if (navigator.vibrate) navigator.vibrate(15); await act('/api/duo/vote?yes=1'); duoLoad(); });
-$('duoNo').addEventListener('click', async () => { if (navigator.vibrate) navigator.vibrate(15); await act('/api/duo/vote?yes=0'); duoLoad(); });
+// un vote : le titre suivant arrive tout de suite (personne n'attend l'autre)
+async function duoVote(yes) {
+  if (navigator.vibrate) navigator.vibrate(15);
+  $('duoNo').classList.add('voted');
+  $('duoYes').classList.add('voted');
+  await act('/api/duo/vote?yes=' + (yes ? 1 : 0));
+  await duoLoad();
+  $('duoNo').classList.remove('voted');
+  $('duoYes').classList.remove('voted');
+}
+$('duoYes').addEventListener('click', () => duoVote(true));
+$('duoNo').addEventListener('click', () => duoVote(false));
+async function duoPick(side) {
+  if (navigator.vibrate) navigator.vibrate(15);
+  await act('/api/duo/pick?side=' + side);
+  duoLoad();
+}
+$('duoPickX').addEventListener('click', () => duoPick(0));
+$('duoPickY').addEventListener('click', () => duoPick(1));
 $('duoStop').addEventListener('click', () => duoStop(true));
 $('srcSel').addEventListener('change', e => act('/api/source?n=' + e.target.value, null, t('Fond : ') + e.target.selectedOptions[0].textContent));
 // ---- Texte : écrit en direct dans la recherche à l'écran (Lumen ou autre appli), Entrée valide

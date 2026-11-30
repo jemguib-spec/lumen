@@ -2,6 +2,22 @@
 
 Chaque version a sa section « ## version ». `tools/publish.sh` publie le texte de la section dans la GitHub Release et dans `dist/latest.json` : c'est ce que la TV affiche dans Réglages › Système › Nouveautés.
 
+## 4.51.0
+
+**Ciné-Match : encore plus vite, et il ne repart jamais de zéro.**
+
+- **Trois affiches à la fois** pendant les 2 premières minutes : ◀ ▶ pour choisir, **OK ♥ celui-là**, ▼ aucun des trois, ▲ bande-annonce. À droite, tout ce qu'il faut pour se décider (résumé, durée, appli). On voit deux à trois fois plus de titres. Ensuite, une carte détaillée à la fois.
+- **L'heure de fin** sur chaque film : « 1 h 52 · finit vers 22 h 47 » (« finit tard » après minuit et demi).
+- **Pas ce soir ou jamais** : ◀ veut dire « pas ce soir » (le titre pourra revenir un autre jour). **◀ maintenu** veut dire « jamais » : il ne reviendra plus, ni ici ni dans À l'affiche.
+- **Tes coups de cœur restent** : ceux que tu n'as pas regardés sont encore là la prochaine fois (pendant 3 jours). Un oui de plus et le duel commence.
+- **Le duel apprend** : préférer un titre à un autre en dit beaucoup sur tes goûts.
+- **Seulement des titres bien notés** : plus de navet populaire. « Surprends-moi » cherche des pépites très bien notées. Si rien ne passe sur tes applis, Lumen assouplit la note plutôt que de ne rien montrer.
+- **Nouvelle envie « Nouveau »** : les films de moins de 10 mois et les séries avec un épisode récent. Aussi dans À l'affiche.
+- **Prêt avant toi** : Ciné-Match reprend là où tu l'avais laissé, et le soir il prépare ses titres et ses affiches en coulisses. La première carte s'affiche immédiatement. Les affiches restent sur la TV (cache de l'appli, 300 au plus).
+- **Appui long sur le bouton ♥** de l'accueil : Ciné-Match démarre tout de suite, réglé comme la dernière fois.
+- **À deux, chacun son paquet** : le téléphone et la télécommande ont chacun leurs titres, personne n'attend l'autre. Quand l'un dit oui, le titre passe en tête chez l'autre ; deux oui font un « Match ! » (le téléphone vibre). Le duel commence dès 2 matchs.
+- **Le duel à deux** : les deux affiches s'affichent aussi sur le téléphone. Même choix : il gagne. Pas d'accord : Lumen départage avec vos goûts à tous les deux. Sans réponse du téléphone pendant 15 s, le choix de la TV l'emporte. À 4 minutes sans assez de matchs, le duel se fait entre les titres qui ont plu à l'un des deux.
+
 ## 4.50.0
 
 **Ciné-Match : ton film en 5 minutes.**

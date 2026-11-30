@@ -501,12 +501,17 @@ final class PhoneServer {
         if (!post && p.equals("/api/picks")) { json(out, 200, picks(r.query.get("scope")).toString()); return; }
         if (!post && p.equals("/api/log")) { send(out, 200, "text/plain; charset=utf-8", CrashLog.read(ctx).getBytes("UTF-8"), null); return; }
         if (!post && p.equals("/api/ha/entities")) { json(out, 200, haEntities()); return; }
-        // Coup de cœur à deux : l'état (titre, votes) et son affiche
+        // Ciné-Match à deux : l'état (titre du téléphone ou duel) et ses affiches
         if (!post && p.equals("/api/duo")) {
             json(out, 200, onMain(new Callable<String>() { @Override public String call() { return PhoneDuo.state(); } }));
             return;
         }
-        if (!post && p.equals("/api/duo/poster")) { byte[] b = PhoneDuo.poster(); send(out, b == null ? 404 : 200, "image/jpeg", b == null ? new byte[0] : b, null); return; }
+        if (!post && p.equals("/api/duo/poster")) {
+            final String s = r.query.get("s"); // « 0 » ou « 1 » : les affiches du duel ; sinon le titre du téléphone
+            byte[] b = PhoneDuo.poster(s == null ? "" : s);
+            send(out, b == null ? 404 : 200, "image/jpeg", b == null ? new byte[0] : b, null);
+            return;
+        }
         if (!post && p.equals("/api/backup")) { json(out, 200, host.prefs().exportBackup().toString(1)); return; }
         if (!post) { send(out, 404, "text/plain", new byte[0], null); return; }
 
@@ -523,6 +528,11 @@ final class PhoneServer {
             case "/api/duo/vote": {
                 final boolean yes = "1".equals(r.query.get("yes"));
                 json(out, 200, onMain(new Callable<String>() { @Override public String call() { return PhoneDuo.phoneVote(yes); } }));
+                return;
+            }
+            case "/api/duo/pick": {
+                final int side = "1".equals(r.query.get("side")) ? 1 : "0".equals(r.query.get("side")) ? 0 : -1;
+                json(out, 200, onMain(new Callable<String>() { @Override public String call() { return PhoneDuo.phonePick(side); } }));
                 return;
             }
             case "/api/duo/stop": onMain(new Callable<Void>() { @Override public Void call() { PhoneDuo.stop(); return null; } }); ok(out, true); return;
