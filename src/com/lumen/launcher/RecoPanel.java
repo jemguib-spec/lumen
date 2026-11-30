@@ -137,6 +137,50 @@ final class RecoPanel {
         tabs.setClipChildren(false);
         head.addView(tabs);
         head.addView(new View(a), new LinearLayout.LayoutParams(0, 1, 1f));
+        // Tout · Films · Séries : directement dans la barre, un appui suffit (plus besoin d'ouvrir les filtres)
+        final LinearLayout seg = new LinearLayout(a);
+        seg.setGravity(Gravity.CENTER_VERTICAL);
+        seg.setClipChildren(false);
+        GradientDrawable segBg = new GradientDrawable();
+        segBg.setCornerRadius(a.u(Radius.SEG));
+        segBg.setColor(0x14FFFFFF);
+        segBg.setStroke(Math.max(1, a.u(1.5f)), 0x1FFFFFFF);
+        seg.setBackground(segBg);
+        final int segPad = a.u(Radius.SEG_PAD);
+        seg.setPadding(segPad, segPad, segPad, segPad);
+        final List<TextView> segViews = new ArrayList<>();
+        for (final String[] ty : new String[][]{{"", L.t("Tout")}, {"movie", L.t("Films")}, {"tv", L.t("Séries")}}) {
+            final TextView sv = a.text(20, "sans-serif-medium", Palette.TEXT_2);
+            sv.setText(ty[1]);
+            sv.setSingleLine(true);
+            sv.setFocusable(true);
+            sv.setClickable(true);
+            sv.setSoundEffectsEnabled(false);
+            sv.setPadding(a.u(20), a.u(9), a.u(20), a.u(10));
+            GradientDrawable sb = new GradientDrawable();
+            sb.setCornerRadius(a.u(Radius.SEG_ITEM));
+            sv.setBackground(sb);
+            sv.setTag(ty[0]);
+            seg.addView(sv);
+            segViews.add(sv);
+            sv.setOnFocusChangeListener(new View.OnFocusChangeListener() {
+                @Override public void onFocusChange(View v, boolean has) { if (has) Sounds.get(a).tick(); styleSeg(sv, ty[0].equals(type), has); }
+            });
+            sv.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    Sounds.get(a).tock();
+                    if (ty[0].equals(type)) return;
+                    type = ty[0];
+                    a.prefs.setRecoType(type);
+                    for (TextView x : segViews) styleSeg(x, x.getTag().equals(type), x.isFocused());
+                    load(a, key, mine, false);
+                }
+            });
+            styleSeg(sv, ty[0].equals(type), false);
+        }
+        LinearLayout.LayoutParams sgl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        sgl.rightMargin = a.u(14);
+        head.addView(seg, sgl);
         final LinearLayout filterBtn = new LinearLayout(a);
         filterBtn.setGravity(Gravity.CENTER_VERTICAL);
         filterBtn.setFocusable(true);
@@ -153,7 +197,7 @@ final class RecoPanel {
         filterText = a.text(20, "sans-serif-medium", Palette.TEXT);
         filterText.setSingleLine(true);
         filterText.setEllipsize(TextUtils.TruncateAt.END);
-        filterText.setMaxWidth(a.u(440));
+        filterText.setMaxWidth(a.u(200)); // assez court pour ne jamais toucher les onglets (il s'abrège)
         filterBtn.addView(filterText);
         final GradientDrawable fbg = new GradientDrawable();
         fbg.setCornerRadius(a.u(Radius.PILL));
@@ -226,6 +270,7 @@ final class RecoPanel {
             }
         };
         filterBtn.setOnKeyListener(down);
+        for (TextView x : segViews) x.setOnKeyListener(down);
         for (final String[] md : modeList) {
             if (kid && Tmdb.FOR_YOU.equals(md[0])) continue;
             final TextView tv = a.text(22, "sans-serif-medium", Palette.TEXT_2);
@@ -341,11 +386,13 @@ final class RecoPanel {
     /** « Mes applis · Films · Rire » : ce que montrent les affiches, sur le bouton des filtres. */
     private static void summary(List<String[]> filters) {
         if (filterText == null) return;
-        String where = "";
-        for (String[] f : filters) if (f[0].equals(filterId)) where = f[1];
-        String what = type.isEmpty() ? L.t("Tout") : type.equals("movie") ? L.t("Films") : L.t("Séries");
+        // court (le type est déjà dans la barre) : « Filtres », ou ce qui s'écarte du choix habituel
+        StringBuilder b = new StringBuilder(L.t("Filtres"));
+        if (!filters.isEmpty() && !filters.get(0)[0].equals(filterId))
+            for (String[] f : filters) if (f[0].equals(filterId)) b.append("  ·  ").append(f[1]);
         String[] m = RecoMoods.find(mood);
-        filterText.setText(where + "  ·  " + what + "  ·  " + L.t(m == null ? "Toutes les envies" : m[1]));
+        if (m != null && !mood.isEmpty()) b.append("  ·  ").append(L.t(m[1]));
+        filterText.setText(b.toString());
     }
 
     /** Onglet : choisi = pastille claire ; sélectionné = blanc ; Ciné-Match toujours en rose. */
@@ -385,6 +432,12 @@ final class RecoPanel {
         ViewGroup g = (ViewGroup) v.getParent();
         for (int i = 0; i < g.getChildCount(); i++) if (g.getChildAt(i).getVisibility() == View.VISIBLE) return g.getChildAt(i) == v;
         return false;
+    }
+
+    /** Tout · Films · Séries : choisi = pastille claire, sélectionné = blanc. */
+    private static void styleSeg(TextView s, boolean selected, boolean focused) {
+        ((GradientDrawable) s.getBackground()).setColor(focused ? Palette.SELECTED : selected ? 0x40FFFFFF : 0x00FFFFFF);
+        s.setTextColor(focused ? Palette.ON_SELECTED : selected ? 0xFFFFFFFF : Palette.TEXT_2);
     }
 
     private static void styleChip(MainActivity a, TextView c, boolean selected, boolean focused) {
@@ -514,10 +567,6 @@ final class RecoPanel {
         body.addView(group(a, L.t("OÙ"), where, new Pick() {
             @Override public String get() { return filterId; }
             @Override public void set(String c) { filterId = c; a.prefs.setRecoFilter(c); }
-        }, changed), gl);
-        body.addView(group(a, L.t("TYPE"), new String[][]{{"", L.t("Tout")}, {"movie", L.t("Films")}, {"tv", L.t("Séries")}}, new Pick() {
-            @Override public String get() { return type; }
-            @Override public void set(String c) { type = c; a.prefs.setRecoType(c); }
         }, changed), gl);
         if (!kid) {
             String[][] moods = new String[RecoMoods.ALL.length][];

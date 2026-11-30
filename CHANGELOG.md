@@ -2,6 +2,10 @@
 
 Chaque version a sa section « ## version ». `tools/publish.sh` publie le texte de la section dans la GitHub Release et dans `dist/latest.json` : c'est ce que la TV affiche dans Réglages › Système › Nouveautés.
 
+## 4.49.1
+
+- À l'affiche : **Tout · Films · Séries** directement dans la barre du haut, à côté de Filtres. Un appui suffit, sans ouvrir les filtres. Le bouton Filtres devient plus court (« Filtres », ou « Filtres · Netflix · Rire » quand un filtre est choisi).
+
 ## 4.49.0
 
 Le volet (▲ depuis les boutons du haut, ou la cloche) devient un **centre de contrôle du moment** :
