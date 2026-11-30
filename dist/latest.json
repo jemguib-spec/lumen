@@ -1,7 +1,7 @@
 {
-  "version": "4.49.1",
-  "size": 4273664,
-  "sha256": "773dfb1fbd12f92b318aacde2b6d50135bbff5254454409af0f8af0a888c9fb9",
-  "file": "Lumen-4.49.1.apk",
-  "notes": "- À l'affiche : **Tout · Films · Séries** directement dans la barre du haut, à côté de Filtres. Un appui suffit, sans ouvrir les filtres. Le bouton Filtres devient plus court (« Filtres », ou « Filtres · Netflix · Rire » quand un filtre est choisi)."
+  "version": "4.50.0",
+  "size": 4277760,
+  "sha256": "014fde37c178abba33306c4952ea7043bd6513df70e76a69035d912217ec5a5f",
+  "file": "Lumen-4.50.0.apk",
+  "notes": "**Ciné-Match : ton film en 5 minutes.**\n\n- **Plus rapide** : les titres se chargent dès l'ouverture, pendant l'écran de départ, et toutes les recherches partent en même temps. L'affiche du titre suivant se prépare pendant que tu regardes la carte. Les cartes passent plus vite.\n- **Seulement ce que tu peux regarder ce soir** : plus de titre « Pas sur tes applis », chaque carte compte.\n- **Lumen s'adapte pendant la séance** : deux « non » à l'horreur, et l'horreur recule tout de suite ; un genre qui te plaît avance.\n- **Ça se conclut** : au 3ᵉ « oui », le duel démarre tout seul et désigne celui de ce soir. À 4 minutes, Lumen fait choisir : duel entre tes coups de cœur, ton seul coup de cœur, ou « Le choix de Lumen ». Retour depuis le duel : on continue à chercher (2 minutes de plus).\n- **L'objectif est affiché** : « ♥ 2 / 3 · ton film en 3 min ».\n- **Choisis pour moi** (écran de départ) : pas envie de chercher ? Lumen propose directement le titre qu'il te conseille le plus, avec « Regarder sur… »."
 }
