@@ -1,7 +1,7 @@
 {
-  "version": "4.49.0",
+  "version": "4.49.1",
   "size": 4273664,
-  "sha256": "46f7f041a4d1a8390301bba9d247b08bd32b229dd11c01fdf566b4a7ca0a48cc",
-  "file": "Lumen-4.49.0.apk",
-  "notes": "Le volet (▲ depuis les boutons du haut, ou la cloche) devient un **centre de contrôle du moment** :\n\n- **Le fil de Lumen** remplace les « notifications » presque toujours vides : nouvelle saison d'une série que tu aimes, titre de Ma liste arrivé sur tes applis, alerte de la maison, mise à jour installée. Gardé une semaine ; OK ouvre la fiche, la page Maison ou les nouveautés. La cloche de l'accueil apparaît quand il y a du nouveau. Les notifications des applis s'y ajoutent quand il y en a.\n- **Reprendre** : le dernier épisode ou film en cours, OK le relance directement.\n- **Ce soir pour toi** : le titre que Lumen te conseille le plus en ce moment, sur tes applis, avec « Parce que tu aimes… ». À côté, Ciné-Match.\n- **La maison en un coup d'œil** (Home Assistant) : température et lumières (OK : la page Maison), tes scènes et « Tout éteindre », qui s'appliquent sans fermer le volet.\n- **Réglages rapides avec leur état** : minuterie (« Veille dans 25 min »), ambiances, qui regarde, sons, Paramètres de la TV, entrées.\n- **Météo compacte** : une ligne dans l'en-tête (« 12° · Pluie · demain 15° »), OK affiche les prochains jours.\n- **Selon l'heure** : le matin la météo d'abord ; le soir « Ce soir pour toi » et la maison en premier ; tard, la minuterie. Pour un enfant : le temps d'écran qui reste."
+  "sha256": "773dfb1fbd12f92b318aacde2b6d50135bbff5254454409af0f8af0a888c9fb9",
+  "file": "Lumen-4.49.1.apk",
+  "notes": "- À l'affiche : **Tout · Films · Séries** directement dans la barre du haut, à côté de Filtres. Un appui suffit, sans ouvrir les filtres. Le bouton Filtres devient plus court (« Filtres », ou « Filtres · Netflix · Rire » quand un filtre est choisi)."
 }
