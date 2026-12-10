@@ -459,6 +459,7 @@ final class AmbiancePanel {
         final View m = menu;
         menu = null;
         a.rowRefreshers.clear();
+        if (m instanceof ViewGroup) ((ViewGroup) m).setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS); // pendant son fondu
         m.animate().alpha(0f).setDuration(Motion.FAST).withEndAction(new Runnable() {
             @Override public void run() { layer.removeView(m); }
         }).start();

@@ -581,6 +581,7 @@ final class RecoPanel {
             @Override public void run() {
                 filtersClose = null;
                 if (mainLayer != null) mainLayer.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
+                card.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS); // le volet qui s'efface ne reprend plus la sélection
                 card.animate().translationX(a.u(720)).alpha(0f).setDuration(Motion.MEDIUM).withEndAction(new Runnable() {
                     @Override public void run() { screen.removeView(card); screen.removeView(fdim); }
                 }).start();

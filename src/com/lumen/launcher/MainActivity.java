@@ -975,8 +975,14 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
             return true; // le premier appui quitte seulement le mode veille
         }
         if (idle) {
-            if (!down) wake();
-            return true; // le premier appui réveille seulement l'interface
+            // l'interface vient seulement de commencer à s'estomper (encore bien visible) : l'appui
+            // réveille ET agit, sinon il paraît perdu. Une fois effacée, le premier appui ne fait que réveiller
+            // (on ne déplace pas une sélection qu'on ne voit pas).
+            if (homeLayer.getAlpha() > 0.5f) wake();
+            else {
+                if (!down) wake();
+                return true;
+            }
         }
         if (down) wake();
         if (movingTile != null && down) {
@@ -1448,7 +1454,7 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         if (ambiance == null) return;
         ambiance.close();
         ambiance = null;
-        appsLayer.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
+        if (appsOpen) appsLayer.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
         if (!appsOpen) homeLayer.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
         if (appsOpen) focusFirstApp(); else focusFirst();
         wake();
@@ -1495,7 +1501,10 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
     /** Bouton loupe de l'accueil : la page des applis s'ouvre, recherche prête à taper. */
     void openSearch() {
         openApps();
-        h.postDelayed(new Runnable() { @Override public void run() { if (appsOpen) appsPage.focusSearch(); } }, 350);
+        // la sélection va tout de suite au champ (plus de saut depuis la première appli) ; le clavier,
+        // lui, attend que la page soit posée
+        if (appsOpen) appsPage.focusSearch();
+        h.postDelayed(new Runnable() { @Override public void run() { if (appsOpen) appsPage.showKeyboard(); } }, 350);
     }
 
     void openApps() {
@@ -1507,6 +1516,7 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         if (Glass.backdrop() != null) appsBg.setImageBitmap(Glass.backdrop());
         LivingScene.paused = true;  // le fond est caché par la page : on n'anime plus rien derrière
         fx.setRunning(false);
+        if (overlay == null && ambiance == null) appsLayer.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
         if (!appsPage.built() || dirtyApps || appsPage.stale()) buildApps(null);  // sinon : déjà prête
         else appsPage.rewind();
         homeLayer.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
@@ -1553,6 +1563,9 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         if (dirtyRow) buildRow(null);
         if (focusBeforeApps != null && focusBeforeApps.isAttachedToWindow()) focusBeforeApps.requestFocus();
         else focusFirst();
+        // la page qui s'efface ne peut plus prendre la sélection (un ▼ rapide y retombait, puis plus rien
+        // n'était sélectionné quand elle disparaissait)
+        appsLayer.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
         wake();
     }
 
@@ -1664,7 +1677,9 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         overlay = null;
         for (java.util.Map.Entry<ViewGroup, Integer> b : blockedBehind.entrySet()) b.getKey().setDescendantFocusability(b.getValue());
         blockedBehind.clear();
-        appsLayer.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
+        // le panneau qui s'efface ne peut plus prendre la sélection pendant son fondu
+        o.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        if (appsOpen) appsLayer.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
         if (!appsOpen) homeLayer.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
         Runnable cb = onOverlayClosed;
         onOverlayClosed = null;
@@ -1674,10 +1689,11 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         boolean rebuilt = false;
         if (dirtyRow) { buildRow(appsOpen ? null : key); rebuilt = !appsOpen; }
         if (dirtyApps && appsOpen) { buildApps(key); rebuilt = true; }
-        if (!rebuilt) {
-            if (focusBeforeOverlay != null && focusBeforeOverlay.isAttachedToWindow()) focusBeforeOverlay.requestFocus();
-            else if (appsOpen) focusFirstApp(); else focusFirst();
-        }
+        // la sélection revient sur ce qui a ouvert le panneau (un bouton rond, une vignette) : après une
+        // reconstruction des rangées aussi, tant qu'il est encore à l'écran (Réglages, Maison…)
+        if (focusBeforeOverlay != null && focusBeforeOverlay.isAttachedToWindow() && !isInside(focusBeforeOverlay, o))
+            focusBeforeOverlay.requestFocus();
+        else if (!rebuilt) { if (appsOpen) focusFirstApp(); else focusFirst(); }
         if (animate) {
             // le panneau rapetisse vers son bouton en s'effaçant
             if (o.getChildCount() >= 2) {

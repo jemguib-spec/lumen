@@ -2,6 +2,16 @@
 
 Chaque version a sa section « ## version ». `tools/publish.sh` publie le texte de la section dans la GitHub Release et dans `dist/latest.json` : c'est ce que la TV affiche dans Réglages › Système › Nouveautés.
 
+## 4.50.1
+
+**Télécommande plus nette.**
+
+- **Les applis s'ouvrent plus vite** : OK lance l'appli dès que l'écran « lumen » est affiché, sans attente en plus.
+- **La loupe** met tout de suite la sélection dans le champ de recherche, sans passer par la première appli.
+- **Plus d'appui perdu** quand l'accueil commence à s'estomper : tant qu'il est bien visible, l'appui agit tout de suite.
+- **Plus de sélection perdue** : un panneau, la page des applis, les filtres d'À l'affiche ou une carte de la maison qui se referment ne peuvent plus attraper la sélection pendant leur fondu.
+- **Retour au bon endroit** : en fermant un panneau, la sélection revient sur le bouton qui l'a ouvert ; en remontant d'une sous-page des réglages, sur la rubrique d'où l'on vient.
+
 ## 4.50.0
 
 **Ciné-Match : ton film en 5 minutes.**

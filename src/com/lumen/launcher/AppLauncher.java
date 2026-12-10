@@ -19,6 +19,14 @@ final class AppLauncher {
 
     AppLauncher(MainActivity a) { this.a = a; }
 
+    /**
+     * Délai entre OK et le lancement de l'appli : le temps que l'écran « lumen » devienne opaque
+     * (Motion.FAST), pas plus. Il continue de s'animer pendant que l'appli se charge derrière (Lumen
+     * reste à l'écran jusqu'à ce qu'elle soit prête) ; plus court, on verrait l'accueil se figer
+     * (onPause) sous un voile encore transparent.
+     */
+    static final long LAUNCH_AFTER_MS = Motion.FAST;
+
     /** La vignette s'agrandit jusqu'à remplir l'écran, puis l'appli s'ouvre. */
     void launchAnimated(final AppRepo.App app, final Tile from) {
         // temps d'écran fini sur ce profil enfant : plus d'appli aujourd'hui
@@ -83,9 +91,12 @@ final class AppLauncher {
             @Override public void run() {
                 launch(app);
                 a.overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
-                if (src != null) src.restoreAfterLaunch(); // la vignette reprend sa place pour le retour
             }
-        }, 400); // l'écran « lumen » a juste le temps d'apparaître : l'appli ne doit pas attendre
+        }, LAUNCH_AFTER_MS);
+        // la vignette reprend sa place pour le retour, une fois cachée sous l'écran « lumen »
+        if (src != null) a.h.postDelayed(new Runnable() {
+            @Override public void run() { src.restoreAfterLaunch(); }
+        }, Motion.MEDIUM);
         // filet de sécurité si l'appli ne s'ouvre pas
         a.h.postDelayed(new Runnable() {
             @Override public void run() {
