@@ -96,6 +96,12 @@ final class AppsPage {
         search.setShowSoftInputOnFocus(true);
         search.requestFocus();
         if (search.length() == 0 && sections != null) fillApps("", null); // recherches récentes
+        showKeyboard();
+    }
+
+    /** Clavier à l'écran pour le champ de recherche, s'il a la sélection. */
+    void showKeyboard() {
+        if (search == null || !search.isFocused()) return;
         try {
             android.view.inputmethod.InputMethodManager im = (android.view.inputmethod.InputMethodManager) a.getSystemService(Context.INPUT_METHOD_SERVICE);
             if (im != null) im.showSoftInput(search, 0);

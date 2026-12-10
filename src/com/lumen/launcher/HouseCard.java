@@ -92,6 +92,7 @@ abstract class HouseCard {
         View back = returnTo != null && returnTo.isAttachedToWindow() ? returnTo : finder != null ? finder.find(entityId()) : null;
         if (back != null) back.requestFocus();
         returnTo = null;
+        l.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS); // la carte qui s'efface ne reprend plus la sélection
         l.animate().alpha(0f).setDuration(Motion.FAST).withEndAction(new Runnable() {
             @Override public void run() { host.removeView(l); }
         }).start();

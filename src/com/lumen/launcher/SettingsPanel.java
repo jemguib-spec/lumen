@@ -235,14 +235,33 @@ final class SettingsPanel {
     /** Ligne de rubrique : nom, état actuel, et « › ». */
     private static LinearLayout rubric(final MainActivity a, final LinearLayout card, int glyph, String label, MainActivity.Value value, final int target) {
         final MainActivity.Value v = value;
-        return withIcon(a, a.listRow(label, new MainActivity.Value() {
+        LinearLayout row = withIcon(a, a.listRow(label, new MainActivity.Value() {
             @Override public String get() { return (v == null ? "" : v.get() + "   ") + "›"; }
         }, new View.OnClickListener() {
             @Override public void onClick(View view) { lastRubric = target; page(a, card, target); }
         }), glyph);
+        RUBRICS.put(row, target);
+        return row;
+    }
+
+    /** Rubrique → page qu'elle ouvre : au retour d'une sous-page, la sélection revient sur sa rubrique. */
+    private static final java.util.Map<View, Integer> RUBRICS = new java.util.WeakHashMap<>();
+
+    /** Ligne de rubrique de col qui mène à la page target (null s'il n'y en a pas). */
+    private static View rubricFor(ViewGroup col, int target) {
+        for (int i = 0; i < col.getChildCount(); i++) {
+            View c = col.getChildAt(i);
+            Integer t = RUBRICS.get(c);
+            if (t != null && t == target && c.isFocusable()) return c;
+            if (c instanceof ViewGroup) { View in = rubricFor((ViewGroup) c, target); if (in != null) return in; }
+        }
+        return null;
     }
 
     static void page(final MainActivity a, final LinearLayout card, final int which) {
+        // on remonte d'une sous-page dans le même panneau : la sélection reviendra sur sa rubrique,
+        // pas en haut de la page (Système › Télécommande › Retour → « Télécommande »)
+        final int from = openCard == card && card.isAttachedToWindow() && page != which ? page : -1;
         final LinearLayout col = frame(a, card, which);
         View focus = null;
         switch (which) {
@@ -948,6 +967,7 @@ final class SettingsPanel {
             case LICENCE_GPL: About.fillText(a, col, "LICENSE.txt"); break;
             case SCREENSAVER: About.fillText(a, col, "docs/economiseur.txt"); break;
         }
+        if (focus == null && from >= 0) focus = rubricFor(col, from);
         focusFirst(col, focus);
     }
 
