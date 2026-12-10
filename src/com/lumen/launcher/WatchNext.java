@@ -115,9 +115,12 @@ final class WatchNext {
 
     // ------------------------------------------------------------------ affiches
 
-    private static final LruCache<String, Bitmap> CACHE = new LruCache<String, Bitmap>(8 << 20) {
+    private static final LruCache<String, Bitmap> CACHE = new LruCache<String, Bitmap>((int) Math.min(8L << 20, Runtime.getRuntime().maxMemory() / 16)) { // 8 Mo, moins sur une petite TV
         @Override protected int sizeOf(String k, Bitmap b) { return b.getByteCount(); }
     };
+
+    /** Android manque de mémoire : on oublie les affiches (elles se rechargent à la demande). */
+    static void trimMemory() { CACHE.evictAll(); }
 
     /**
      * Affiche d'un « en cours », réduite à 640 px de large. Fichier local d'une appli (content://) ou

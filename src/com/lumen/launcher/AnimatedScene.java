@@ -25,15 +25,22 @@ final class AnimatedScene extends View {
         Bitmap[] layers = new Bitmap[5]; // l0..l3 + brume
         int[] tops = new int[5];
         boolean night;
+        /** Réduction appliquée au chargement (1 = images d'origine, 1920 px ; 0,67 sur une TV 720p). */
+        float k = 1f;
 
         /** Chargement (à faire hors du thread principal). */
         static Data load(Context c, String dir) {
             Data d = new Data();
+            // écran plus petit que les images (TV 720p) : on les réduit au chargement, deux fois moins
+            // de mémoire et de pixels à dessiner à chaque image ; le dessin reste en coordonnées d'origine
+            android.util.DisplayMetrics dm = c.getResources().getDisplayMetrics();
+            int screen = Math.max(dm.widthPixels, dm.heightPixels);
+            if (screen > 0 && screen < 1920 * 0.9f) d.k = screen / 1920f;
             try {
-                d.sky = decode(c, dir + "/sky.jpg");
+                d.sky = decode(c, dir + "/sky.jpg", d.k);
                 String[] names = {"l0", "l1", "l2", "l3", "fog"};
                 for (int i = 0; i < names.length; i++) {
-                    d.layers[i] = decode(c, dir + "/" + names[i] + ".png");
+                    d.layers[i] = decode(c, dir + "/" + names[i] + ".png", d.k);
                     d.tops[i] = Integer.parseInt(readText(c, dir + "/" + names[i] + ".txt").trim());
                 }
                 d.night = dir.endsWith("nuit");
@@ -48,8 +55,10 @@ final class AnimatedScene extends View {
             for (Bitmap b : layers) if (b != null) b.recycle();
         }
 
-        private static Bitmap decode(Context c, String path) throws Exception {
-            try (InputStream in = c.getAssets().open(path)) { return BitmapFactory.decodeStream(in); }
+        private static Bitmap decode(Context c, String path, float k) throws Exception {
+            BitmapFactory.Options o = new BitmapFactory.Options();
+            if (k < 1f) { o.inScaled = true; o.inDensity = 1920; o.inTargetDensity = Math.round(1920 * k); }
+            try (InputStream in = c.getAssets().open(path)) { return BitmapFactory.decodeStream(in, null, o); }
         }
 
         private static String readText(Context c, String path) throws Exception {
@@ -95,7 +104,7 @@ final class AnimatedScene extends View {
     @Override protected void onDraw(Canvas c) {
         int w = getWidth(), h = getHeight();
         if (w == 0 || d.sky == null) return;
-        float sw = d.sky.getWidth(), shh = d.sky.getHeight();
+        float sw = d.sky.getWidth() / d.k, shh = d.sky.getHeight() / d.k; // en pixels d'origine
         float scale = Math.max(w / sw, h / shh);
         float ox = (w - sw * scale) / 2f, oy = (h - shh * scale) / 2f;
         float t = (SystemClock.uptimeMillis() - start) / 1000f;
@@ -114,7 +123,7 @@ final class AnimatedScene extends View {
         for (int i = 0; i < d.layers.length; i++) {
             Bitmap b = d.layers[i];
             if (b == null) continue;
-            float lw = b.getWidth() * scale, lh = b.getHeight() * scale;
+            float lw = b.getWidth() / d.k * scale, lh = b.getHeight() / d.k * scale;
             float off = (t * SPEED[i] * scale) % lw;
             float y = oy + d.tops[i] * scale;
             for (int k = 0; k < 2; k++) {
