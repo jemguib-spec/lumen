@@ -32,9 +32,12 @@ final class Tmdb {
 
     private static final long TTL = 6 * 3600_000L;
     private static final Map<String, Object[]> cache = new HashMap<>();
-    private static final LruCache<String, Bitmap> posters = new LruCache<String, Bitmap>(8 << 20) {
+    private static final LruCache<String, Bitmap> posters = new LruCache<String, Bitmap>((int) Math.min(8L << 20, Runtime.getRuntime().maxMemory() / 16)) { // 8 Mo, moins sur une petite TV
         @Override protected int sizeOf(String k, Bitmap b) { return b.getByteCount(); }
     };
+
+    /** Android manque de mémoire : on oublie les affiches (elles se rechargent à la demande). */
+    static void trimMemory() { posters.evictAll(); }
 
     private static JSONObject get(String path, String key) throws Exception {
         String url = TmdbPolicy.url(path, key);

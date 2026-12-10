@@ -728,6 +728,12 @@ public class LumenTests {
         check("fil de Lumen : 20 nouvelles au plus", Feed.parse(feedMany, fnow).size() == Feed.MAX);
         check("volet : ordre selon l'heure", "matin".equals(Feed.moment(8)) && "soir".equals(Feed.moment(20)) && "nuit".equals(Feed.moment(23))
                 && "nuit".equals(Feed.moment(1)) && "jour".equals(Feed.moment(14)));
+        // vidéos de fond : définition selon la puce vidéo de la TV
+        check("décodeurs logiciels reconnus", VideoPolicy.softwareCodec("OMX.google.vp9.decoder") && VideoPolicy.softwareCodec("c2.android.vp9.decoder")
+                && VideoPolicy.softwareCodec(null) && !VideoPolicy.softwareCodec("OMX.amlogic.vp9.decoder.awesome") && !VideoPolicy.softwareCodec("c2.mtk.vp9.decoder"));
+        check("VP9 sans puce : 720p", VideoPolicy.vp9Target(false, 0) == 720 && VideoPolicy.vp9Target(true, 0) == 720);
+        check("VP9 avec puce : 1080p, 4K si la puce suit", VideoPolicy.vp9Target(false, 2160) == 1080 && VideoPolicy.vp9Target(true, 2160) == 2160
+                && VideoPolicy.vp9Target(true, 1080) == 1080 && VideoPolicy.vp9Target(false, 720) == 720);
         java.util.Map<String, Integer> seas = SeasonPolicy.parse("1399=8;x;66732=4;bad=zz");
         check("nouvelle saison : saisons connues enregistrées, alerte seulement pour une saison qui vient d'arriver",
                 seas.size() == 2 && seas.get("1399") == 8 && SeasonPolicy.parse(SeasonPolicy.serialize(seas)).equals(seas)

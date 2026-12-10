@@ -563,6 +563,34 @@ final class Online {
 
     private boolean want4k() { return prefs.video4k(); }
 
+    /**
+     * Plus grande hauteur de vidéo VP9 que la TV décode avec sa puce vidéo (0 : aucune puce VP9).
+     * Les vidéos Commons sont en VP9 ; beaucoup de box d'avant 2016 ne le décodent qu'au processeur,
+     * et une 1080p y saccade et fait chauffer la TV. Calculé une fois.
+     */
+    private static int vp9Max = -1;
+    static synchronized int vp9HardwareHeight() {
+        if (vp9Max >= 0) return vp9Max;
+        int best = 0;
+        try {
+            for (android.media.MediaCodecInfo info : new android.media.MediaCodecList(android.media.MediaCodecList.REGULAR_CODECS).getCodecInfos()) {
+                if (info.isEncoder() || VideoPolicy.softwareCodec(info.getName())) continue;
+                for (String type : info.getSupportedTypes()) {
+                    if (!"video/x-vnd.on2.vp9".equalsIgnoreCase(type)) continue;
+                    android.media.MediaCodecInfo.VideoCapabilities v = info.getCapabilitiesForType(type).getVideoCapabilities();
+                    if (v == null) continue;
+                    if (v.isSizeSupported(3840, 2160)) best = Math.max(best, 2160);
+                    else if (v.isSizeSupported(1920, 1080)) best = Math.max(best, 1080);
+                    else if (v.isSizeSupported(1280, 720)) best = Math.max(best, 720);
+                }
+            }
+        } catch (Throwable t) {
+            best = 1080; // liste illisible : on garde le comportement d'avant
+        }
+        vp9Max = best;
+        return best;
+    }
+
 
     /**
      * Requête vidéo Commons. exclude : mots interdits dans le titre ; include (facultatif) : au moins un
@@ -582,7 +610,7 @@ final class Online {
         if (q == null) return out;
         JSONObject pages = q.getJSONObject("pages");
         Iterator<String> it = pages.keys();
-        int targetH = want4k() ? 2160 : 1080;
+        int targetH = VideoPolicy.vp9Target(want4k(), vp9HardwareHeight());
         while (it.hasNext()) {
             JSONObject p = pages.getJSONObject(it.next());
             JSONArray vi = p.optJSONArray("videoinfo");

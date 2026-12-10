@@ -209,6 +209,9 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         CrashLog.install(this);
         Fonts.init(this);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        // l'accueil a son propre fond noir plein écran : celui de la fenêtre, dessiné dessous à chaque
+        // image, ne servait à rien (un écran entier de pixels en moins par image)
+        getWindow().setBackgroundDrawable(null);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
                 | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
                 | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
@@ -333,6 +336,20 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         wake();
         if (overlay == null && getCurrentFocus() == null) {
             if (appsOpen) focusFirstApp(); else focusFirst();
+        }
+    }
+
+    /**
+     * Android manque de mémoire (TV à 1 Go avec une appli lourde ouverte) : on rend les affiches
+     * gardées en cache, pour que le système n'ait pas à fermer Lumen (l'accueil reviendrait alors
+     * lentement, reconstruit de zéro). Rien de visible : elles se rechargent quand on en a besoin.
+     */
+    @Override public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        // pas au simple passage en arrière-plan (UI_HIDDEN) : seulement quand la mémoire manque vraiment
+        if (level == TRIM_MEMORY_RUNNING_LOW || level == TRIM_MEMORY_RUNNING_CRITICAL || level >= TRIM_MEMORY_BACKGROUND) {
+            Tmdb.trimMemory();
+            WatchNext.trimMemory();
         }
     }
 
