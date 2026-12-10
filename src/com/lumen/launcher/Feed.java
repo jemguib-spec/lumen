@@ -7,7 +7,7 @@ import java.util.List;
 
 /**
  * Le fil de Lumen dans le volet : ce que Lumen a remarqué pour toi (nouvelle saison, titre arrivé sur
- * tes applis, alerte de la maison, mise à jour), gardé une semaine au plus, 20 au plus, le plus récent
+ * tes applis, alerte de la maison), gardé une semaine au plus, 20 au plus, le plus récent
  * d'abord. Une même nouvelle dans la journée remplace l'ancienne. Enregistré sur la TV :
  * « quand\tgenre\ttitre\ttexte\taction » par ligne. Java pur, testé.
  */
@@ -16,8 +16,8 @@ final class Feed {
 
     static final int MAX = 20;
     static final long WEEK = 7L * 24 * 3600_000L, DAY = 24 * 3600_000L;
-    /** Genres : nouvelle saison, Ma liste, maison, mise à jour, Ciné-Match. */
-    static final String SEASON = "saison", LIST = "liste", HOUSE = "maison", UPDATE = "maj", MATCH = "match";
+    /** Genres : nouvelle saison, Ma liste, maison, Ciné-Match. */
+    static final String SEASON = "saison", LIST = "liste", HOUSE = "maison", MATCH = "match";
 
     static final class Item {
         final long when;

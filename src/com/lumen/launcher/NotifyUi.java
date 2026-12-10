@@ -387,7 +387,6 @@ final class NotifyUi implements NotifyService.Listener {
             case Feed.SEASON: return L.t("Nouvelle saison");
             case Feed.LIST: return L.t("Ma liste");
             case Feed.HOUSE: return L.t("Maison");
-            case Feed.UPDATE: return L.t("Lumen");
             default: return L.t("Lumen");
         }
     }
@@ -410,7 +409,6 @@ final class NotifyUi implements NotifyService.Listener {
             }
         }
         if ("home".equals(act) && a.prefs.haConfigured()) { HomePanel.open(a); return; }
-        if ("notes".equals(act)) { SettingsPanel.reopenPage = SettingsPanel.MAJ; SettingsPanel.openSettings(a); return; }
     }
 
     /** « Reprendre » : le dernier épisode ou film en cours (rangée Reprendre de la TV), OK le relance. */

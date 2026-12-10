@@ -61,19 +61,11 @@ final class UpdateFlow {
         }, 10_000);
     }
 
-    /** Au démarrage : Lumen vient-il d'être mis à jour ? On le dit, simplement. */
-    void announceUpdate() {
+    /** Au démarrage : on oublie la mise à jour en attente, sans rien afficher (les nouveautés restent dans Réglages › Système). */
+    void forgetPendingUpdate() {
         String from = a.prefs.updatePending();
         if (from.isEmpty()) return;
-        String now = a.updater.currentVersion();
-        if (!from.equals(now)) {
-            a.prefs.setUpdatePending("");
-            String notes = a.prefs.updateNotes(now);
-            a.showNotice(L.t("Lumen est à jour · ") + now + (notes.isEmpty() ? "" : L.t(" · Réglages › Système › Nouveautés")));
-            a.feed(Feed.UPDATE, L.t("Lumen est à jour · ") + now, notes.isEmpty() ? "" : notes.replaceAll("\\*\\*", "").replace("- ", ""), "notes");
-        } else if (!hasUpdateVeil()) {
-            a.prefs.setUpdatePending(""); // installation annulée
-        }
+        if (!from.equals(a.updater.currentVersion()) || !hasUpdateVeil()) a.prefs.setUpdatePending("");
     }
 
     boolean hasUpdateVeil() { return a.systemVeil != null; }

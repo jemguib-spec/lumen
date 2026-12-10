@@ -305,7 +305,7 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
             h.postDelayed(new Runnable() { @Override public void run() { if (resumedNow) RemoteKeyPanel.run(MainActivity.this, act); } }, 120);
         }
         wall.start();
-        updates.announceUpdate();
+        updates.forgetPendingUpdate();
         downloads.start();
         if (cinema == null) cinema = new Cinema(this, prefs);
         cinema.onHome(); // retour sur l'accueil : fin de la séance (lumières qui reviennent)

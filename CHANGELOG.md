@@ -2,6 +2,10 @@
 
 Chaque version a sa section « ## version ». `tools/publish.sh` publie le texte de la section dans la GitHub Release et dans `dist/latest.json` : c'est ce que la TV affiche dans Réglages › Système › Nouveautés.
 
+## 4.50.1
+
+- Plus de message « Lumen est à jour » en bas de l'écran après une mise à jour, ni dans le fil du volet. Les nouveautés restent consultables dans Réglages › Système › Nouveautés.
+
 ## 4.50.0
 
 **Ciné-Match : ton film en 5 minutes.**
