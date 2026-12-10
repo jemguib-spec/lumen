@@ -224,7 +224,9 @@ final class Wall {
         try {
             DisplayMetrics dm = new DisplayMetrics();
             ((WindowManager) ctx.getSystemService(Context.WINDOW_SERVICE)).getDefaultDisplay().getRealMetrics(dm);
-            int target = Math.max(1920, Math.max(dm.widthPixels, dm.heightPixels));
+            // taille de l'écran (1280 px sur une TV 720p) : au-delà, la TV la réduirait de toute façon à
+            // l'affichage ; une image plus grande ne fait que coûter de la mémoire (16 Mo pour 2688 px)
+            int target = Math.max(1280, Math.max(dm.widthPixels, dm.heightPixels));
             BitmapFactory.Options o = new BitmapFactory.Options();
             if (item.kind == WallItem.IMAGE_FILE) {
                 o.inJustDecodeBounds = true;
@@ -235,13 +237,15 @@ final class Wall {
                 o.inSampleSize = sample;
                 Bitmap b = BitmapFactory.decodeFile(item.path, o);
                 b = trimBorders(b);
-                if (b != null && b.getWidth() > target * 1.4f) {
+                if (b != null && b.getWidth() > target * 1.15f) { // marge : le lent zoom grossit l'image de 7 %
                     Bitmap s = Bitmap.createScaledBitmap(b, target, (int) (b.getHeight() * (target / (float) b.getWidth())), true);
                     if (s != b) b.recycle();
                     b = s;
                 }
                 return b;
             }
+            // paysages Lumen (1920 px) : réduits au chargement sur un écran plus petit
+            if (target < 1920 * 0.9f) { o.inDensity = 1920; o.inTargetDensity = target; o.inScaled = true; }
             try (InputStream in = ctx.getAssets().open(item.path)) { return BitmapFactory.decodeStream(in, null, o); }
         } catch (Throwable t) {
             return null;

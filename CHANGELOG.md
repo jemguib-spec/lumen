@@ -4,13 +4,15 @@ Chaque version a sa section « ## version ». `tools/publish.sh` publie le texte
 
 ## 4.50.1
 
-**Télécommande plus nette.**
+**Télécommande plus nette, TV plus fluide.**
 
 - **Les applis s'ouvrent plus vite** : OK lance l'appli dès que l'écran « lumen » est affiché, sans attente en plus.
 - **La loupe** met tout de suite la sélection dans le champ de recherche, sans passer par la première appli.
 - **Plus d'appui perdu** quand l'accueil commence à s'estomper : tant qu'il est bien visible, l'appui agit tout de suite.
 - **Plus de sélection perdue** : un panneau, la page des applis, les filtres d'À l'affiche ou une carte de la maison qui se referment ne peuvent plus attraper la sélection pendant leur fondu.
 - **Retour au bon endroit** : en fermant un panneau, la sélection revient sur le bouton qui l'a ouvert ; en remontant d'une sous-page des réglages, sur la rubrique d'où l'on vient.
+- **Plus de message « Lumen est à jour »** en bas de l'écran après une mise à jour, ni dans le fil du volet. Les nouveautés restent consultables dans Réglages › Système › Nouveautés.
+- **Plus fluide sur les TV à 1 Go** : vidéos de fond adaptées au décodeur de la TV, fonds d'écran chargés à la taille de l'écran, moins de mémoire utilisée.
 
 ## 4.50.0
 
