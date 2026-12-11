@@ -2,6 +2,12 @@
 
 Chaque version a sa section « ## version ». `tools/publish.sh` publie le texte de la section dans la GitHub Release et dans `dist/latest.json` : c'est ce que la TV affiche dans Réglages › Système › Nouveautés.
 
+## 4.50.2
+
+**Un message de moins en bas de l'écran.**
+
+- **Plus de rappel « Pour les boutons ⚙, Netflix, Prime Video, YouTube… »** en bas de l'accueil. Le réglage reste dans Réglages › Système › Télécommande › Boutons de la télécommande partout.
+
 ## 4.50.1
 
 **Télécommande plus nette, TV plus fluide.**

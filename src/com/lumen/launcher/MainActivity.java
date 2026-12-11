@@ -286,15 +286,6 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         super.onResume();
         resumedNow = true;
         live = this;
-        // accueil Google désactivé et service inactif : ⚙ et les boutons d'appli ne marchent pas ; on le dit une fois
-        String today = ScreenTime.day(java.util.Calendar.getInstance());
-        if (!RemoteService.connected() && !today.equals(prefs.remoteHintDay()) && !prefs.isKidProfile() && RemoteService.googleHomeOff(this)) {
-            prefs.setRemoteHintShown();
-            prefs.setRemoteHintDay(today);
-            h.postDelayed(new Runnable() {
-                @Override public void run() { if (resumedNow) showNotice(L.t("Pour les boutons ⚙, Netflix, Prime Video, YouTube : Réglages › Système › Télécommande › Boutons de la télécommande partout"), 9000); }
-            }, 4000);
-        }
         WatchList.maybeCheck(this); // Ma liste : un titre arrivé sur une de tes applis (toutes les 6 h au plus)
         WatchFeedback.onResume(this); // « Alors, Dune ? », ce que tu as regardé dans les applis, nouvelles saisons
         // temps d'écran fini (profil enfant) : on le redit à chaque retour sur l'accueil
