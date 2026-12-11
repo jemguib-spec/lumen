@@ -233,12 +233,6 @@ final class Prefs {
     /** Proposer de relier une touche inconnue quand on appuie dessus. */
     boolean remoteAsk() { return sp.getBoolean("remote_ask", true); }
     void setRemoteAsk(boolean b) { sp.edit().putBoolean("remote_ask", b).apply(); }
-    /** Conseil « activer les boutons de la télécommande » déjà montré sur cette TV. */
-    boolean remoteHintShown() { return sp.getBoolean("remote_hint", false); }
-    void setRemoteHintShown() { sp.edit().putBoolean("remote_hint", true).apply(); }
-    /** Jour (aaaammjj) où le conseil a été montré : il revient une fois par jour tant que le service manque. */
-    String remoteHintDay() { return sp.getString("remote_hint_day", ""); }
-    void setRemoteHintDay(String d) { sp.edit().putString("remote_hint_day", d).apply(); }
     /** Conseils déjà montrés au démarrage (un par démarrage). */
     int tipStep() { return sp.getInt("tip_step", 0); }
     void setTipStep(int n) { sp.edit().putInt("tip_step", n).apply(); }
