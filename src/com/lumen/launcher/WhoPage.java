@@ -125,9 +125,9 @@ final class WhoPage {
         col.setGravity(Gravity.CENTER_HORIZONTAL);
         col.setClipChildren(false);
         col.setClipToPadding(false);
-        TextView title = a.text(60, "sans-serif-thin", Palette.TEXT);
+        TextView title = a.text(116, "sans-serif-thin", Palette.TEXT);
         title.setText(L.t("Qui regarde ?"));
-        title.setLetterSpacing(0.02f);
+        title.setLetterSpacing(-0.04f);
         col.addView(title, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         LinearLayout row = new LinearLayout(a);
@@ -165,19 +165,15 @@ final class WhoPage {
         }
 
         if (withManage) {
-            TextView manage = a.text(22, "sans-serif-medium", Palette.TEXT_2);
+            TextView manage = a.text(26, "sans-serif", Palette.TEXT_2);
             manage.setText(L.t("Gérer les profils"));
             manage.setPadding(a.u(28), a.u(14), a.u(28), a.u(14));
             manage.setFocusable(true);
             manage.setClickable(true);
-            final GradientDrawable mb = new GradientDrawable();
-            mb.setCornerRadius(a.u(Radius.PILL));
-            mb.setColor(0x00FFFFFF);
-            manage.setBackground(mb);
+            LineBg.style(a, manage, false, false);
             manage.setOnFocusChangeListener(new View.OnFocusChangeListener() {
                 @Override public void onFocusChange(View v, boolean f) {
-                    mb.setColor(f ? Palette.SELECTED : 0x00FFFFFF);
-                    ((TextView) v).setTextColor(f ? Palette.ON_SELECTED : Palette.TEXT_2);
+                    LineBg.style(a, (TextView) v, false, f);
                     if (f) Sounds.get(a).tick();
                 }
             });
@@ -215,7 +211,7 @@ final class WhoPage {
         final Face disc = new Face(a, a.prefs.avatarOf(p.id), p.name, 68);
         box.addView(disc.view, new LinearLayout.LayoutParams(size, size));
 
-        final TextView name = a.text(28, "sans-serif", Palette.TEXT_2);
+        final TextView name = a.text(38, "sans-serif-light", Palette.TEXT_2);
         name.setText(p.name);
         name.setSingleLine(true);
         name.setGravity(Gravity.CENTER);
@@ -229,7 +225,6 @@ final class WhoPage {
                 disc.view.animate().scaleX(f ? 1.12f : 1f).scaleY(f ? 1.12f : 1f).setDuration(Motion.FAST)
                         .setInterpolator(new DecelerateInterpolator(2f)).start();
                 disc.setSelected(f);
-                disc.view.setElevation(f ? a.u(20) : 0);
                 name.setTextColor(f ? 0xFFFFFFFF : Palette.TEXT_2);
             }
         });
@@ -270,8 +265,8 @@ final class WhoPage {
 
     /**
      * Pastille d'une personne : son image (voir AvatarArt) ou, à défaut, son initiale. Monochrome
-     * comme le reste de Lumen : disque de verre, dessin blanc ; sélectionnée, elle devient blanche
-     * avec le dessin foncé (comme les boutons de l'accueil). Sert aussi au choix de l'image.
+     * comme le reste de Lumen : un cercle fin, dessin blanc ; sélectionnée, le cercle s'allume.
+     * Sert aussi au choix de l'image.
      */
     static final class Face {
         final View view;
@@ -302,10 +297,11 @@ final class WhoPage {
         }
 
         void setSelected(boolean f) {
-            bg.setColor(f ? Palette.SELECTED : 0x1FFFFFFF);
-            bg.setStroke(stroke, f ? Palette.SELECTED : 0x40FFFFFF);
-            if (art != null) art.setColor(f ? Palette.ON_SELECTED : Palette.TEXT);
-            if (letter != null) letter.setTextColor(f ? Palette.ON_SELECTED : Palette.TEXT);
+            bg.setColor(f ? 0x1FFFFFFF : 0x0DFFFFFF);
+            bg.setStroke(f ? 2 * stroke : stroke, f ? Palette.SELECTED : 0x33FFFFFF);
+            int ink = f ? 0xFFFFFFFF : Palette.TEXT_2;
+            if (art != null) art.setColor(ink);
+            if (letter != null) letter.setTextColor(ink);
         }
     }
 

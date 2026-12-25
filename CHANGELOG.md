@@ -2,6 +2,27 @@
 
 Chaque version a sa section « ## version ». `tools/publish.sh` publie le texte de la section dans la GitHub Release et dans `dist/latest.json` : c'est ce que la TV affiche dans Réglages › Système › Nouveautés.
 
+## 4.52.0
+
+**La ligne : une nouvelle interface.**
+
+- **Tes applis en grands mots**, posés sur une ligne de lumière, le paysage en plein écran derrière. Plus de vignettes ni de boutons ronds.
+- **Une rangée à la fois** : ▲ ▼ passe de Lumen (Rechercher, Ambiances, Réglages…) à Applis, Reprendre, À l'affiche et Maison. Le bas de l'écran montre la suivante. Une rangée vide ne s'affiche pas.
+- **La ligne dit où tu en es** : elle souligne le mot choisi, montre l'avancement d'un épisode dans Reprendre et l'intensité d'une lumière dans Maison. OK allume ou éteint la lumière, la ligne répond tout de suite.
+- **Le fond de la vidéo en cours** arrive plus vite (0,7 s), et plus net quand l'appli fournit une grande image. Il suit aussi les titres de Reprendre et d'À l'affiche.
+- **Une réponse immédiate** : les flèches font glisser des mots déjà dessinés, sans rien recalculer.
+- **Plus de bandeau en bas de l'accueil** : les messages s'écrivent au-dessus de la ligne, puis laissent la place.
+- **Toutes les applis** : quatre colonnes de mots, par catégorie. La recherche s'écrit en très grand et montre toutes les applis trouvées ensemble.
+- **Réglages en plein écran** : les rubriques à gauche, leur contenu s'affiche à droite dès que tu passes dessus. Profils et Téléphone ont chacun leur rubrique.
+- **À l'affiche** : le titre du film en grand sur son image, les actions en mots, les affiches en bas.
+- **Plus de cartes ni de verre** : menus, volet de notifications, saisies et code PIN posent leurs lignes directement sur l'image.
+- **Mode veille** : l'heure en très grand, posée sur une ligne qui avance avec le soleil, du lever au coucher puis du coucher au lever. Dessous, la date, la météo et l'heure du prochain lever ou coucher.
+- **Maison** : chaque appareil est un mot sur sa ligne ; la ligne prend la couleur de la lumière et montre son intensité.
+- **Ciné-Match** : les titres en grand, les réponses en trois mots. L'écran « Ce soir » n'est plus coupé quand le titre est long, et ses trois boutons sont tous visibles.
+- **La page du téléphone refaite** : trois onglets, Télécommande, Ouvrir et Régler. En haut, ce que la TV affiche, en grand ; la ligne dessous dit si le téléphone est bien relié. « Écrire » prend toute la page et le mot tapé s'affiche en très grand.
+- Corrigé sur le téléphone : après une recherche envoyée, le champ se vide ; pendant une ambiance, le bouton « Arrêter » et la minuterie s'affichent ; le journal d'erreurs vide le dit.
+- « Applis par ligne », « Nombre de lignes » et le style des vignettes disparaissent des réglages, puisqu'il n'y a plus de vignettes.
+
 ## 4.51.0
 
 **Des paysages entièrement redessinés, qui suivent la météo et les saisons.**

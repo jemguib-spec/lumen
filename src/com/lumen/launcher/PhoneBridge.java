@@ -52,21 +52,21 @@ final class PhoneBridge implements PhoneServer.Host {
             }
         });
         LinearLayout card = a.menuCard(40);
-        card.addView(a.menuHeader(null, false, L.t("Nouveau téléphone"), name));
+        card.addView(a.menuHeader(L.t("Nouveau téléphone"), name));
         TextView why = a.text(22, "sans-serif", 0x99FFFFFF);
         why.setText(L.t("Il pourra piloter la TV, ouvrir des applis et écrire du texte. Accepte seulement si c'est le tien."));
         why.setGravity(Gravity.CENTER);
         why.setPadding(a.u(24), 0, a.u(24), a.u(24));
         card.addView(why);
-        LinearLayout allow = a.iconRow(Glyph.UNLOCK, L.t("Autoriser"), null, new View.OnClickListener() {
+        LinearLayout allow = a.actionRow(L.t("Autoriser"), null, new View.OnClickListener() {
             @Override public void onClick(View v) { done[0] = true; a.h.removeCallbacks(timeout); a.closeOverlay(true); cb.answer(true, false); }
         }, false);
         card.addView(allow, a.rowLp());
-        card.addView(a.iconRow(Glyph.STAR, L.t("Autoriser et se souvenir de ce téléphone"), null, new View.OnClickListener() {
+        card.addView(a.actionRow(L.t("Autoriser et se souvenir de ce téléphone"), null, new View.OnClickListener() {
             @Override public void onClick(View v) { done[0] = true; a.h.removeCallbacks(timeout); a.closeOverlay(true); cb.answer(true, true); }
         }, false), a.rowLp());
         card.addView(a.menuDivider());
-        card.addView(a.iconRow(Glyph.CLOSE, L.t("Refuser"), null, new View.OnClickListener() {
+        card.addView(a.actionRow(L.t("Refuser"), null, new View.OnClickListener() {
             @Override public void onClick(View v) { done[0] = true; a.h.removeCallbacks(timeout); a.closeOverlay(true); cb.answer(false, false); a.showNotice("Téléphone refusé"); }
         }, true), a.rowLp());
         o.addView(card, new FrameLayout.LayoutParams(a.u(760), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));

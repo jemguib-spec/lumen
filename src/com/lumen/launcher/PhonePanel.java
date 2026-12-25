@@ -27,11 +27,11 @@ final class PhonePanel {
     private static void openConnected(final MainActivity a) {
         FrameLayout o = a.openOverlay(null);
         LinearLayout card = a.menuCard(40);
-        card.addView(a.menuHeader(null, false, L.t("Téléphone connecté"), a.phone.deviceName()));
-        card.addView(a.iconRow(Glyph.PHONE, L.t("Connecter un autre téléphone"), null, new View.OnClickListener() {
+        card.addView(a.menuHeader(L.t("Téléphone connecté"), a.phone.deviceName()));
+        card.addView(a.actionRow(L.t("Connecter un autre téléphone"), null, new View.OnClickListener() {
             @Override public void onClick(View v) { a.closeOverlay(false); showQr(a); }
         }, false), a.rowLp());
-        card.addView(a.iconRow(Glyph.SLIDERS, L.t("Télécommande dans les autres applis"), new MainActivity.Value() {
+        card.addView(a.actionRow(L.t("Télécommande dans les autres applis"), new MainActivity.Value() {
             @Override public String get() { return RemoteService.connected() ? "Activée" : "À activer"; }
         }, new View.OnClickListener() {
             @Override public void onClick(View v) {
@@ -42,18 +42,18 @@ final class PhonePanel {
                 } catch (Exception e) { a.showNotice(L.t("Paramètres › Accessibilité › Lumen télécommande")); }
             }
         }, false), a.rowLp());
-        card.addView(a.iconRow(Glyph.LOCK, L.t("Accès du téléphone"), new MainActivity.Value() {
+        card.addView(a.actionRow(L.t("Accès du téléphone"), new MainActivity.Value() {
             @Override public String get() { return a.prefs.phoneRemoteOnly() ? "Télécommande seulement" : "Complet"; }
         }, new View.OnClickListener() {
             @Override public void onClick(View v) { a.prefs.setPhoneRemoteOnly(!a.prefs.phoneRemoteOnly()); }
         }, false), a.rowLp());
-        card.addView(a.iconRow(Glyph.TRASH, L.t("Oublier les téléphones mémorisés"), new MainActivity.Value() {
+        card.addView(a.actionRow(L.t("Oublier les téléphones mémorisés"), new MainActivity.Value() {
             @Override public String get() { int n = a.prefs.trustedPhones().size(); return n == 0 ? "Aucun" : String.valueOf(n); }
         }, new View.OnClickListener() {
             @Override public void onClick(View v) { a.prefs.forgetPhones(); a.showNotice("Chaque téléphone devra de nouveau être accepté sur la TV"); }
         }, false), a.rowLp());
         card.addView(a.menuDivider());
-        LinearLayout off = a.iconRow(Glyph.TRASH, L.t("Déconnecter le téléphone"), null, new View.OnClickListener() {
+        LinearLayout off = a.actionRow(L.t("Déconnecter le téléphone"), null, new View.OnClickListener() {
             @Override public void onClick(View v) { a.closeOverlay(true); a.phone.disconnect(); a.showNotice("Téléphone déconnecté"); }
         }, true);
         card.addView(off, a.rowLp());
@@ -64,33 +64,48 @@ final class PhonePanel {
     private static void showQr(final MainActivity a) {
         final String url = a.phone.start();
         if (url == null) { a.showNotice(L.t("Pas de connexion réseau")); return; }
+        showQr(a, url);
+    }
+
+    /** À gauche ce qu'il faut faire, à droite le code en grand. */
+    private static void showQr(final MainActivity a, String url) {
         FrameLayout o = a.openOverlay(null);
-        LinearLayout card = a.glassCard(Radius.CARD);
-        card.setGravity(Gravity.CENTER_HORIZONTAL);
-        card.setPadding(a.u(64), a.u(56), a.u(64), a.u(48));
-        TextView title = a.text(44, "sans-serif-light", Palette.TEXT);
-        title.setText(L.t("Téléphone"));
-        card.addView(title);
+        LinearLayout left = new LinearLayout(a);
+        left.setOrientation(LinearLayout.VERTICAL);
+        TextView title = a.text(96, "sans-serif-thin", Palette.TEXT);
+        title.setText(L.t("Vise le code avec ton téléphone"));
+        title.setLineSpacing(0, 0.95f);
+        left.addView(title);
+        TextView sub = a.text(32, "sans-serif", Palette.TEXT_2);
+        sub.setText(L.t("Il devient la télécommande, sans rien installer. Même Wi-Fi que la TV."));
+        sub.setPadding(0, a.u(36), 0, 0);
+        left.addView(sub);
+        TextView addr = a.text(24, "sans-serif", Palette.TEXT_2);
+        addr.setText(url.replaceFirst("#.*$", ""));
+        addr.setPadding(0, a.u(28), 0, 0);
+        left.addView(addr);
+        LinearLayout ok = a.listRow(L.t("Retour"), null, new View.OnClickListener() {
+            @Override public void onClick(View v) { a.closeOverlay(true); }
+        });
+        LinearLayout.LayoutParams okl = new LinearLayout.LayoutParams(a.u(420), a.u(88));
+        okl.topMargin = a.u(56);
+        okl.leftMargin = -a.u(GlassUi.INSET); // le texte de la ligne s'aligne sur le titre
+        left.addView(ok, okl);
+        left.setClipChildren(false);
+        FrameLayout.LayoutParams ll = new FrameLayout.LayoutParams(a.u(900), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.START | Gravity.CENTER_VERTICAL);
+        ll.leftMargin = a.u(112);
+        o.addView(left, ll);
+
         ImageView qr = new ImageView(a);
-        qr.setImageBitmap(qrBitmap(a, url, a.u(440)));
-        LinearLayout.LayoutParams ql = new LinearLayout.LayoutParams(a.u(440), a.u(440));
-        ql.topMargin = a.u(36);
-        ql.bottomMargin = a.u(28);
+        qr.setImageBitmap(qrBitmap(a, url, a.u(560)));
+        qr.setContentDescription(L.t("Téléphone"));
         qr.setOutlineProvider(new android.view.ViewOutlineProvider() {
             @Override public void getOutline(View v, android.graphics.Outline ol) { ol.setRoundRect(0, 0, v.getWidth(), v.getHeight(), a.u(Radius.QR)); }
         });
         qr.setClipToOutline(true);
-        card.addView(qr, ql);
-        TextView addr = a.text(24, "sans-serif", Palette.TEXT_2);
-        addr.setText(url.replaceFirst("#.*$", ""));
-        card.addView(addr);
-        LinearLayout ok = a.listRow("OK", null, new View.OnClickListener() {
-            @Override public void onClick(View v) { a.closeOverlay(true); }
-        });
-        LinearLayout.LayoutParams okl = new LinearLayout.LayoutParams(a.u(360), a.u(88));
-        okl.topMargin = a.u(28);
-        card.addView(ok, okl);
-        o.addView(card, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        FrameLayout.LayoutParams ql = new FrameLayout.LayoutParams(a.u(560), a.u(560), Gravity.END | Gravity.CENTER_VERTICAL);
+        ql.rightMargin = a.u(180);
+        o.addView(qr, ql);
         ok.requestFocus();
     }
 

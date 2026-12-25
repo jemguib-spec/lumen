@@ -21,22 +21,18 @@ final class CityPanel {
     static void openCityInput(final MainActivity a) {
         FrameLayout o = a.openOverlay(null);
         LinearLayout card = a.formCard(44, true); // la dernière ligne est toujours une ligne d'action
-        TextView title = a.text(44, "sans-serif-light", Palette.TEXT);
-        title.setText(L.t("Ville pour la météo"));
+        TextView title = a.heading(L.t("Ville pour la météo"));
         card.addView(title);
         TextView hint = a.text(22, "sans-serif", Palette.TEXT_2);
         hint.setText(L.t("Seul le nom de la ville est envoyé à Open-Meteo, service météo gratuit et sans compte."));
-        hint.setPadding(0, a.u(12), 0, a.u(28));
+        hint.setPadding(a.u(GlassUi.INSET), a.u(12), a.u(GlassUi.INSET), a.u(28));
         card.addView(hint);
         final android.widget.EditText in = new android.widget.EditText(a);
         in.setSingleLine(true);
         in.setHint(L.t("Ex. Paris"));
         in.setText(a.weather.city());
         in.setTextSize(TypedValue.COMPLEX_UNIT_PX, 32 * a.unit);
-        in.setTextColor(Palette.ON_SELECTED);
-        in.setHintTextColor(Palette.ON_SELECTED_2);
-        in.setPadding(a.u(28), a.u(20), a.u(28), a.u(20));
-        in.setBackground(a.fieldBackground());
+        a.ui.field(in);
         in.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
         // valider : touche « OK » ou « Terminé » du clavier, Entrée, ou la ligne « Valider » dessous
         // (beaucoup de claviers de TV n'envoient pas l'action « Terminé » : la ligne reste le chemin sûr)
@@ -66,7 +62,7 @@ final class CityPanel {
         });
         card.addView(in, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         card.addView(new View(a), new LinearLayout.LayoutParams(1, a.u(20)));
-        card.addView(a.iconRow(Glyph.SEARCH, L.t("Valider"), null, new View.OnClickListener() {
+        card.addView(a.actionRow(L.t("Valider"), null, new View.OnClickListener() {
             @Override public void onClick(View v) { submit.run(); }
         }, false), a.rowLp());
         if (a.weather.hasCity()) {

@@ -2,7 +2,6 @@
 // Copyright (C) 2026 jemguib-spec — Lumen, lanceur pour Android TV (voir LICENSE)
 package com.lumen.launcher;
 
-import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -151,10 +150,6 @@ final class HomePanel {
         roomsBox.addView(ts, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         final ImageView more = new ImageView(a);
         more.setImageDrawable(new Glyph(Glyph.CHEVRON_RIGHT, Palette.TEXT));
-        GradientDrawable mb = new GradientDrawable();
-        mb.setShape(GradientDrawable.OVAL);
-        mb.setColor(0x33000000);
-        more.setBackground(mb);
         more.setPadding(a.u(10), a.u(10), a.u(10), a.u(10));
         FrameLayout.LayoutParams mlp = new FrameLayout.LayoutParams(a.u(52), a.u(52), Gravity.END | Gravity.CENTER_VERTICAL);
         mlp.rightMargin = a.u(SIDE / 2 - 26);
@@ -193,7 +188,7 @@ final class HomePanel {
         col.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         if (!a.prefs.haConfigured()) {
-            status.setText(L.t("Relie Lumen à ton Home Assistant depuis le téléphone :\nonglet Plus › Home Assistant (adresse et jeton)."));
+            status.setText(L.t("Relie Lumen à ton Home Assistant depuis le téléphone :\nonglet Régler › Maison (adresse et jeton)."));
             LinearLayout r = a.listRow(L.t("Ouvrir les réglages du téléphone"), null, new View.OnClickListener() {
                 @Override public void onClick(View v) { a.closeOverlay(false); PhonePanel.openPhonePanel(a); }
             });
@@ -213,12 +208,6 @@ final class HomePanel {
         LinearLayout c = new LinearLayout(a);
         c.setOrientation(LinearLayout.HORIZONTAL);
         c.setGravity(Gravity.CENTER_VERTICAL);
-        c.setPadding(a.u(22), a.u(12), a.u(26), a.u(12));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(a.u(Radius.PILL));
-        bg.setColor(0x12FFFFFF);
-        bg.setStroke(Math.max(1, a.u(1.5f)), 0x1FFFFFFF);
-        c.setBackground(bg);
         final Glyph g = new Glyph(Glyph.CLOUD, Palette.TEXT);
         ImageView iv = new ImageView(a);
         iv.setImageDrawable(g);
@@ -248,6 +237,7 @@ final class HomePanel {
     private void addRow(View r) {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(a.u(640), a.u(88 * a.textScale));
         lp.topMargin = a.u(24);
+        lp.leftMargin = -a.u(GlassUi.INSET); // le texte de la ligne s'aligne sur le titre
         body.addView(r, lp);
     }
 
@@ -371,29 +361,21 @@ final class HomePanel {
     /**
      * Carte d'une pièce : son nom, sa température, et ce qui s'y passe (« 3 lumières · Chauffe »,
      * « Volet fermé », « Humidité 62 % »…). La sélectionner l'ouvre, comme on feuillette ; la pièce
-     * ouverte reste claire quand on descend vers ses appareils.
+     * ouverte reste éclairée quand on descend vers ses appareils.
      */
     private void roomCard(String label, final String value) {
         final LinearLayout c = new LinearLayout(a);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setFocusable(true);
         c.setTag(value);
-        c.setPadding(a.u(26), a.u(20), a.u(26), a.u(20));
-        final GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(a.u(Radius.HA_TILE));
+        c.setPadding(0, a.u(20), a.u(26), a.u(20));
+        final LineBg bg = new LineBg(a, c);
         c.setBackground(bg);
+        Lit.noHighlight(c);
         LinearLayout top = new LinearLayout(a);
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.BOTTOM);
-        // petite icône de la pièce, devinée de son nom (canapé, lit, casserole…)
-        final Glyph icon = new Glyph(value.isEmpty() ? Glyph.HOME : roomGlyph(label), Palette.TEXT);
-        ImageView iv = new ImageView(a);
-        iv.setImageDrawable(icon);
-        LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(a.u(30), a.u(30));
-        il.rightMargin = a.u(10);
-        il.bottomMargin = a.u(2);
-        top.addView(iv, il);
-        final TextView name = a.text(25, "sans-serif-medium", Palette.TEXT);
+        final TextView name = a.text(32, "sans-serif-light", Palette.TEXT);
         name.setText(label);
         name.setSingleLine(true);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -405,7 +387,7 @@ final class HomePanel {
         top.addView(temp, tl);
         c.addView(top, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         c.addView(new View(a), new LinearLayout.LayoutParams(1, 0, 1f));
-        final TextView what = a.text(19, "sans-serif", Palette.TEXT_2);
+        final TextView what = a.text(22, "sans-serif", Palette.TEXT_2);
         what.setSingleLine(true);
         what.setEllipsize(android.text.TextUtils.TruncateAt.END);
         c.addView(what);
@@ -416,14 +398,10 @@ final class HomePanel {
                 temp.setText(Double.isNaN(t) ? "" : HomeAssistant.number(t, "°", L.french()).replace(" °", "°"));
                 what.setText(roomStatus(in));
                 boolean selected = room.equals(value), f = c.isFocused();
-                bg.setColor(selected || f ? Palette.SELECTED : 0x12FFFFFF);
-                bg.setStroke(Math.max(1, a.u(f ? 3 : 1.5f)), f ? 0xFFFFFFFF : selected ? 0x00FFFFFF : 0x1FFFFFFF);
-                int ink = selected || f ? Palette.ON_SELECTED : Palette.TEXT;
+                bg.set(selected, f);
+                int ink = selected || f ? 0xFFFFFFFF : Palette.TEXT_2;
                 name.setTextColor(ink);
                 temp.setTextColor(ink);
-                icon.setColor(ink);
-                // sur la carte claire, l'état reste bien lisible (gris foncé, pas le gris pâle des réglages)
-                what.setTextColor(selected || f ? Palette.mix(Palette.ON_SELECTED, Palette.SELECTED, 0.28f) : Palette.TEXT_2);
                 c.setContentDescription(name.getText() + ", " + temp.getText() + ", " + what.getText());
             }
         };
@@ -432,7 +410,6 @@ final class HomePanel {
         c.setOnFocusChangeListener(new View.OnFocusChangeListener() {
             @Override public void onFocusChange(View v, boolean f) {
                 if (f) Sounds.get(a).tick();
-                c.animate().scaleX(f ? 1.04f : 1f).scaleY(f ? 1.04f : 1f).setDuration(Motion.FAST).setInterpolator(Motion.EASE).start();
                 // la carte sélectionnée ouvre sa pièce tout de suite, comme on feuillette
                 if (f && !value.equals(room)) { room = value; buildBody(false); }
                 for (Runnable r : roomRefresh) r.run();
@@ -441,23 +418,6 @@ final class HomePanel {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(a.u(300), a.u(136 * Math.max(1f, a.textScale)));
         lp.rightMargin = a.u(22);
         tabs.addView(c, lp);
-    }
-
-    /** Icône d'une pièce selon son genre (HomeAssistant.roomKind). */
-    static int roomGlyph(String name) {
-        switch (HomeAssistant.roomKind(name)) {
-            case "salon": return Glyph.SOFA;
-            case "chambre": return Glyph.BED;
-            case "cuisine": return Glyph.POT;
-            case "bain": return Glyph.DROP;
-            case "repas": return Glyph.TABLE;
-            case "bureau": return Glyph.DESK;
-            case "entree": return Glyph.DOOR;
-            case "jardin": return Glyph.TREE;
-            case "garage": return Glyph.GARAGE;
-            case "enfant": return Glyph.STAR_SMALL;
-            default: return Glyph.HOME;
-        }
     }
 
     /** Ce qui se passe dans une pièce, en quelques mots. */
@@ -598,7 +558,7 @@ final class HomePanel {
             left.setClipToPadding(false);
             for (HomeAssistant.Entity e : climates) {
                 ClimateTile t = new ClimateTile(a, e, tw, th * 2 + gap, actions);
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(tw, th * 2 + gap);
                 if (left.getChildCount() > 0) lp.topMargin = gap;
                 left.addView(t, lp);
                 climateTiles.add(t);
@@ -635,8 +595,8 @@ final class HomePanel {
                 grid.addView(line, rl);
                 inLine = 0;
             }
-            HaTile t = new HaTile(a, e, tw, th, actions);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            HaTile t = new HaTile(a, e, actions);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(tw, th);
             if (inLine < perLine - 1) lp.rightMargin = gap;
             line.addView(t, lp);
             tiles.add(t);

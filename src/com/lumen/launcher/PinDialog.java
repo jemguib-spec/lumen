@@ -74,13 +74,13 @@ final class PinDialog {
 
     private static void show(final MainActivity a, String title, final int length, final Entered entered) {
         FrameLayout o = a.openOverlay(null);
-        LinearLayout card = a.glassCard(Radius.FORM);
+        LinearLayout card = a.panel();
         card.setGravity(Gravity.CENTER_HORIZONTAL);
-        // les touches ont leur écart autour d'elles : carte + écart = FORM_PAD jusqu'aux touches des coins
         final int side = a.u(Radius.FORM_PAD - Radius.KEY_GAP);
         card.setPadding(side, a.u(44), side, side);
 
-        TextView t = a.text(36, "sans-serif-light", Palette.TEXT);
+        TextView t = a.text(56, "sans-serif-light", Palette.TEXT);
+        t.setLetterSpacing(-0.03f);
         t.setText(title);
         t.setGravity(Gravity.CENTER);
         card.addView(t, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -99,7 +99,7 @@ final class PinDialog {
             View d = new View(a);
             dot[i] = new GradientDrawable();
             dot[i].setShape(GradientDrawable.OVAL);
-            dot[i].setStroke(Math.max(1, a.u(3)), 0xE6FFFFFF);
+            dot[i].setStroke(a.ui.hair(), Palette.TEXT_2);
             d.setBackground(dot[i]);
             LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(a.u(26), a.u(26));
             dl.leftMargin = dl.rightMargin = a.u(14);
@@ -147,7 +147,6 @@ final class PinDialog {
                     cellView = key(a, k, value, digit);
                     if (firstKey == null && value == 5) firstKey = cellView;
                 }
-                // les touches occupent toute la largeur : celles des coins sont à FORM_PAD des bords
                 LinearLayout.LayoutParams kl = new LinearLayout.LayoutParams(0, a.u(84), 1f);
                 int gap = a.u(Radius.KEY_GAP);
                 kl.setMargins(gap, gap, gap, gap);
@@ -162,21 +161,17 @@ final class PinDialog {
     private interface Digit { void press(int d); }
 
     private static TextView key(final MainActivity a, String label, final int value, final Digit digit) {
-        final TextView k = a.text(36, "sans-serif", Palette.TEXT);
+        final TextView k = a.text(52, "sans-serif-light", Palette.TEXT_2);
         k.setText(label);
         k.setGravity(Gravity.CENTER);
         k.setFocusable(true);
         k.setClickable(true);
         k.setSoundEffectsEnabled(false);
-        final GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(a.u(Radius.ROW));
-        bg.setColor(0x1FFFFFFF);
-        k.setBackground(bg);
+        LineBg.style(a, k, false, false);
         k.setOnFocusChangeListener(new View.OnFocusChangeListener() {
             @Override public void onFocusChange(View v, boolean f) {
                 if (f) Sounds.get(a).tick();
-                bg.setColor(f ? Palette.SELECTED : 0x1FFFFFFF);
-                k.setTextColor(f ? Palette.ON_SELECTED : Palette.TEXT);
+                LineBg.style(a, k, false, f);
             }
         });
         k.setOnClickListener(new View.OnClickListener() {

@@ -78,14 +78,11 @@ final class Timers {
         if (!activeOver()) return;
         FrameLayout o = a.openOverlay(null);
         LinearLayout card = a.menuCard(48);
-        TextView t = a.text(44, "sans-serif-light", Palette.TEXT);
-        t.setText(L.t("C'est fini pour aujourd'hui"));
-        t.setGravity(Gravity.CENTER);
+        TextView t = a.heading(L.t("C'est fini pour aujourd'hui"));
         card.addView(t, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         TextView b = a.text(24, "sans-serif", Palette.TEXT_2);
         b.setText(L.t("Le temps d'écran de ") + a.prefs.activeProfileName() + L.t(" est terminé. À demain !"));
-        b.setGravity(Gravity.CENTER);
-        b.setPadding(0, a.u(16), 0, a.u(30));
+        b.setPadding(a.u(GlassUi.INSET), a.u(16), a.u(GlassUi.INSET), a.u(30));
         card.addView(b, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         LinearLayout who = a.listRow(L.t("Changer de profil"), null, new View.OnClickListener() {
             @Override public void onClick(View v) { a.closeOverlay(false); WhoPage.show(a, false); }
@@ -136,17 +133,15 @@ final class Timers {
     void openSleepPanel() {
         FrameLayout o = a.openOverlay(null);
         LinearLayout card = a.menuCard(40);
-        TextView t = a.text(40, "sans-serif-light", Palette.TEXT);
-        t.setText(L.t("Minuterie de sommeil"));
-        t.setGravity(Gravity.CENTER);
-        t.setPadding(0, 0, 0, a.u(20));
+        TextView t = a.heading(L.t("Minuterie de sommeil"));
+        t.setPadding(a.u(GlassUi.INSET), 0, a.u(GlassUi.INSET), a.u(20));
         card.addView(t, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         View first = null;
         int left = sleepLeft();
         for (final int m : SLEEP) {
             String label = m == 0 ? L.t("Arrêter la minuterie") : L.t("Dans ") + ScreenTime.label(m);
             if (m == 0 && left == 0) continue;
-            LinearLayout r = a.iconRow(m == 0 ? Glyph.CLOSE : Glyph.MOON, label, null, new View.OnClickListener() {
+            LinearLayout r = a.actionRow(label, null, new View.OnClickListener() {
                 @Override public void onClick(View v) { a.closeOverlay(true); setSleep(m); }
             }, false);
             card.addView(r, a.rowLp());
@@ -155,8 +150,7 @@ final class Timers {
         if (left > 0) {
             TextView now = a.text(21, "sans-serif", Palette.TEXT_3);
             now.setText(L.t("Veille prévue dans ") + ScreenTime.label(left));
-            now.setGravity(Gravity.CENTER);
-            now.setPadding(0, a.u(18), 0, 0);
+            now.setPadding(a.u(GlassUi.INSET), a.u(18), a.u(GlassUi.INSET), 0);
             card.addView(now);
         }
         o.addView(card, new FrameLayout.LayoutParams(a.u(640), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));

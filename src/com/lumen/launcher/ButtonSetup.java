@@ -48,14 +48,11 @@ final class ButtonSetup {
         a.rowRefreshers.clear();
         if (i >= steps.size()) {
             a.keyCapture = null;
-            TextView done = a.text(40, "sans-serif-light", Palette.TEXT);
-            done.setText(L.t("C'est prêt"));
-            done.setGravity(Gravity.CENTER);
+            TextView done = a.heading(L.t("C'est prêt"));
             card.addView(done, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             TextView t = a.text(24, "sans-serif", Palette.TEXT_2);
             t.setText(linked == 0 ? L.t("Aucun bouton relié.") : linked == 1 ? L.t("1 bouton relié : il marche partout.") : linked + L.t(" boutons reliés : ils marchent partout."));
-            t.setGravity(Gravity.CENTER);
-            t.setPadding(0, a.u(14), 0, a.u(28));
+            t.setPadding(a.u(GlassUi.INSET), a.u(14), a.u(GlassUi.INSET), a.u(28));
             card.addView(t, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             LinearLayout ok = a.listRow(L.t("Terminer"), null, new View.OnClickListener() {
                 @Override public void onClick(View v) { a.closeOverlay(true); }
@@ -66,8 +63,8 @@ final class ButtonSetup {
         }
         final AppRepo.App app = steps.get(i);
         TextView count = a.text(20, "sans-serif-medium", Palette.TEXT_3);
+        count.setPadding(a.u(GlassUi.INSET), 0, 0, a.u(16));
         count.setText(L.t("Configurer mes boutons") + "  ·  " + (i + 1) + " / " + steps.size());
-        count.setGravity(Gravity.CENTER);
         card.addView(count, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         Drawable icon = null;
         try { icon = a.getPackageManager().getApplicationBanner(app.pkg); } catch (Exception ignored) { }
@@ -77,19 +74,17 @@ final class ButtonSetup {
             iv.setImageDrawable(icon);
             iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
             LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(a.u(240), a.u(135));
-            il.gravity = Gravity.CENTER_HORIZONTAL;
+            il.gravity = Gravity.START;
+            il.leftMargin = a.u(GlassUi.INSET);
             il.topMargin = a.u(26);
             card.addView(iv, il);
         }
-        TextView ask = a.text(36, "sans-serif-light", Palette.TEXT);
-        ask.setText(L.t("Appuie sur le bouton ") + app.label);
-        ask.setGravity(Gravity.CENTER);
-        ask.setPadding(0, a.u(22), 0, a.u(8));
+        TextView ask = a.heading(L.t("Appuie sur le bouton ") + app.label);
+        ask.setPadding(a.u(GlassUi.INSET), a.u(22), a.u(GlassUi.INSET), a.u(8));
         card.addView(ask, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         TextView how = a.text(22, "sans-serif", Palette.TEXT_2);
         how.setText(L.t("de ta télécommande. Pas de bouton ") + app.label + L.t(" ? « Passer »."));
-        how.setGravity(Gravity.CENTER);
-        how.setPadding(0, 0, 0, a.u(26));
+        how.setPadding(a.u(GlassUi.INSET), 0, a.u(GlassUi.INSET), a.u(26));
         card.addView(how, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         LinearLayout skip = a.listRow(L.t("Passer"), null, new View.OnClickListener() {
             @Override public void onClick(View v) { step(a, card, steps, i + 1, linked); }
@@ -113,14 +108,11 @@ final class ButtonSetup {
     static void pickAny(final MainActivity a) {
         FrameLayout o = a.openOverlay(new Runnable() { @Override public void run() { a.keyCapture = null; } });
         LinearLayout card = a.menuCard(44);
-        TextView t = a.text(36, "sans-serif-light", Palette.TEXT);
-        t.setText(L.t("Appuie sur le bouton à relier"));
-        t.setGravity(Gravity.CENTER);
+        TextView t = a.heading(L.t("Appuie sur le bouton à relier"));
         card.addView(t, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         TextView h = a.text(22, "sans-serif", Palette.TEXT_2);
         h.setText(L.t("LIST, ⓘ, 📺, Guide, couleur, chiffre, bouton d'appli…"));
-        h.setGravity(Gravity.CENTER);
-        h.setPadding(0, a.u(12), 0, a.u(26));
+        h.setPadding(a.u(GlassUi.INSET), a.u(12), a.u(GlassUi.INSET), a.u(26));
         card.addView(h, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         LinearLayout cancel = a.listRow(L.t("Annuler"), null, new View.OnClickListener() {
             @Override public void onClick(View v) { a.closeOverlay(true); }

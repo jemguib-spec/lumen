@@ -16,7 +16,7 @@ final class SettingsIndex {
     static final int PHONE = -2, STORAGE = -3, HOME = -4, RECO = -5, MATCH = -6;
     /** Rubriques (mêmes numéros que SettingsPanel). */
     static final int FOND = 1, ACCUEIL = 2, VEILLE = 3, AMBIANCES = 4, SYSTEME = 5, ABOUT = 6, INSTALL = 14,
-            PAYSAGES = 15, FOND_AVANCE = 16, VIGNETTES = 17, REPRENDRE = 18, LISIBILITE = 19, DIAG = 20, AFFICHE = 21, TOUCHES = 22, SONS = 24, NOTIFS = 25, ROOT = 0, BOUTONS = 27, SYNC = 28, MAJ = 29;
+            PAYSAGES = 15, FOND_AVANCE = 16, REPRENDRE = 18, LISIBILITE = 19, DIAG = 20, AFFICHE = 21, TOUCHES = 22, SONS = 24, NOTIFS = 25, ROOT = 0, BOUTONS = 27, SYNC = 28, MAJ = 29;
 
     static final class Entry {
         final String label, where, keywords;
@@ -29,7 +29,6 @@ final class SettingsIndex {
             new Entry("Source du fond d'écran", F, FOND, "fond ecran image photo video wallpaper paysage espace nature animaux"),
             new Entry("Changement de fond", F, FOND, "intervalle duree changer fond fixe"),
             new Entry("Galerie des fonds", F, FOND, "galerie masquer photos fonds"),
-            new Entry("Style des vignettes", A, VIGNETTES, "vignettes banniere icone nom tuiles"),
             new Entry("Langue de Lumen", "Réglages", LISIBILITE, "langue language english anglais francais traduction"),
             new Entry("Taille du texte", "Réglages", LISIBILITE, "texte police grand lisibilite"),
             new Entry("Contraste renforcé", "Réglages", LISIBILITE, "contraste lisibilite"),
@@ -54,7 +53,7 @@ final class SettingsIndex {
             new Entry("Relier à une autre TV (réglages identiques)", S, SYNC, "synchro synchroniser synchronisation autres autre tv televiseur televiseurs relier lier delier copier envoyer recevoir reglages identiques pareils meme reseau maison"),
             new Entry("À propos et licences", S, ABOUT, "a propos version licences"),
             new Entry("Réglages d'À l'affiche", A, AFFICHE, "affiche tmdb films series plateformes selection type historique pour toi"),
-            new Entry("Reprendre au-dessus des applis", A, REPRENDRE, "reprendre episodes en cours affiches historique"),
+            new Entry("Rangée Reprendre", A, REPRENDRE, "reprendre episodes en cours affiches historique"),
             new Entry("Paysages Lumen animés et météo", F, PAYSAGES, "paysages animes meteo pluie neige saison decors"),
             new Entry("Qualité et espace des vidéos", F, FOND_AVANCE, "qualite 4k hd espace go videos theme villes telecharger"),
             new Entry("Journal d'erreurs et mesures", S, DIAG, "journal erreurs mesures diagnostic redemarrer parametres tv conseils"),
@@ -62,14 +61,14 @@ final class SettingsIndex {
             new Entry("Installation", S, INSTALL, "installation installer adb accueil par defaut google launcher desactiver commandes"),
             new Entry("Nouveautés de la version", S, MAJ, "nouveautes version changements quoi de neuf"),
             new Entry("Touches de la télécommande", S, TOUCHES, "telecommande touche touches bouton boutons relier raccourci guide info couleur chiffre"),
-            new Entry("Réglages depuis le téléphone", "Réglages", PHONE, "telephone qr code smartphone telecommande"),
+            new Entry("Relier un téléphone", "Réglages", PHONE, "telephone qr code smartphone telecommande"),
             new Entry("Maison", "Home Assistant", HOME, "maison home assistant lumieres scenes volets"),
             new Entry("À l'affiche", "Films et séries du moment", RECO, "affiche films series tendances populaire recommandations nouveautes top"),
             new Entry("Ciné-Match", "Trouver un film en quelques ◀ ▶, seul ou à deux", MATCH, "cine match cinematch tinder swipe coup de coeur choisir un film quoi regarder ce soir duo a deux"),
             new Entry("Clé TMDB (films du moment)", A, AFFICHE, "cle tmdb api themoviedb films moment"),
             new Entry("Clé Pexels", F, FOND_AVANCE, "cle pexels api videos"),
             new Entry("Fonds masqués", F, FOND_AVANCE, "fonds masques caches reafficher fond suivant"),
-            new Entry("Effets visuels", A, VIGNETTES, "effets visuels verre teinte lueur couleurs accordees animation"),
+            new Entry("Effets visuels", A, ACCUEIL, "effets visuels halo lueur couleurs accordees animation"),
     };
 
     /** Réglages qui correspondent à la recherche (au plus max). */

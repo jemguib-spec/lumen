@@ -105,7 +105,7 @@ final class Onboarding {
             @Override public void run() { if (ticker != null) a.h.removeCallbacks(ticker); shown = null; }
         });
         shown = o;
-        LinearLayout card = a.glassCard(Radius.CARD);
+        LinearLayout card = a.panel();
         FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(a.u(1000), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER);
         cl.topMargin = cl.bottomMargin = a.u(64);
         o.addView(card, cl);
@@ -130,7 +130,7 @@ final class Onboarding {
     }
 
     private static void title(MainActivity a, LinearLayout col, String t, String sub) {
-        TextView title = a.text(48, "sans-serif-light", Palette.TEXT);
+        TextView title = a.text(84, "sans-serif-thin", Palette.TEXT);
         title.setText(t);
         title.setPadding(a.u(32), 0, a.u(32), a.u(10));
         col.addView(title);
@@ -154,7 +154,7 @@ final class Onboarding {
     /** Ligne « Continuer » (ou autre) en bas de chaque étape. */
     private static LinearLayout nextRow(final MainActivity a, LinearLayout col, String label, final Runnable before) {
         col.addView(a.menuDivider());
-        LinearLayout r = a.iconRow(Glyph.PLAY, label, null, new View.OnClickListener() {
+        LinearLayout r = a.actionRow(label, null, new View.OnClickListener() {
             @Override public void onClick(View v) { if (before != null) before.run(); go(a, SetupFlow.next(step)); }
         }, false);
         col.addView(r, a.rowLp());
@@ -165,13 +165,13 @@ final class Onboarding {
 
     private static View welcome(final MainActivity a, LinearLayout col) {
         title(a, col, L.t("Bienvenue sur Lumen"), L.t("Comment veux-tu commencer ?"));
-        LinearLayout fresh = a.iconRow(Glyph.SPARK, L.t("Démarrer de zéro"), new MainActivity.Value() {
+        LinearLayout fresh = a.actionRow(L.t("Démarrer de zéro"), new MainActivity.Value() {
             @Override public String get() { return L.t("Profil, accueil, clés"); }
         }, new View.OnClickListener() {
             @Override public void onClick(View v) { go(a, SetupFlow.PROFILE); }
         }, false);
         col.addView(fresh, a.rowLp());
-        col.addView(a.iconRow(Glyph.TV, L.t("Me synchroniser avec une autre TV du foyer"), new MainActivity.Value() {
+        col.addView(a.actionRow(L.t("Me synchroniser avec une autre TV du foyer"), new MainActivity.Value() {
             @Override public String get() { return L.t("Copier ses réglages"); }
         }, new View.OnClickListener() {
             @Override public void onClick(View v) { syncFromOtherTv(a); }
@@ -206,10 +206,7 @@ final class Onboarding {
         in.setText(value);
         in.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
         in.setTextSize(TypedValue.COMPLEX_UNIT_PX, 32 * a.unit);
-        in.setTextColor(Palette.ON_SELECTED);
-        in.setHintTextColor(Palette.ON_SELECTED_2);
-        in.setPadding(a.u(28), a.u(20), a.u(28), a.u(20));
-        in.setBackground(a.fieldBackground());
+        a.ui.field(in);
         in.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
         in.setSelection(in.getText().length());
         return in;
@@ -227,7 +224,7 @@ final class Onboarding {
             }
         });
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.setMargins(a.u(32), 0, a.u(32), a.u(20));
+        lp.setMargins(0, 0, 0, a.u(20));
         col.addView(in, lp);
     }
 
@@ -265,7 +262,7 @@ final class Onboarding {
             others.setPadding(a.u(32), 0, a.u(32), a.u(16));
             col.addView(others);
         }
-        col.addView(a.iconRow(Glyph.PERSON, L.t("Ajouter une autre personne"), null, new View.OnClickListener() {
+        col.addView(a.actionRow(L.t("Ajouter une autre personne"), null, new View.OnClickListener() {
             @Override public void onClick(View v) {
                 if (!saveMainName(a, in)) return;
                 if (a.prefs.profiles().size() >= Profiles.MAX) { a.showNotice(L.t("Nombre maximal de profils atteint")); return; }
@@ -274,7 +271,7 @@ final class Onboarding {
             }
         }, false), a.rowLp());
         col.addView(a.menuDivider());
-        col.addView(a.iconRow(Glyph.PLAY, L.t("Continuer"), null, new View.OnClickListener() {
+        col.addView(a.actionRow(L.t("Continuer"), null, new View.OnClickListener() {
             @Override public void onClick(View v) { cont.run(); }
         }, false), a.rowLp());
         hint(a, col, L.t("Facultatif : sans prénom, le profil s'appelle « Principal ». Profils enfants et code PIN : Réglages › Profils, plus tard."));
@@ -297,7 +294,7 @@ final class Onboarding {
             }
         };
         addField(a, col, in, add);
-        col.addView(a.iconRow(Glyph.PERSON, L.t("Ajouter"), null, new View.OnClickListener() {
+        col.addView(a.actionRow(L.t("Ajouter"), null, new View.OnClickListener() {
             @Override public void onClick(View v) { add.run(); }
         }, false), a.rowLp());
         col.addView(a.listRow(L.t("Annuler"), null, new View.OnClickListener() {
@@ -332,17 +329,6 @@ final class Onboarding {
         }, new GlassUi.IntSetter() {
             @Override public void set(int i) { a.prefs.setSource(i); SettingsPanel.applyWallChange(a); }
         }), a.rowLp());
-        final int[] styles = {Prefs.TILE_WORD, Prefs.TILE_MONO, Prefs.TILE_BANNER};
-        col.addView(a.ui.choiceRow(L.t("Vignettes"), new String[]{L.t("Nom de l'appli"), L.t("Icône et nom"), L.t("Bannières officielles")}, new GlassUi.IntValue() {
-            @Override public int get() { return indexOf(styles, a.prefs.tileStyle()); }
-        }, new GlassUi.IntSetter() {
-            @Override public void set(int i) { a.prefs.setTileStyle(styles[i]); a.dirtyRow = true; a.markAppsDirty(); }
-        }), a.rowLp());
-        col.addView(a.ui.choiceRow(L.t("Applis par ligne"), new String[]{"3", "4", "5", "6", "7"}, new GlassUi.IntValue() {
-            @Override public int get() { return a.prefs.homeCols() - 3; }
-        }, new GlassUi.IntSetter() {
-            @Override public void set(int i) { a.prefs.setHomeCols(i + 3); a.dirtyRow = true; }
-        }), a.rowLp());
         col.addView(a.ui.choiceRow(L.t("Taille du texte"), L.all(Prefs.TEXT_SCALE_NAMES), new GlassUi.IntValue() {
             @Override public int get() { return a.prefs.textScale(); }
         }, new GlassUi.IntSetter() {
@@ -368,7 +354,7 @@ final class Onboarding {
     // ------------------------------------------------------------------ 3. boutons
 
     private static View buttons(final MainActivity a, LinearLayout col) {
-        title(a, col, L.t("Boutons de l'accueil"), L.t("Les boutons ronds du haut de l'accueil : garde ceux qui te servent."));
+        title(a, col, L.t("Boutons de l'accueil"), L.t("Les mots au-dessus de tes applis (▲) : garde ceux qui te servent."));
         View first = null;
         for (int i = 0; i < HomeButtons.IDS.length; i++) {
             final String id = HomeButtons.IDS[i];
@@ -393,7 +379,7 @@ final class Onboarding {
     // ------------------------------------------------------------------ 4. clés et services
 
     private static View keys(final MainActivity a, LinearLayout col) {
-        title(a, col, L.t("Clés et services"), L.t("Facultatif. Les clés se tapent bien mieux sur le téléphone : scanne ce code, puis onglet « Plus »."));
+        title(a, col, L.t("Clés et services"), L.t("Facultatif. Les clés se tapent bien mieux sur le téléphone : scanne ce code, puis onglet « Régler »."));
         String url = a.phone.connected() ? null : a.phone.start();
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.HORIZONTAL);
@@ -414,8 +400,8 @@ final class Onboarding {
         }
         TextView how = a.text(22, "sans-serif", Palette.TEXT_2);
         how.setText(url != null
-                ? L.t("Même Wi-Fi que la TV. Accepte le téléphone quand la TV le demande, puis dans « Plus » :\n• TMDB pour « À l'affiche » (films et séries du moment)\n• Pexels pour plus de vidéos de fond\n• Home Assistant pour les lumières de la maison\n") + url.replaceFirst("#.*$", "")
-                : a.phone.connected() ? L.t("Téléphone connecté : onglet « Plus » pour TMDB, Pexels et Home Assistant.") : L.t("Pas de connexion réseau : les clés pourront se régler plus tard depuis le téléphone."));
+                ? L.t("Même Wi-Fi que la TV. Accepte le téléphone quand la TV le demande, puis dans « Régler » :\n• TMDB pour « À l'affiche » (films et séries du moment)\n• Pexels pour plus de vidéos de fond\n• Home Assistant pour les lumières de la maison\n") + url.replaceFirst("#.*$", "")
+                : a.phone.connected() ? L.t("Téléphone connecté : onglet « Régler » pour TMDB, Pexels et Home Assistant.") : L.t("Pas de connexion réseau : les clés pourront se régler plus tard depuis le téléphone."));
         how.setLineSpacing(0, 1.25f);
         box.addView(how, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         col.addView(box);
@@ -466,7 +452,7 @@ final class Onboarding {
         title(a, col, name.isEmpty() ? L.t("C'est prêt") : L.t("C'est prêt, ") + name, L.t("Ton accueil est réglé. Appui long sur OK sur une appli pour l'ajouter aux favoris ou la déplacer."));
         View focus;
         if (!Install.isHome(a)) {
-            LinearLayout home = a.iconRow(Glyph.HOME, L.t("Faire de Lumen l'accueil de la TV"), new MainActivity.Value() {
+            LinearLayout home = a.actionRow(L.t("Faire de Lumen l'accueil de la TV"), new MainActivity.Value() {
                 @Override public String get() { return L.t("Conseillé"); }
             }, new View.OnClickListener() {
                 @Override public void onClick(View v) {
@@ -478,12 +464,12 @@ final class Onboarding {
             }, false);
             col.addView(home, a.rowLp());
             focus = home;
-            col.addView(a.iconRow(Glyph.PLAY, L.t("Terminer"), null, new View.OnClickListener() {
+            col.addView(a.actionRow(L.t("Terminer"), null, new View.OnClickListener() {
                 @Override public void onClick(View v) { finish(a); }
             }, false), a.rowLp());
             hint(a, col, L.t("Tant que Lumen n'est pas l'accueil, la touche Accueil ramène l'écran d'origine de la TV. La page Installation explique comment faire, pas à pas."));
         } else {
-            LinearLayout end = a.iconRow(Glyph.PLAY, L.t("Terminer"), null, new View.OnClickListener() {
+            LinearLayout end = a.actionRow(L.t("Terminer"), null, new View.OnClickListener() {
                 @Override public void onClick(View v) { finish(a); }
             }, false);
             col.addView(end, a.rowLp());

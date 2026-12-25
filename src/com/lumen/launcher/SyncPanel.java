@@ -2,7 +2,6 @@
 // Copyright (C) 2026 jemguib-spec — Lumen, lanceur pour Android TV (voir LICENSE)
 package com.lumen.launcher;
 
-import android.os.Build;
 import android.text.InputType;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -59,7 +58,7 @@ final class SyncPanel {
                 @Override public void onClick(View v) { a.pair.syncNow(); a.showNotice(L.t("Synchronisation…")); }
             }), a.rowLp());
             col.addView(a.menuDivider());
-            col.addView(a.iconRow(Glyph.CLOSE, L.t("Délier les deux TV"), null, new View.OnClickListener() {
+            col.addView(a.actionRow(L.t("Délier les deux TV"), null, new View.OnClickListener() {
                 @Override public void onClick(View v) {
                     String name = a.pair.peerName();
                     a.pair.unpair(true);
@@ -141,22 +140,18 @@ final class SyncPanel {
     private static void openAddress(final MainActivity a) {
         FrameLayout o = a.openOverlay(null);
         LinearLayout card = a.formCard(44, true);
-        TextView title = a.text(44, "sans-serif-light", Palette.TEXT);
-        title.setText(L.t("Adresse de l'autre TV"));
+        TextView title = a.heading(L.t("Adresse de l'autre TV"));
         card.addView(title);
         TextView hint = a.text(22, "sans-serif", Palette.TEXT_2);
         hint.setText(L.t("Elle s'affiche sous le code, sur la TV en réception."));
-        hint.setPadding(0, a.u(12), 0, a.u(28));
+        hint.setPadding(a.u(GlassUi.INSET), a.u(12), a.u(GlassUi.INSET), a.u(28));
         card.addView(hint);
         final android.widget.EditText in = new android.widget.EditText(a);
         in.setSingleLine(true);
         in.setHint(L.t("Ex. 192.168.1.20"));
         in.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         in.setTextSize(TypedValue.COMPLEX_UNIT_PX, 32 * a.unit);
-        in.setTextColor(Palette.ON_SELECTED);
-        in.setHintTextColor(Palette.ON_SELECTED_2);
-        in.setPadding(a.u(28), a.u(20), a.u(28), a.u(20));
-        in.setBackground(a.fieldBackground());
+        a.ui.field(in);
         in.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
         final Runnable submit = new Runnable() {
             @Override public void run() {
@@ -194,7 +189,7 @@ final class SyncPanel {
         });
         card.addView(in, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         card.addView(new View(a), new LinearLayout.LayoutParams(1, a.u(20)));
-        card.addView(a.iconRow(Glyph.SEARCH, L.t("Valider"), null, new View.OnClickListener() {
+        card.addView(a.actionRow(L.t("Valider"), null, new View.OnClickListener() {
             @Override public void onClick(View v) { submit.run(); }
         }, false), a.rowLp());
         o.addView(card, new FrameLayout.LayoutParams(a.u(820), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
@@ -291,11 +286,10 @@ final class SyncPanel {
         FrameLayout o = a.openOverlay(new Runnable() {
             @Override public void run() { SyncLink.stopReceiving(a); if (!received[0] && done != null) done.on(false); }
         });
-        LinearLayout card = a.glassCard(Radius.CARD);
+        LinearLayout card = a.panel();
         card.setGravity(Gravity.CENTER_HORIZONTAL);
         card.setPadding(a.u(64), a.u(56), a.u(64), a.u(48));
-        TextView title = a.text(44, "sans-serif-light", Palette.TEXT);
-        title.setText(L.t("Recevoir des réglages"));
+        TextView title = a.heading(L.t("Recevoir des réglages"));
         card.addView(title);
         TextView code = a.text(120, "sans-serif-light", Palette.TEXT);
         code.setText(TvSync.spaced(got[0]));
@@ -308,7 +302,6 @@ final class SyncPanel {
         card.addView(where);
         TextView how = a.text(22, "sans-serif", Palette.TEXT_3);
         how.setText(L.t("Sur l'autre TV : Réglages › Système › Autres TV, choisis cette TV puis tape ce code. Rien ne change sans ton accord ; la réception s'arrête après 3 min."));
-        how.setGravity(Gravity.CENTER);
         how.setLineSpacing(0, 1.25f);
         LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(a.u(720), ViewGroup.LayoutParams.WRAP_CONTENT);
         hl.topMargin = a.u(24);
@@ -350,7 +343,7 @@ final class SyncPanel {
             @Override public void run() { if (!answered[0] && done != null) done.on(false); } // Retour = refusé
         });
         LinearLayout card = a.menuCard(40);
-        card.addView(a.menuHeader(null, false, L.t("Relier à « ") + from + L.t(" » ?"), fromIp));
+        card.addView(a.menuHeader(L.t("Relier à « ") + from + L.t(" » ?"), fromIp));
         TextView why = a.text(22, "sans-serif", Palette.TEXT_2);
         String profile = a.prefs.hasProfiles() ? "\n" + L.t("Les profils de cette TV sont remplacés par ceux de l'autre.") : "";
         why.setText(L.t("Cette TV prend tous les réglages de l'autre : profils, favoris, fonds, boutons, sons, météo, clés, Home Assistant, code PIN, habitudes. Ensuite, les deux restent identiques : un changement sur l'une arrive sur l'autre.")
@@ -359,7 +352,7 @@ final class SyncPanel {
         why.setLineSpacing(0, 1.2f);
         why.setPadding(a.u(24), 0, a.u(24), a.u(24));
         card.addView(why);
-        LinearLayout apply = a.iconRow(Glyph.UPDATE, L.t("Relier et prendre ses réglages"), null, new View.OnClickListener() {
+        LinearLayout apply = a.actionRow(L.t("Relier et prendre ses réglages"), null, new View.OnClickListener() {
             @Override public void onClick(View v) {
                 answered[0] = true;
                 if (done != null) done.on(true); // avant la reconstruction de l'écran
@@ -372,7 +365,7 @@ final class SyncPanel {
         }, false);
         card.addView(apply, a.rowLp());
         card.addView(a.menuDivider());
-        card.addView(a.iconRow(Glyph.CLOSE, L.t("Refuser"), null, new View.OnClickListener() {
+        card.addView(a.actionRow(L.t("Refuser"), null, new View.OnClickListener() {
             @Override public void onClick(View v) { a.closeOverlay(true); a.showNotice(L.t("Réglages refusés")); }
         }, true), a.rowLp());
         o.addView(card, new FrameLayout.LayoutParams(a.u(820), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));

@@ -24,6 +24,7 @@ alive || { echo "ÉCHEC : Lumen ne tourne plus après le démarrage"; adb logcat
 # toujours animé. On ne touche à rien si l'assistant n'est pas à l'écran (TV déjà installée).
 etape() { adb logcat -d -s Lumen:I | grep -q "assistant: $1"; }
 # tout l'assistant, de zéro : chaque étape est vérifiée dans le journal avant d'avancer
+# (« return 0 » : sinon « set -e » arrête tout au lieu de passer par « Plus tard » plus bas)
 assistant() {
   shot 00-assistant;                                            key DPAD_CENTER 2    # Démarrer de zéro
   etape "etape 1" || return 0; shot 00-assistant-1-profil;         key DPAD_DOWN; key DPAD_DOWN; key DPAD_CENTER 2   # Continuer (prénom vide)

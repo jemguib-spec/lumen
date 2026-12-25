@@ -7,6 +7,7 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
@@ -79,6 +80,8 @@ final class RecoPanel {
      * 44 au-dessus pour l'agrandissement + 16 dessous, titre de rangée ≈ 22), soit son haut à ≈ 688 ;
      * le bloc du titre se termine 44 plus haut.
      */
+    /** Opacité des affiches qui ne sont pas sélectionnées. */
+    private static final float POSTER_REST = 0.7f;
     private static final int ROW_BOTTOM = 40, BUTTONS_BOTTOM = 436;
 
     static void open(final MainActivity a) {
@@ -91,7 +94,7 @@ final class RecoPanel {
         selectedTab = null;
         sheetShown = false;
         FrameLayout o = a.openOverlay(new Runnable() {
-            @Override public void run() { a.recoOpen = false; detailsBack = null; filtersClose = null; mainLayer = null; sheet = null; sheetList = null; sheetDim = null; posters = null; lastPoster = null; }
+            @Override public void run() { a.recoOpen = false; a.lineRows.screen(); detailsBack = null; filtersClose = null; mainLayer = null; sheet = null; sheetList = null; sheetDim = null; posters = null; lastPoster = null; }
         });
         final String key = a.prefs.tmdbKey();
         if (key.isEmpty()) { setup(a, o); return; }
@@ -125,7 +128,8 @@ final class RecoPanel {
         LinearLayout head = new LinearLayout(a);
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.setClipChildren(false);
-        TextView title = a.text(40, "sans-serif-light", Palette.TEXT);
+        TextView title = a.text(46, "sans-serif-light", Palette.TEXT);
+        title.setLetterSpacing(-0.03f);
         title.setText(L.t("À l'affiche"));
         title.setSingleLine(true);
         title.setShadowLayer(a.u(10), 0, 0, Palette.SHADOW);
@@ -141,30 +145,20 @@ final class RecoPanel {
         final LinearLayout seg = new LinearLayout(a);
         seg.setGravity(Gravity.CENTER_VERTICAL);
         seg.setClipChildren(false);
-        GradientDrawable segBg = new GradientDrawable();
-        segBg.setCornerRadius(a.u(Radius.SEG));
-        segBg.setColor(0x14FFFFFF);
-        segBg.setStroke(Math.max(1, a.u(1.5f)), 0x1FFFFFFF);
-        seg.setBackground(segBg);
-        final int segPad = a.u(Radius.SEG_PAD);
-        seg.setPadding(segPad, segPad, segPad, segPad);
         final List<TextView> segViews = new ArrayList<>();
         for (final String[] ty : new String[][]{{"", L.t("Tout")}, {"movie", L.t("Films")}, {"tv", L.t("Séries")}}) {
-            final TextView sv = a.text(20, "sans-serif-medium", Palette.TEXT_2);
+            final TextView sv = a.text(24, "sans-serif", Palette.TEXT_2);
             sv.setText(ty[1]);
             sv.setSingleLine(true);
             sv.setFocusable(true);
             sv.setClickable(true);
             sv.setSoundEffectsEnabled(false);
-            sv.setPadding(a.u(20), a.u(9), a.u(20), a.u(10));
-            GradientDrawable sb = new GradientDrawable();
-            sb.setCornerRadius(a.u(Radius.SEG_ITEM));
-            sv.setBackground(sb);
+            sv.setPadding(a.u(14), a.u(9), a.u(14), a.u(12));
             sv.setTag(ty[0]);
             seg.addView(sv);
             segViews.add(sv);
             sv.setOnFocusChangeListener(new View.OnFocusChangeListener() {
-                @Override public void onFocusChange(View v, boolean has) { if (has) Sounds.get(a).tick(); styleSeg(sv, ty[0].equals(type), has); }
+                @Override public void onFocusChange(View v, boolean has) { if (has) Sounds.get(a).tick(); LineBg.style(a, sv, ty[0].equals(type), has); }
             });
             sv.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
@@ -172,39 +166,26 @@ final class RecoPanel {
                     if (ty[0].equals(type)) return;
                     type = ty[0];
                     a.prefs.setRecoType(type);
-                    for (TextView x : segViews) styleSeg(x, x.getTag().equals(type), x.isFocused());
+                    for (TextView x : segViews) LineBg.style(a, x, x.getTag().equals(type), x.isFocused());
                     load(a, key, mine, false);
                 }
             });
-            styleSeg(sv, ty[0].equals(type), false);
+            LineBg.style(a, sv, ty[0].equals(type), false);
         }
         LinearLayout.LayoutParams sgl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         sgl.rightMargin = a.u(14);
         head.addView(seg, sgl);
-        final LinearLayout filterBtn = new LinearLayout(a);
-        filterBtn.setGravity(Gravity.CENTER_VERTICAL);
+        final TextView filterBtn = filterText = a.text(24, "sans-serif", Palette.TEXT_2);
         filterBtn.setFocusable(true);
-        filterBtn.setTag("end");
         filterBtn.setClickable(true);
         filterBtn.setSoundEffectsEnabled(false);
-        filterBtn.setPadding(a.u(22), a.u(12), a.u(24), a.u(12));
-        final Glyph fg = new Glyph(Glyph.SLIDERS, Palette.TEXT);
-        ImageView fi = new ImageView(a);
-        fi.setImageDrawable(fg);
-        LinearLayout.LayoutParams fil = new LinearLayout.LayoutParams(a.u(26), a.u(26));
-        fil.rightMargin = a.u(12);
-        filterBtn.addView(fi, fil);
-        filterText = a.text(20, "sans-serif-medium", Palette.TEXT);
-        filterText.setSingleLine(true);
-        filterText.setEllipsize(TextUtils.TruncateAt.END);
-        filterText.setMaxWidth(a.u(200)); // assez court pour ne jamais toucher les onglets (il s'abrège)
-        filterBtn.addView(filterText);
-        final GradientDrawable fbg = new GradientDrawable();
-        fbg.setCornerRadius(a.u(Radius.PILL));
-        filterBtn.setBackground(fbg);
-        styleButton(a, filterBtn, fbg, filterText, fg, false);
+        filterBtn.setPadding(a.u(14), a.u(9), 0, a.u(12));
+        filterBtn.setSingleLine(true);
+        filterBtn.setEllipsize(TextUtils.TruncateAt.END);
+        filterBtn.setMaxWidth(a.u(230)); // assez court pour ne jamais toucher les onglets (il s'abrège)
+        LineBg.style(a, filterBtn, false, false);
         filterBtn.setOnFocusChangeListener(new View.OnFocusChangeListener() {
-            @Override public void onFocusChange(View v, boolean has) { if (has) Sounds.get(a).tick(); styleButton(a, filterBtn, fbg, filterText, fg, has); }
+            @Override public void onFocusChange(View v, boolean has) { if (has) Sounds.get(a).tick(); LineBg.style(a, filterBtn, false, has); }
         });
         head.addView(filterBtn);
         FrameLayout.LayoutParams hl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP);
@@ -217,8 +198,7 @@ final class RecoPanel {
         LinearLayout bottom = new LinearLayout(a);
         bottom.setOrientation(LinearLayout.VERTICAL);
         bottom.setClipChildren(false);
-        sub = a.text(18, "sans-serif-medium", Palette.TEXT_2);
-        sub.setLetterSpacing(0.12f);
+        sub = a.text(24, "sans-serif", Palette.TEXT_2);
         sub.setShadowLayer(a.u(8), 0, 0, Palette.SHADOW);
         sub.setPadding(a.u(112), 0, a.u(112), 0);
         bottom.addView(sub);
@@ -240,8 +220,8 @@ final class RecoPanel {
         main.addView(bottom, bl);
 
         // ---- volet de droite (fiche, similaires, saga) : caché tant qu'on n'ouvre pas une fiche
-        sheet = a.glassCard(Radius.CARD);
-        sheet.setPadding(a.u(24), a.u(40), a.u(24), a.u(28));
+        sheet = a.panel();
+        sheet.setPadding(0, a.u(56), 0, a.u(28));
         ScrollView sv = new ScrollView(a);
         sv.setVerticalScrollBarEnabled(false);
         sv.setOverScrollMode(View.OVER_SCROLL_NEVER);
@@ -251,8 +231,8 @@ final class RecoPanel {
         sheetList.setOrientation(LinearLayout.VERTICAL);
         sv.addView(sheetList);
         sheet.addView(sv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        FrameLayout.LayoutParams sl = new FrameLayout.LayoutParams(a.u(680), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.END);
-        sl.rightMargin = sl.topMargin = sl.bottomMargin = a.u(48);
+        FrameLayout.LayoutParams sl = new FrameLayout.LayoutParams(a.u(760 + 2 * GlassUi.INSET), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.END);
+        sl.rightMargin = a.u(112 - GlassUi.INSET);
         sheet.setVisibility(View.GONE);
         sheetDim = dim(a);
         screen.addView(sheetDim, MainActivity.match());
@@ -273,17 +253,16 @@ final class RecoPanel {
         for (TextView x : segViews) x.setOnKeyListener(down);
         for (final String[] md : modeList) {
             if (kid && Tmdb.FOR_YOU.equals(md[0])) continue;
-            final TextView tv = a.text(22, "sans-serif-medium", Palette.TEXT_2);
+            final TextView tv = a.text(24, "sans-serif", Palette.TEXT_2);
             tv.setText(md[1]);
             tv.setSingleLine(true);
             tv.setFocusable(true);
             tv.setClickable(true);
             tv.setSoundEffectsEnabled(false);
-            tv.setPadding(a.u(22), a.u(11), a.u(22), a.u(12));
-            tv.setBackground(new GradientDrawable());
+            tv.setPadding(a.u(14), a.u(9), a.u(14), a.u(12));
             tv.setTag(md[0]);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.rightMargin = a.u(8);
+            lp.rightMargin = a.u(6);
             tabs.addView(tv, lp);
             tabViews.add(tv);
             tv.setOnKeyListener(down);
@@ -318,31 +297,28 @@ final class RecoPanel {
 
     /** Sans clé TMDB : comment activer À l'affiche (clé partagée, la sienne, ou depuis le téléphone). */
     private static void setup(final MainActivity a, FrameLayout o) {
-        final LinearLayout card = a.glassCard(Radius.CARD);
+        final LinearLayout card = a.panel();
         card.setPadding(a.u(24), a.u(48), a.u(24), a.u(28));
-        TextView title = a.text(44, "sans-serif-light", Palette.TEXT);
-        title.setText(L.t("À l'affiche"));
-        title.setPadding(a.u(28), 0, 0, a.u(6));
+        TextView title = a.heading(L.t("À l'affiche"));
         card.addView(title);
-        TextView s = a.text(18, "sans-serif-medium", Palette.TEXT_3);
-        s.setLetterSpacing(0.12f);
-        s.setPadding(a.u(28), 0, 0, a.u(20));
-        s.setText(L.t("FILMS ET SÉRIES DU MOMENT"));
+        TextView s = a.text(24, "sans-serif", Palette.TEXT_2);
+        s.setPadding(a.u(GlassUi.INSET), a.u(12), 0, a.u(20));
+        s.setText(L.t("Films et séries du moment"));
         card.addView(s);
         TextView how = a.text(24, "sans-serif", 0xB3FFFFFF);
         how.setText(L.t("Les films et séries les plus regardés en ce moment, sur toutes les plateformes ou seulement sur tes applis. ")
                 + L.t("Les listes viennent de TMDB (themoviedb.org) : Lumen ne lui envoie jamais ce que tu regardes.\n\n")
                 + L.t("Le plus simple : utiliser la clé partagée du projet Lumen. Ou ta propre clé gratuite (themoviedb.org › Compte › Paramètres › API), saisie ici ou collée depuis le téléphone."));
-        how.setPadding(a.u(28), a.u(10), a.u(28), a.u(24));
+        how.setPadding(a.u(GlassUi.INSET), a.u(10), a.u(GlassUi.INSET), a.u(24));
         card.addView(how);
-        LinearLayout shared = a.iconRow(Glyph.SPARK, L.t("Utiliser la clé partagée de Lumen"), null, new View.OnClickListener() {
+        LinearLayout shared = a.actionRow(L.t("Utiliser la clé partagée de Lumen"), null, new View.OnClickListener() {
             @Override public void onClick(View v) { useSharedKey(a); }
         }, false);
         card.addView(shared, a.rowLp());
-        card.addView(a.iconRow(Glyph.UNLOCK, L.t("Saisir ma propre clé sur la TV"), null, new View.OnClickListener() {
+        card.addView(a.actionRow(L.t("Saisir ma propre clé sur la TV"), null, new View.OnClickListener() {
             @Override public void onClick(View v) { a.closeOverlay(false); KeyPanel.open(a, KeyPanel.TMDB); }
         }, false), a.rowLp());
-        card.addView(a.iconRow(Glyph.PHONE, L.t("La coller depuis le téléphone"), null, new View.OnClickListener() {
+        card.addView(a.actionRow(L.t("La coller depuis le téléphone"), null, new View.OnClickListener() {
             @Override public void onClick(View v) { a.closeOverlay(false); PhonePanel.openPhonePanel(a); }
         }, false), a.rowLp());
         FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(a.u(640), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.END);
@@ -371,7 +347,8 @@ final class RecoPanel {
 
     private static View dim(MainActivity a) {
         View d = new View(a);
-        d.setBackgroundColor(0x9906080B);
+        // le volet n'a pas de cadre : la moitié droite de l'image s'assombrit sous lui, la gauche reste visible
+        d.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{0x9906080B, 0xF006080B, 0xFA06080B}));
         d.setVisibility(View.GONE);
         return d;
     }
@@ -395,35 +372,12 @@ final class RecoPanel {
         filterText.setText(b.toString());
     }
 
-    /** Onglet : choisi = pastille claire ; sélectionné = blanc ; Ciné-Match toujours en rose. */
+    /** Onglet : un mot, éclairé s'il est choisi ; Ciné-Match garde son rose. */
     private static void styleTab(MainActivity a, TextView v, boolean selected, boolean focused) {
-        boolean match = "swipe".equals(v.getTag());
-        GradientDrawable bg = (GradientDrawable) v.getBackground();
-        bg.setCornerRadius(a.u(Radius.PILL));
-        int stroke = Math.max(1, a.u(1.5f));
-        if (match) {
-            bg.setColor(focused ? PINK : 0x33FF6F91);
-            bg.setStroke(stroke, focused ? PINK : 0x8CFF6F91);
-            v.setTextColor(focused ? 0xFFFFFFFF : 0xFFFFD3DE);
-        } else {
-            bg.setColor(focused ? Palette.SELECTED : selected ? 0x33FFFFFF : 0x00FFFFFF);
-            bg.setStroke(stroke, selected && !focused ? 0x66FFFFFF : 0x00FFFFFF);
-            v.setTextColor(focused ? Palette.ON_SELECTED : selected ? 0xFFFFFFFF : Palette.TEXT_2);
-        }
-        v.animate().scaleX(focused ? 1.06f : 1f).scaleY(focused ? 1.06f : 1f).setDuration(Motion.FAST).start();
-    }
-
-    /** Bouton en pastille (filtres, boutons du titre) : verre discret, blanc quand il est sélectionné. */
-    private static void styleButton(MainActivity a, View v, GradientDrawable bg, TextView label, Glyph g, boolean focused) {
-        bg.setColor(focused ? Palette.SELECTED : 0x1FFFFFFF);
-        bg.setStroke(Math.max(1, a.u(1.5f)), focused ? Palette.SELECTED : 0x2EFFFFFF);
-        label.setTextColor(focused ? Palette.ON_SELECTED : Palette.TEXT);
-        if (g != null) g.setColor(focused ? Palette.ON_SELECTED : Palette.TEXT);
-        // le premier d'une rangée grandit depuis son bord gauche : il reste aligné sur la colonne de 112
-        // et le bouton des filtres, au bord droit, depuis son bord droit
-        v.setPivotX("end".equals(v.getTag()) ? v.getWidth() : isFirst(v) ? 0 : v.getWidth() / 2f);
-        v.setPivotY(v.getHeight() / 2f);
-        v.animate().scaleX(focused ? 1.05f : 1f).scaleY(focused ? 1.05f : 1f).setDuration(Motion.FAST).start();
+        LineBg.style(a, v, selected, focused);
+        if (!"swipe".equals(v.getTag())) return;
+        ((LineBg) v.getBackground()).color(PINK);
+        v.setTextColor(focused ? 0xFFFFFFFF : 0xFFFFB3C6);
     }
 
     /** Premier élément visible de sa rangée (bouton du titre, affiche). */
@@ -432,19 +386,6 @@ final class RecoPanel {
         ViewGroup g = (ViewGroup) v.getParent();
         for (int i = 0; i < g.getChildCount(); i++) if (g.getChildAt(i).getVisibility() == View.VISIBLE) return g.getChildAt(i) == v;
         return false;
-    }
-
-    /** Tout · Films · Séries : choisi = pastille claire, sélectionné = blanc. */
-    private static void styleSeg(TextView s, boolean selected, boolean focused) {
-        ((GradientDrawable) s.getBackground()).setColor(focused ? Palette.SELECTED : selected ? 0x40FFFFFF : 0x00FFFFFF);
-        s.setTextColor(focused ? Palette.ON_SELECTED : selected ? 0xFFFFFFFF : Palette.TEXT_2);
-    }
-
-    private static void styleChip(MainActivity a, TextView c, boolean selected, boolean focused) {
-        GradientDrawable bg = (GradientDrawable) c.getBackground();
-        bg.setColor(focused ? Palette.SELECTED : selected ? 0x40FFFFFF : 0x14FFFFFF);
-        bg.setStroke(Math.max(1, a.u(1.5f)), selected && !focused ? Palette.TEXT_3 : 0x1FFFFFFF);
-        c.setTextColor(focused ? Palette.ON_SELECTED : selected ? 0xFFFFFFFF : 0xB3FFFFFF);
     }
 
     /** ▼ vers la rangée : la dernière affiche choisie, sinon la première. */
@@ -462,10 +403,10 @@ final class RecoPanel {
 
     // ------------------------------------------------------------------ volet des filtres
 
-    /** Pastilles qui passent à la ligne quand elles ne tiennent plus. */
+    /** Mots qui passent à la ligne quand ils ne tiennent plus. */
     static final class Flow extends ViewGroup {
-        private final int gap;
-        Flow(Context c, int gap) { super(c); this.gap = gap; }
+        private final int gap, line;
+        Flow(Context c, int gap, int line) { super(c); this.gap = gap; this.line = line; }
 
         @Override protected void onMeasure(int ws, int hs) {
             int max = MeasureSpec.getSize(ws), x = 0, y = 0, rowH = 0;
@@ -473,7 +414,7 @@ final class RecoPanel {
                 View v = getChildAt(i);
                 if (v.getVisibility() == GONE) continue;
                 v.measure(MeasureSpec.makeMeasureSpec(max, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
-                if (x > 0 && x + v.getMeasuredWidth() > max) { x = 0; y += rowH + gap; rowH = 0; }
+                if (x > 0 && x + v.getMeasuredWidth() > max) { x = 0; y += rowH + line; rowH = 0; }
                 x += v.getMeasuredWidth() + gap;
                 rowH = Math.max(rowH, v.getMeasuredHeight());
             }
@@ -486,7 +427,7 @@ final class RecoPanel {
                 View v = getChildAt(i);
                 if (v.getVisibility() == GONE) continue;
                 int w = v.getMeasuredWidth(), h = v.getMeasuredHeight();
-                if (x > 0 && x + w > max) { x = 0; y += rowH + gap; rowH = 0; }
+                if (x > 0 && x + w > max) { x = 0; y += rowH + line; rowH = 0; }
                 v.layout(x, y, x + w, y + h);
                 x += w + gap;
                 rowH = Math.max(rowH, h);
@@ -494,45 +435,41 @@ final class RecoPanel {
         }
     }
 
-    /** Un groupe de pastilles (Où, Type, Envie) dont une seule est choisie. */
+    /** Un groupe de mots (Où, Envie) dont un seul est choisi. */
     private interface Pick { String get(); void set(String code); }
 
     private static View group(final MainActivity a, String label, final String[][] items, final Pick pick, final Runnable changed) {
         LinearLayout g = new LinearLayout(a);
         g.setOrientation(LinearLayout.VERTICAL);
-        TextView t = a.text(17, "sans-serif-medium", Palette.TEXT_3);
-        t.setLetterSpacing(0.18f);
+        TextView t = a.text(24, "sans-serif", Palette.TEXT_2);
         t.setText(label);
         t.setPadding(0, 0, 0, a.u(14));
         g.addView(t);
-        Flow f = new Flow(a, a.u(10));
+        Flow f = new Flow(a, a.u(36), a.u(8));
         final List<TextView> views = new ArrayList<>();
         for (final String[] it : items) {
-            final TextView c = a.text(21, "sans-serif-medium", Palette.TEXT);
+            final TextView c = a.text(32, "sans-serif-light", Palette.TEXT);
             c.setText(it[1]);
             c.setSingleLine(true);
             c.setFocusable(true);
             c.setClickable(true);
             c.setSoundEffectsEnabled(false);
-            c.setPadding(a.u(22), a.u(11), a.u(22), a.u(12));
-            GradientDrawable bg = new GradientDrawable();
-            bg.setCornerRadius(a.u(Radius.PILL));
-            c.setBackground(bg);
+            c.setPadding(0, a.u(11), 0, a.u(14));
             c.setTag(it[0]);
             f.addView(c);
             views.add(c);
             c.setOnFocusChangeListener(new View.OnFocusChangeListener() {
-                @Override public void onFocusChange(View v, boolean has) { if (has) Sounds.get(a).tick(); styleChip(a, c, it[0].equals(pick.get()), has); }
+                @Override public void onFocusChange(View v, boolean has) { if (has) Sounds.get(a).tick(); LineBg.style(a, c, it[0].equals(pick.get()), has); }
             });
             c.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
                     Sounds.get(a).tock();
                     pick.set(it[0]);
-                    for (TextView x : views) styleChip(a, x, x.getTag().equals(pick.get()), x.isFocused());
+                    for (TextView x : views) LineBg.style(a, x, x.getTag().equals(pick.get()), x.isFocused());
                     changed.run();
                 }
             });
-            styleChip(a, c, it[0].equals(pick.get()), false);
+            LineBg.style(a, c, it[0].equals(pick.get()), false);
         }
         g.addView(f, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         return g;
@@ -541,11 +478,10 @@ final class RecoPanel {
     /** Où, Type, Envie : un volet à droite ; les affiches se mettent à jour en le refermant. */
     private static void openFilters(final MainActivity a, final FrameLayout screen, final View from, final List<String[]> filters,
                                     final List<String[]> mine, final String key, boolean kid) {
-        final LinearLayout card = a.glassCard(Radius.CARD);
-        card.setPadding(a.u(44), a.u(44), a.u(44), a.u(36));
-        TextView title = a.text(38, "sans-serif-light", Palette.TEXT);
-        title.setText(L.t("Filtres"));
-        title.setPadding(0, 0, 0, a.u(26));
+        final LinearLayout card = a.panel();
+        card.setPadding(0, a.u(64), 0, a.u(36));
+        TextView title = a.heading(L.t("Filtres"));
+        title.setPadding(0, 0, 0, a.u(36));
         card.addView(title);
         ScrollView sv = new ScrollView(a);
         sv.setVerticalScrollBarEnabled(false);
@@ -564,14 +500,14 @@ final class RecoPanel {
         for (int i = 0; i < where.length; i++) where[i] = filters.get(i);
         LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         gl.bottomMargin = a.u(30);
-        body.addView(group(a, L.t("OÙ"), where, new Pick() {
+        body.addView(group(a, L.t("Où"), where, new Pick() {
             @Override public String get() { return filterId; }
             @Override public void set(String c) { filterId = c; a.prefs.setRecoFilter(c); }
         }, changed), gl);
         if (!kid) {
             String[][] moods = new String[RecoMoods.ALL.length][];
             for (int i = 0; i < moods.length; i++) moods[i] = new String[]{RecoMoods.ALL[i][0], L.t(i == 0 ? "Toutes" : RecoMoods.NAMES[i])};
-            body.addView(group(a, L.t("ENVIE"), moods, new Pick() {
+            body.addView(group(a, L.t("Envie"), moods, new Pick() {
                 @Override public String get() { return mood; }
                 @Override public void set(String c) { mood = c; a.prefs.setRecoMood(c); }
             }, changed), gl);
@@ -582,7 +518,7 @@ final class RecoPanel {
                 filtersClose = null;
                 if (mainLayer != null) mainLayer.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
                 card.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS); // le volet qui s'efface ne reprend plus la sélection
-                card.animate().translationX(a.u(720)).alpha(0f).setDuration(Motion.MEDIUM).withEndAction(new Runnable() {
+                card.animate().translationX(a.u(40)).alpha(0f).setDuration(Motion.FAST).withEndAction(new Runnable() {
                     @Override public void run() { screen.removeView(card); screen.removeView(fdim); }
                 }).start();
                 fade(fdim, false);
@@ -590,37 +526,22 @@ final class RecoPanel {
                 if (dirty[0]) load(a, key, mine, true);
             }
         };
-        TextView go = a.text(23, "sans-serif-medium", Palette.TEXT);
-        go.setText(L.t("Voir les titres"));
-        go.setGravity(Gravity.CENTER);
-        go.setFocusable(true);
-        go.setClickable(true);
-        go.setSoundEffectsEnabled(false);
-        go.setPadding(a.u(30), a.u(18), a.u(30), a.u(18));
-        final GradientDrawable gbg = new GradientDrawable();
-        gbg.setCornerRadius(a.u(Radius.PILL));
-        go.setBackground(gbg);
-        final TextView goV = go;
-        styleButton(a, go, gbg, go, null, false);
-        go.setOnFocusChangeListener(new View.OnFocusChangeListener() {
-            @Override public void onFocusChange(View v, boolean has) { if (has) Sounds.get(a).tick(); styleButton(a, goV, gbg, goV, null, has); }
-        });
-        go.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { Sounds.get(a).tock(); if (filtersClose != null) back(); }
-        });
-        LinearLayout.LayoutParams gol = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        gol.topMargin = a.u(12);
-        card.addView(go, gol);
+        LinearLayout go = a.actionRow(L.t("Voir les titres"), null, new View.OnClickListener() {
+            @Override public void onClick(View v) { if (filtersClose != null) back(); }
+        }, false);
+        go.setPadding(0, 0, 0, 0);
+        card.addView(go, a.rowLp());
 
         FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(a.u(640), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.END);
-        cl.rightMargin = cl.topMargin = cl.bottomMargin = a.u(48);
+        cl.rightMargin = a.u(112);
         screen.addView(fdim, MainActivity.match());
         fade(fdim, true);
         screen.addView(card, cl);
-        card.setTranslationX(a.u(700));
-        card.animate().translationX(0).setDuration(380).setInterpolator(new DecelerateInterpolator(2.2f)).start();
+        card.setTranslationX(a.u(40));
+        card.setAlpha(0f);
+        card.animate().translationX(0).alpha(1f).setDuration(Motion.FAST).setInterpolator(Motion.EASE).start();
         filtersClose = close;
-        // la pastille choisie du premier groupe reçoit la sélection, puis le reste de l'écran est bloqué
+        // le mot choisi du premier groupe reçoit la sélection, puis le reste de l'écran est bloqué
         View first = null;
         Flow f0 = (Flow) ((LinearLayout) body.getChildAt(0)).getChildAt(1);
         for (int i = 0; i < f0.getChildCount(); i++) if (f0.getChildAt(i).getTag().equals(filterId)) first = f0.getChildAt(i);
@@ -638,9 +559,9 @@ final class RecoPanel {
         sheetReturn = a.getCurrentFocus();
         fade(sheetDim, true);
         sheet.setVisibility(View.VISIBLE);
-        sheet.setAlpha(1f);
-        sheet.setTranslationX(a.u(720));
-        sheet.animate().translationX(0).setDuration(380).setInterpolator(new DecelerateInterpolator(2.2f)).start();
+        sheet.setAlpha(0f);
+        sheet.setTranslationX(a.u(40));
+        sheet.animate().translationX(0).alpha(1f).setDuration(Motion.FAST).setInterpolator(Motion.EASE).start();
         // une fois la sélection passée dans le volet : onglets, image et affiches ne la reprennent plus
         a.h.post(new Runnable() {
             @Override public void run() { if (mainLayer != null && sheetShown) mainLayer.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS); }
@@ -654,7 +575,7 @@ final class RecoPanel {
         fade(sheetDim, false);
         MainActivity a = (MainActivity) s.getContext();
         if (mainLayer != null) mainLayer.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
-        s.animate().translationX(a.u(720)).setDuration(Motion.MEDIUM).withEndAction(new Runnable() {
+        s.animate().translationX(a.u(40)).alpha(0f).setDuration(Motion.FAST).withEndAction(new Runnable() {
             @Override public void run() { if (!sheetShown) s.setVisibility(View.GONE); }
         }).start();
         if (sheetReturn != null && sheetReturn.isAttachedToWindow()) sheetReturn.requestFocus();
@@ -674,14 +595,14 @@ final class RecoPanel {
         row.removeAllViews();
         lastPoster = null;
         final String ty = type, md = mode, mo = mood;
-        String what = ty.isEmpty() ? "" : ty.equals("movie") ? "FILMS · " : "SÉRIES · ";
-        String where = fl[0].isEmpty() ? "PARTOUT" : fl[0].equals("mine") ? "SUR TES APPLIS" : "SUR " + fl[1].toUpperCase(Locale.FRANCE);
-        String envie = mo.isEmpty() || Tmdb.MY_LIST.equals(md) || Tmdb.FOR_YOU.equals(md) ? "" : L.t(RecoMoods.find(mo)[1]).toUpperCase(Locale.FRANCE) + " · ";
-        sub.setText(envie + what + (Tmdb.MY_LIST.equals(md) ? L.t("MA LISTE")
-                : Tmdb.TOP10.equals(md) ? L.t("LE TOP 10 ") + where
-                : Tmdb.FOR_YOU.equals(md) ? L.t("D'APRÈS TES GOÛTS")
-                : Tmdb.NEW.equals(md) ? L.t("LES NOUVEAUTÉS ") + where
-                : fl[0].isEmpty() ? L.t("LES PLUS REGARDÉS CETTE SEMAINE") : L.t("LES PLUS POPULAIRES ") + where));
+        String what = ty.isEmpty() ? "" : (ty.equals("movie") ? L.t("Films") : L.t("Séries")) + "  ·  ";
+        String where = fl[0].isEmpty() ? L.t("partout") : fl[0].equals("mine") ? L.t("sur tes applis") : L.t("sur ") + fl[1];
+        String envie = mo.isEmpty() || Tmdb.MY_LIST.equals(md) || Tmdb.FOR_YOU.equals(md) ? "" : L.t(RecoMoods.find(mo)[1]) + "  ·  ";
+        sub.setText(envie + what + (Tmdb.MY_LIST.equals(md) ? L.t("Ma liste")
+                : Tmdb.TOP10.equals(md) ? L.t("Le top 10 ") + where
+                : Tmdb.FOR_YOU.equals(md) ? L.t("D'après tes goûts")
+                : Tmdb.NEW.equals(md) ? L.t("Les nouveautés ") + where
+                : fl[0].isEmpty() ? L.t("Les plus regardés cette semaine") : L.t("Les plus populaires ") + where));
         final TextView wait = a.text(24, "sans-serif", Palette.TEXT_2);
         wait.setText(L.t("Chargement…"));
         wait.setPadding(0, a.u(40), 0, a.u(40));
@@ -770,7 +691,7 @@ final class RecoPanel {
                             wait.setMaxWidth(a.u(1300));
                             row.addView(wait);
                             if (KEY_REFUSED.equals(error)) {
-                                LinearLayout fix = a.iconRow(Glyph.UNLOCK, L.t("Changer la clé"), null, new View.OnClickListener() {
+                                LinearLayout fix = a.actionRow(L.t("Changer la clé"), null, new View.OnClickListener() {
                                     @Override public void onClick(View v) { a.closeOverlay(false); KeyPanel.open(a, KeyPanel.TMDB); }
                                 }, false);
                                 LinearLayout.LayoutParams fxl = new LinearLayout.LayoutParams(a.u(420), a.u(88));
@@ -792,7 +713,7 @@ final class RecoPanel {
                             // arrivée en cascade
                             p.setAlpha(0f);
                             p.setTranslationY(a.u(24));
-                            p.animate().alpha(1f).translationY(0).setStartDelay(Math.min(n++, 8) * 40L).setDuration(360)
+                            p.animate().alpha(POSTER_REST).translationY(0).setStartDelay(Math.min(n++, 8) * 25L).setDuration(Motion.MEDIUM)
                                     .setInterpolator(new DecelerateInterpolator(2f)).start();
                             if (first == null) first = p;
                         }
@@ -841,7 +762,7 @@ final class RecoPanel {
         f.setClickable(true);
         f.setSoundEffectsEnabled(false);
         f.setClipChildren(false);
-        final float r = a.u(Radius.IMAGE);
+        final float r = a.u(Radius.ICON_SMALL);
         GradientDrawable bg = new GradientDrawable();
         bg.setCornerRadius(r);
         bg.setColor(0xFF1C222B);
@@ -878,16 +799,16 @@ final class RecoPanel {
             nl.bottomMargin = a.u(6);
             f.addView(num, nl);
         }
-        final GradientDrawable ring = new GradientDrawable();
-        ring.setCornerRadius(r);
-        ring.setColor(0x00000000);
-        ring.setStroke(a.u(4), 0xFFFFFFFF);
+        f.setAlpha(POSTER_REST);
+        Lit.noHighlight(f);
+        final LineBg line = new LineBg(a, f);
+        f.setForeground(line);
         f.setOnFocusChangeListener(new View.OnFocusChangeListener() {
             @Override public void onFocusChange(View v, boolean has) {
-                f.setForeground(has ? ring : null);
+                line.set(false, has);
                 f.setPivotX(isFirst(f) ? 0 : f.getWidth() / 2f); // la première reste alignée sur la colonne de 112
                 f.setPivotY(f.getHeight());
-                f.animate().scaleX(has ? 1.08f : 1f).scaleY(has ? 1.08f : 1f).translationZ(has ? a.u(14) : 0).setStartDelay(0).setDuration(Motion.FAST).start();
+                f.animate().scaleX(has ? 1.08f : 1f).scaleY(has ? 1.08f : 1f).alpha(has ? 1f : POSTER_REST).setStartDelay(0).setDuration(Motion.FAST).start();
                 if (has) {
                     Sounds.get(a).tick();
                     lastPoster = f;
@@ -911,23 +832,18 @@ final class RecoPanel {
 
     /** Ligne d'un titre dans le volet (similaires, saga) : affichette, nom, infos. */
     private static View row(final MainActivity a, final Tmdb.Title t, final String key, int rank) {
-        final LinearLayout r = new LinearLayout(a);
+        final GlassUi.Row r = new GlassUi.Row(a);
         r.setOrientation(LinearLayout.HORIZONTAL);
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setFocusable(true);
         r.setClickable(true);
         r.setSoundEffectsEnabled(false);
-        r.setPadding(a.u(16), a.u(Radius.POSTER_PAD), a.u(24), a.u(Radius.POSTER_PAD));
-        final GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(a.u(Radius.ROW));
-        bg.setColor(0x00FFFFFF);
-        r.setBackground(bg);
-
+        r.setPadding(a.u(GlassUi.INSET), a.u(Radius.POSTER_PAD), a.u(GlassUi.INSET), a.u(Radius.POSTER_PAD));
         final ImageView poster = new ImageView(a);
         poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
         poster.setBackgroundColor(Palette.LINE);
         poster.setOutlineProvider(new android.view.ViewOutlineProvider() {
-            @Override public void getOutline(View v, android.graphics.Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), a.u(Radius.POSTER)); } // ligne − marge
+            @Override public void getOutline(View v, android.graphics.Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), a.u(Radius.ICON_SMALL)); }
         });
         poster.setClipToOutline(true);
         r.addView(poster, new LinearLayout.LayoutParams(a.u(66), a.u(99)));
@@ -940,12 +856,12 @@ final class RecoPanel {
 
         LinearLayout txt = new LinearLayout(a);
         txt.setOrientation(LinearLayout.VERTICAL);
-        final TextView name = a.text(24, "sans-serif-medium", Palette.TEXT);
+        final TextView name = a.text(33, "sans-serif-light", Palette.TEXT);
         name.setText(t.name);
         name.setMaxLines(1);
         name.setEllipsize(TextUtils.TruncateAt.END);
         txt.addView(name);
-        final TextView m = a.text(18, "sans-serif", Palette.TEXT_2);
+        final TextView m = a.text(22, "sans-serif", Palette.TEXT_2);
         m.setText(metaShort(t));
         LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         ml.topMargin = a.u(6);
@@ -957,10 +873,7 @@ final class RecoPanel {
         r.setOnFocusChangeListener(new View.OnFocusChangeListener() {
             @Override public void onFocusChange(View v, boolean f) {
                 if (f) Sounds.get(a).tick();
-                bg.setColor(f ? Palette.SELECTED : 0x00FFFFFF);
-                name.setTextColor(f ? Palette.ON_SELECTED : Palette.TEXT);
-                m.setTextColor(f ? Palette.ON_SELECTED_2 : Palette.TEXT_2);
-                r.animate().scaleX(f ? 1.02f : 1f).scaleY(f ? 1.02f : 1f).setStartDelay(0).setDuration(Motion.FAST).start();
+                r.select(f);
                 if (f && hero != null) hero.show(t);
             }
         });
@@ -991,7 +904,7 @@ final class RecoPanel {
 
     /**
      * Le titre sélectionné, en grand : son image en plein écran (fondu, très léger zoom), assombrie
-     * vers la gauche et vers le bas ; dessus, le titre (ou son logo), une ligne d'infos, le résumé
+     * vers la gauche et vers le bas ; dessus, le titre, une ligne d'infos, le résumé
      * et quatre boutons : Regarder, Bande-annonce, Ma liste, Plus… (la fiche complète).
      */
     private static final class Hero {
@@ -1001,7 +914,6 @@ final class RecoPanel {
         final ImageView[] pics = new ImageView[2];
         int front = 0;
         final TextView title, meta, overview, watchLabel, listLabel;
-        final ImageView logo;
         final LinearLayout text, buttons;
         final View watchBtn;
         Tmdb.Title shown;
@@ -1035,29 +947,21 @@ final class RecoPanel {
             // titre, infos et résumé : une même colonne de 960, alignée à gauche sur le titre « À l'affiche »,
             // les affiches et le titre de la rangée (112 du bord)
             final int col = a.u(960);
-            title = a.text(64, "sans-serif-light", Palette.TEXT);
+            title = a.text(76, "sans-serif-thin", Palette.TEXT);
+            title.setLetterSpacing(-0.04f);
             title.setMaxLines(2);
             title.setEllipsize(TextUtils.TruncateAt.END);
             title.setShadowLayer(a.u(12), 0, 0, Palette.SHADOW);
             title.setIncludeFontPadding(false);
             text.addView(title, new LinearLayout.LayoutParams(col, ViewGroup.LayoutParams.WRAP_CONTENT));
-            // logo officiel du titre (s'il existe) à la place du texte, comme sur les grandes plateformes
-            logo = new ImageView(a);
-            logo.setScaleType(ImageView.ScaleType.FIT_START);
-            logo.setAdjustViewBounds(true);
-            logo.setMaxHeight(a.u(150));
-            logo.setMaxWidth(a.u(700));
-            logo.setVisibility(View.GONE);
-            text.addView(logo, 0, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            meta = a.text(20, "sans-serif-medium", 0xCCFFFFFF);
-            meta.setLetterSpacing(0.06f);
+            meta = a.text(24, "sans-serif", 0xCCFFFFFF);
             meta.setShadowLayer(a.u(8), 0, 0, Palette.SHADOW);
             meta.setSingleLine(true); // une seule ligne : le résumé et les boutons ne descendent pas selon le titre
             meta.setEllipsize(TextUtils.TruncateAt.END);
             LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(col, ViewGroup.LayoutParams.WRAP_CONTENT);
             ml.topMargin = a.u(18);
             text.addView(meta, ml);
-            overview = a.text(23, "sans-serif-light", 0xD9FFFFFF);
+            overview = a.text(25, "sans-serif-light", 0xD9FFFFFF);
             overview.setMaxLines(3);
             overview.setEllipsize(TextUtils.TruncateAt.END);
             overview.setLineSpacing(a.u(5), 1f);
@@ -1069,18 +973,18 @@ final class RecoPanel {
             buttons = new LinearLayout(a);
             buttons.setClipChildren(false);
             buttons.setVisibility(View.GONE);
-            watchLabel = a.text(22, "sans-serif-medium", Palette.TEXT);
-            watchBtn = button(watchLabel, "▶  " + L.t("Regarder"), new Runnable() {
+            watchLabel = a.text(34, "sans-serif-light", Palette.TEXT);
+            watchBtn = button(watchLabel, L.t("Regarder"), new Runnable() {
                 @Override public void run() { if (want != null) watch(a, want, Hero.this.key); }
             });
-            button(a.text(22, "sans-serif-medium", Palette.TEXT), L.t("Bande-annonce"), new Runnable() {
+            button(a.text(34, "sans-serif-light", Palette.TEXT), L.t("Bande-annonce"), new Runnable() {
                 @Override public void run() { if (want != null) trailer(want); }
             });
-            listLabel = a.text(22, "sans-serif-medium", Palette.TEXT);
+            listLabel = a.text(34, "sans-serif-light", Palette.TEXT);
             button(listLabel, "", new Runnable() {
                 @Override public void run() { if (want != null) toggleList(want); }
             });
-            final TextView moreLabel = a.text(22, "sans-serif-medium", Palette.TEXT);
+            final TextView moreLabel = a.text(34, "sans-serif-light", Palette.TEXT);
             button(moreLabel, L.t("Plus…"), new Runnable() {
                 @Override public void run() {
                     if (want == null) return;
@@ -1103,22 +1007,19 @@ final class RecoPanel {
             parent.addView(layer, MainActivity.match());
         }
 
-        /** Un bouton en pastille sous le résumé ; ▲ remonte aux onglets, ▼ redescend aux affiches. */
+        /** Une action, en un mot, sous le résumé ; ▲ remonte aux onglets, ▼ redescend aux affiches. */
         private View button(final TextView label, String text, final Runnable click) {
             label.setText(text);
             label.setSingleLine(true);
             label.setFocusable(true);
             label.setClickable(true);
             label.setSoundEffectsEnabled(false);
-            label.setPadding(a.u(28), a.u(15), a.u(28), a.u(15));
-            final GradientDrawable bg = new GradientDrawable();
-            bg.setCornerRadius(a.u(Radius.PILL));
-            label.setBackground(bg);
-            styleButton(a, label, bg, label, null, false);
+            label.setPadding(0, a.u(10), 0, a.u(16));
+            LineBg.style(a, label, false, false);
             label.setOnFocusChangeListener(new View.OnFocusChangeListener() {
                 @Override public void onFocusChange(View v, boolean has) {
                     if (has) { Sounds.get(a).tick(); if (want != shown) { a.h.removeCallbacks(pending); load(); } }
-                    styleButton(a, label, bg, label, null, has);
+                    LineBg.style(a, label, false, has);
                 }
             });
             label.setOnClickListener(new View.OnClickListener() {
@@ -1132,7 +1033,7 @@ final class RecoPanel {
                 }
             });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.rightMargin = a.u(24); // le premier, agrandi de 5 % vers la droite, ne touche pas le suivant
+            lp.rightMargin = a.u(44);
             buttons.addView(label, lp);
             return label;
         }
@@ -1162,7 +1063,7 @@ final class RecoPanel {
 
         private void listText(Tmdb.Title t) {
             boolean in = RecoLists.contains(a.prefs.recoList(), t.type + ":" + t.id);
-            listLabel.setText(in ? "✓  " + L.t("Dans ma liste") : "+  " + L.t("Ma liste"));
+            listLabel.setText(in ? "✓  " + L.t("Dans ma liste") : L.t("Ma liste"));
         }
 
         private void toggleList(Tmdb.Title t) {
@@ -1195,16 +1096,17 @@ final class RecoPanel {
             if (t == null || t == shown) return;
             shown = t;
             buttons.setVisibility(View.VISIBLE);
-            watchLabel.setText(t.provider != null ? "▶  " + L.t("Regarder sur ") + t.provider[2] : "▶  " + L.t("Regarder"));
+            watchLabel.setText(t.provider != null ? L.t("Regarder sur ") + t.provider[2] : L.t("Regarder"));
             listText(t);
             // texte : léger fondu croisé
             text.animate().alpha(0f).setStartDelay(0).setDuration(140).withEndAction(new Runnable() {
                 @Override public void run() {
                     if (shown != t) return;
                     title.setText(t.name);
-                    title.setVisibility(View.VISIBLE);
-                    logo.setVisibility(View.GONE);
-                    meta.setText(meta(t).toUpperCase(Locale.FRANCE));
+                    // le titre prend toute la place qu'il peut : très grand s'il est court
+                    int len = t.name.length();
+                    title.setTextSize(TypedValue.COMPLEX_UNIT_PX, (len <= 13 ? 168 : len <= 22 ? 116 : 76) * a.unit * a.textScale);
+                    meta.setText(meta(t));
                     overview.setText(t.overview);
                     overview.setVisibility(t.overview == null || t.overview.isEmpty() ? View.GONE : View.VISIBLE);
                     text.setTranslationY(a.u(10));
@@ -1214,7 +1116,6 @@ final class RecoPanel {
             RecoPanel.img.execute(new Runnable() {
                 @Override public void run() {
                     final Bitmap b = Tmdb.poster(t.backdrop == null || t.backdrop.isEmpty() ? t.poster : t.backdrop, t.backdrop == null || t.backdrop.isEmpty() ? 500 : 1280);
-                    final Bitmap lg = Tmdb.logo(key, t);
                     // « Sur … » pour les titres dont l'appli n'est pas encore connue ; « Regarder sur » si elle est sur la TV
                     if (t.provider == null) {
                         try {
@@ -1223,22 +1124,12 @@ final class RecoPanel {
                             if (!ps.isEmpty()) a.h.post(new Runnable() {
                                 @Override public void run() {
                                     if (shown != t) return;
-                                    meta.setText((meta(t) + "  ·  SUR " + names(ps)).toUpperCase(Locale.FRANCE));
-                                    for (String[] p : ps) if (have.contains(p[0])) { watchLabel.setText("▶  " + L.t("Regarder sur ") + p[2]); break; }
+                                    meta.setText(meta(t) + "  ·  " + L.t("sur ") + names(ps));
+                                    for (String[] p : ps) if (have.contains(p[0])) { watchLabel.setText(L.t("Regarder sur ") + p[2]); break; }
                                 }
                             });
                         } catch (Exception ignored) { }
                     }
-                    if (lg != null) a.h.post(new Runnable() {
-                        @Override public void run() {
-                            if (shown != t) return;
-                            logo.setImageBitmap(lg);
-                            logo.setAlpha(0f);
-                            logo.setVisibility(View.VISIBLE);
-                            title.setVisibility(View.GONE);
-                            logo.animate().alpha(1f).setDuration(Motion.MEDIUM).start();
-                        }
-                    });
                     a.h.post(new Runnable() {
                         @Override public void run() {
                             if (shown != t || b == null || !layer.isAttachedToWindow()) return;
@@ -1300,19 +1191,16 @@ final class RecoPanel {
                 detailsBack = previous;
             }
         };
-        TextView name = a.text(32, "sans-serif-light", Palette.TEXT);
-        name.setText(t.name);
-        name.setPadding(a.u(28), a.u(8), a.u(20), 0);
+        TextView name = a.heading(t.name);
         list.addView(name);
-        TextView meta = a.text(18, "sans-serif-medium", Palette.TEXT_3);
-        meta.setText(meta(t).toUpperCase(Locale.FRANCE));
-        meta.setLetterSpacing(0.06f);
-        meta.setPadding(a.u(28), a.u(8), a.u(20), a.u(22));
+        TextView meta = a.text(23, "sans-serif", Palette.TEXT_2);
+        meta.setText(meta(t));
+        meta.setPadding(a.u(GlassUi.INSET), a.u(12), a.u(GlassUi.INSET), a.u(20));
         list.addView(meta);
 
         // durée, âge conseillé, saisons, distribution : remplis dès que TMDB répond
-        final TextView facts = a.text(20, "sans-serif", Palette.TEXT_2);
-        facts.setPadding(a.u(28), 0, a.u(20), a.u(18));
+        final TextView facts = a.text(23, "sans-serif", Palette.TEXT_2);
+        facts.setPadding(a.u(GlassUi.INSET), 0, a.u(20), a.u(18));
         facts.setLineSpacing(a.u(6), 1f);
         facts.setVisibility(View.GONE);
         list.addView(facts);
@@ -1321,12 +1209,12 @@ final class RecoPanel {
         list.addView(actions);
         final TextView wait = a.text(22, "sans-serif", Palette.TEXT_3);
         wait.setText(L.t("Recherche des applis qui le proposent…"));
-        wait.setPadding(a.u(28), 0, 0, a.u(12));
+        wait.setPadding(a.u(GlassUi.INSET), 0, 0, a.u(12));
         actions.addView(wait);
 
         // Ma liste et goûts : gardés sur la TV
         final String tid = t.type + ":" + t.id;
-        list.addView(a.iconRow(Glyph.PLUS, L.t("Ma liste"), new MainActivity.Value() {
+        list.addView(a.actionRow(L.t("Ma liste"), new MainActivity.Value() {
             @Override public String get() { return RecoLists.contains(a.prefs.recoList(), tid) ? L.t("Ajouté ✓") : L.t("Ajouter"); }
         }, new View.OnClickListener() {
             @Override public void onClick(View v) {
@@ -1336,17 +1224,17 @@ final class RecoPanel {
                 WatchList.checkSoon(a);
             }
         }, false), a.rowLp());
-        list.addView(a.iconRow(Glyph.STAR, L.t("J'aime"), new MainActivity.Value() {
+        list.addView(a.actionRow(L.t("J'aime"), new MainActivity.Value() {
             @Override public String get() { return a.prefs.recoSet("likes").contains(tid) ? "✓" : ""; }
         }, new View.OnClickListener() {
             @Override public void onClick(View v) { if (toggleSet(a, "likes", tid, "nope")) learn(a, key, t, true); }
         }, false), a.rowLp());
-        list.addView(a.iconRow(Glyph.CLOSE, L.t("Pas pour moi"), new MainActivity.Value() {
+        list.addView(a.actionRow(L.t("Pas pour moi"), new MainActivity.Value() {
             @Override public String get() { return a.prefs.recoSet("nope").contains(tid) ? "✓" : ""; }
         }, new View.OnClickListener() {
             @Override public void onClick(View v) { if (toggleSet(a, "nope", tid, "likes")) learn(a, key, t, false); }
         }, false), a.rowLp());
-        list.addView(a.iconRow(Glyph.HIDE, L.t("Déjà vu"), new MainActivity.Value() {
+        list.addView(a.actionRow(L.t("Déjà vu"), new MainActivity.Value() {
             @Override public String get() { return a.prefs.recoSet("seen").contains(tid) ? "✓" : ""; }
         }, new View.OnClickListener() {
             @Override public void onClick(View v) { toggleSet(a, "seen", tid, null); }
@@ -1355,13 +1243,13 @@ final class RecoPanel {
         sagaBox.setOrientation(LinearLayout.VERTICAL);
         list.addView(sagaBox);
         // toujours présents : titres similaires, recherche de la TV, retour
-        list.addView(a.iconRow(Glyph.SPARK, L.t("Titres similaires"), null, new View.OnClickListener() {
+        list.addView(a.actionRow(L.t("Titres similaires"), null, new View.OnClickListener() {
             @Override public void onClick(View v) { similar(a, list, t, key); }
         }, false), a.rowLp());
-        if (!a.prefs.isKidProfile()) list.addView(a.iconRow(Glyph.SEARCH, L.t("Chercher sur la TV"), null, new View.OnClickListener() {
+        if (!a.prefs.isKidProfile()) list.addView(a.actionRow(L.t("Chercher sur la TV"), null, new View.OnClickListener() {
             @Override public void onClick(View v) { a.prefs.addRecoHistory(t.type + ":" + t.id); globalSearch(a, t.name); }
         }, false), a.rowLp());
-        final LinearLayout backRow = a.iconRow(Glyph.MOVE, L.t("Retour"), null, new View.OnClickListener() {
+        final LinearLayout backRow = a.actionRow(L.t("Retour"), null, new View.OnClickListener() {
             @Override public void onClick(View v) { back(); }
         }, false);
         list.addView(backRow, a.rowLp());
@@ -1387,7 +1275,7 @@ final class RecoPanel {
                             if (!f.isEmpty()) { facts.setText(f); facts.setVisibility(View.VISIBLE); }
                             if (!det.collectionId.isEmpty()) {
                                 final String cid = det.collectionId, cname = det.collectionName;
-                                sagaBox.addView(a.iconRow(Glyph.GRID, L.t("La saga"), new MainActivity.Value() {
+                                sagaBox.addView(a.actionRow(L.t("La saga"), new MainActivity.Value() {
                                     @Override public String get() { return cname + "   ›"; }
                                 }, new View.OnClickListener() {
                                     @Override public void onClick(View v) {
@@ -1400,11 +1288,9 @@ final class RecoPanel {
                         View first = null;
                         for (final String[] p : provs) {
                             if (!have.contains(p[0])) continue;
-                            LinearLayout r = a.iconRow(Glyph.SPARK, L.t("Regarder sur ") + p[2], null, new View.OnClickListener() {
+                            LinearLayout r = a.actionRow(L.t("Regarder sur ") + p[2], null, new View.OnClickListener() {
                                 @Override public void onClick(View v) { a.prefs.addRecoHistory(t.type + ":" + t.id); openIn(a, p, t); }
                             }, false);
-                            AppRepo.App app = a.repo.findByPackage(p[0]);
-                            if (app != null) ((ImageView) r.getChildAt(0)).setImageDrawable(app.icon(a.getPackageManager()));
                             actions.addView(r, a.rowLp());
                             if (first == null) first = r;
                         }
@@ -1412,11 +1298,11 @@ final class RecoPanel {
                             TextView none = a.text(22, "sans-serif", Palette.TEXT_3);
                             boolean elsewhere = !provs.isEmpty();
                             none.setText(elsewhere ? L.t("Pas sur tes applis : disponible sur ") + names(provs) : L.t("Pas disponible en abonnement en France pour l'instant"));
-                            none.setPadding(a.u(28), 0, a.u(20), a.u(14));
+                            none.setPadding(a.u(GlassUi.INSET), 0, a.u(20), a.u(14));
                             actions.addView(none);
                         }
                         if (trailer != null) {
-                            LinearLayout tr = a.iconRow(Glyph.IMAGE, L.t("Bande-annonce"), null, new View.OnClickListener() {
+                            LinearLayout tr = a.actionRow(L.t("Bande-annonce"), null, new View.OnClickListener() {
                                 @Override public void onClick(View v) { a.prefs.addRecoHistory(t.type + ":" + t.id); playTrailer(a, trailer); }
                             }, false);
                             actions.addView(tr, a.rowLp());
@@ -1463,10 +1349,10 @@ final class RecoPanel {
             }
         };
         list.removeAllViews();
-        final TextView head = a.text(18, "sans-serif-medium", Palette.TEXT_3);
-        head.setText(heading.toUpperCase(Locale.FRANCE));
-        head.setLetterSpacing(0.06f);
-        head.setPadding(a.u(28), a.u(8), a.u(20), a.u(16));
+        final TextView head = a.text(46, "sans-serif-light", Palette.TEXT);
+        head.setText(heading);
+        head.setLetterSpacing(-0.03f);
+        head.setPadding(a.u(GlassUi.INSET), 0, a.u(GlassUi.INSET), a.u(20));
         list.addView(head);
         io.execute(new Runnable() {
             @Override public void run() {
@@ -1482,7 +1368,6 @@ final class RecoPanel {
                         for (Tmdb.Title x : titles) {
                             View r = row(a, x, key, n + 1);
                             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, a.u(124));
-                            lp.bottomMargin = a.u(6);
                             list.addView(r, lp);
                             r.setAlpha(0f);
                             r.animate().alpha(1f).setStartDelay(Math.min(n++, 8) * 45L).setDuration(Motion.MEDIUM).start();

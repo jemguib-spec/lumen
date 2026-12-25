@@ -3,14 +3,11 @@
 package com.lumen.launcher;
 
 import android.content.Context;
-import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -78,16 +75,15 @@ final class ResumePanel {
         return d == 1 ? L.t("hier") : L.t("il y a %s jours").replace("%s", String.valueOf(d));
     }
 
-    /** Panneau latéral qui glisse depuis la gauche avec les dernières applis utilisées. */
+    /** Colonne de gauche avec les dernières applis utilisées. */
     static void openResume(final MainActivity a) {
         List<Object[]> items = recentApps(a);
         a.resumeOpen = true;
         FrameLayout o = a.openOverlay(new Runnable() { @Override public void run() { a.resumeOpen = false; } });
-        final LinearLayout card = a.glassCard(Radius.CARD);
-        card.setPadding(a.u(24), a.u(52), a.u(24), a.u(32));
-        TextView title = a.text(44, "sans-serif-light", Palette.TEXT);
-        title.setText(L.t("Reprendre"));
-        title.setPadding(a.u(28), 0, 0, a.u(28));
+        final LinearLayout card = a.panel();
+        card.setPadding(0, a.u(64), 0, a.u(32));
+        TextView title = a.heading(L.t("Reprendre"));
+        title.setPadding(a.u(GlassUi.INSET), 0, 0, a.u(28));
         card.addView(title);
         ScrollView sv = new ScrollView(a);
         sv.setVerticalScrollBarEnabled(false);
@@ -102,8 +98,7 @@ final class ResumePanel {
         for (Object[] it : items) {
             final AppRepo.App app = (AppRepo.App) it[0];
             View r = resumeRow(a, app, ago((Long) it[1]));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, a.u(112));
-            lp.bottomMargin = a.u(8);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, a.u(116));
             col.addView(r, lp);
             if (first == null) first = r;
         }
@@ -111,7 +106,7 @@ final class ResumePanel {
             TextView none = a.text(24, "sans-serif", Palette.TEXT_2);
             none.setText(L.t("Rien à reprendre pour l'instant.\nOuvre une appli depuis Lumen : elle apparaîtra ici, la plus récente en premier."));
             none.setLineSpacing(0, 1.25f);
-            none.setPadding(a.u(28), a.u(10), 0, 0);
+            none.setPadding(a.u(GlassUi.INSET), a.u(10), 0, 0);
             col.addView(none);
             LinearLayout back = a.listRow(L.t("Retour"), null, new View.OnClickListener() {
                 @Override public void onClick(View v) { a.closeOverlay(true); }
@@ -122,31 +117,22 @@ final class ResumePanel {
             first = back;
         }
         FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(a.u(720), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.START);
-        cl.leftMargin = cl.topMargin = cl.bottomMargin = a.u(48);
+        cl.leftMargin = a.u(112 - GlassUi.INSET); // les filets s'alignent sur la marge de l'écran
         o.addView(card, cl);
-        card.setTranslationX(-a.u(780));
-        card.animate().translationX(0).setDuration(Motion.MEDIUM).setInterpolator(new DecelerateInterpolator(2.2f)).start();
         first.requestFocus();
     }
 
     static View resumeRow(final MainActivity a, final AppRepo.App app, String when) {
-        final LinearLayout r = new LinearLayout(a);
+        final GlassUi.Row r = new GlassUi.Row(a);
         r.setOrientation(LinearLayout.HORIZONTAL);
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setFocusable(true);
         r.setClickable(true);
         r.setSoundEffectsEnabled(false);
-        r.setPadding(a.u(24), 0, a.u(24), 0);
-        final GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(a.u(Radius.ROW));
-        bg.setColor(0x00FFFFFF);
-        r.setBackground(bg);
-        ImageView ic = new ImageView(a);
-        ic.setImageDrawable(app.icon(a.getPackageManager()));
-        r.addView(ic, new LinearLayout.LayoutParams(a.u(72), a.u(72)));
+        r.setPadding(a.u(GlassUi.INSET), 0, a.u(GlassUi.INSET), 0);
         LinearLayout txt = new LinearLayout(a);
         txt.setOrientation(LinearLayout.VERTICAL);
-        final TextView name = a.text(28, "sans-serif-medium", Palette.TEXT);
+        final TextView name = a.text(38, "sans-serif-light", Palette.TEXT);
         name.setText(app.label);
         name.setMaxLines(1);
         name.setEllipsize(TextUtils.TruncateAt.END);
@@ -157,15 +143,11 @@ final class ResumePanel {
         sl.topMargin = a.u(6);
         txt.addView(sub, sl);
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        tl.leftMargin = a.u(24);
         r.addView(txt, tl);
         r.setOnFocusChangeListener(new View.OnFocusChangeListener() {
             @Override public void onFocusChange(View v, boolean f) {
                 if (f) Sounds.get(a).tick();
-                bg.setColor(f ? Palette.SELECTED : 0x00FFFFFF);
-                name.setTextColor(f ? Palette.ON_SELECTED : Palette.TEXT);
-                sub.setTextColor(f ? Palette.ON_SELECTED_2 : Palette.TEXT_2);
-                r.animate().scaleX(f ? 1.03f : 1f).scaleY(f ? 1.03f : 1f).setDuration(Motion.FAST).start();
+                r.select(f);
             }
         });
         r.setOnClickListener(new View.OnClickListener() {

@@ -17,13 +17,10 @@ final class StoragePanel {
         FrameLayout o = a.openOverlay(null);
         final LinearLayout card = a.menuCard(40);
         a.rowRefreshers.clear();
-        TextView title = a.text(44, "sans-serif-light", Palette.TEXT);
-        title.setText(L.t("Stockage"));
-        title.setGravity(Gravity.CENTER);
+        TextView title = a.heading(L.t("Stockage"));
         card.addView(title, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         final TextView free = a.text(22, "sans-serif", Palette.TEXT_2);
-        free.setGravity(Gravity.CENTER);
-        free.setPadding(0, a.u(10), 0, a.u(26));
+        free.setPadding(a.u(GlassUi.INSET), a.u(10), a.u(GlassUi.INSET), a.u(26));
         card.addView(free, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         final long[][] st = {a.online.storage()};
         final Runnable refreshFree = new Runnable() {
@@ -45,7 +42,7 @@ final class StoragePanel {
         LinearLayout first = null;
         for (int i = 0; i < 3; i++) {
             final int k = i;
-            LinearLayout r = a.iconRow(Glyph.TRASH, L.t("Vider · ") + labels[i], new MainActivity.Value() {
+            LinearLayout r = a.actionRow(L.t("Vider · ") + labels[i], new MainActivity.Value() {
                 @Override public String get() { return Online.human(st[0][k]); }
             }, new View.OnClickListener() {
                 @Override public void onClick(View v) { clear(a, what[k], st, refreshFree); }
@@ -54,7 +51,7 @@ final class StoragePanel {
             if (first == null) first = r;
         }
         card.addView(a.menuDivider());
-        card.addView(a.iconRow(Glyph.TRASH, L.t("Tout vider (sauf mes photos et vidéos)"), new MainActivity.Value() {
+        card.addView(a.actionRow(L.t("Tout vider (sauf mes photos et vidéos)"), new MainActivity.Value() {
             @Override public String get() { return Online.human(st[0][0] + st[0][1] + st[0][2]); }
         }, new View.OnClickListener() {
             @Override public void onClick(View v) { clear(a, Online.CLEAR_ALL, st, refreshFree); }

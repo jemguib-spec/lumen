@@ -3,8 +3,6 @@
 package com.lumen.launcher;
 
 import android.content.Intent;
-import android.graphics.drawable.GradientDrawable;
-import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -29,29 +27,142 @@ final class SettingsPanel {
     }
 
     private static void openUnlocked(final MainActivity a) {
-        final int[] before = {a.prefs.source(), a.prefs.followTime() ? 1 : 0, a.prefs.intervalSeconds(), a.prefs.tileStyle(),
-                a.prefs.showIcons() ? 1 : 0, a.prefs.tintTiles() ? 1 : 0};
         FrameLayout o = a.openOverlay(new Runnable() {
             @Override public void run() {
                 a.clockBox.setVisibility(a.prefs.showClock() ? View.VISIBLE : View.GONE);
                 Sounds.get(a).apply(a.prefs);
                 a.updateSoundButton();
-                if (!a.prefs.appGlow()) a.glow.fade();
+                a.lineRows.screen(); // clé TMDB ajoutée ou retirée
+                a.line.settle(); // le halo de la ligne suit « Effets visuels »
                 if (!a.prefs.immersive()) a.immersive.clear(true);
                 a.backdropChanged(); // « Couleurs accordées au fond » a pu changer
                 SyncLink.stopFinding(a); // plus de recherche des autres TV une fois les réglages fermés
                 a.rowRefreshers.clear();
-                if (before[3] != a.prefs.tileStyle() || before[4] != (a.prefs.showIcons() ? 1 : 0)
-                        || before[5] != (a.prefs.tintTiles() ? 1 : 0)) { a.dirtyRow = true; a.markAppsDirty(); }
             }
         });
-        final LinearLayout card = a.glassCard(Radius.CARD);
-        FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(a.u(760), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.END);
-        cl.topMargin = cl.bottomMargin = cl.rightMargin = a.u(48);
-        o.addView(card, cl);
+        build(a, o);
+    }
+
+    // ------------------------------------------------------------------ écran : rubriques à gauche, lignes à droite
+
+    /** Haut de la première rubrique et de la première ligne (écran de 1080). */
+    private static final int TOP = 196, SIDE = 112, LINES_X = 720;
+    private static Tile[] nav;
+    /** La sélection est dans les lignes de droite (sinon : dans la colonne des rubriques). */
+    private static boolean inside;
+    private static Runnable pendingShow;
+
+    private static void build(final MainActivity a, FrameLayout o) {
+        FrameLayout screen = new FrameLayout(a);
+        o.addView(screen, MainActivity.match());
+        TextView title = a.text(76, "sans-serif-light", Palette.TEXT);
+        title.setText(L.t("Réglages"));
+        title.setLetterSpacing(-0.03f);
+        FrameLayout.LayoutParams tl = MainActivity.wrap(Gravity.TOP | Gravity.START);
+        tl.leftMargin = a.u(SIDE);
+        tl.topMargin = a.u(64);
+        screen.addView(title, tl);
+
+        final Pane lines = new Pane(a);
+        final LinearLayout card = a.panel();
+        lines.addView(card, MainActivity.match());
+        FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        float inset = Radius.PAD + GlassUi.INSET; // les filets, pas la colonne, s'alignent sur les marges de l'écran
+        cl.leftMargin = a.u(LINES_X - inset);
+        cl.rightMargin = a.u(SIDE - inset);
+        screen.addView(lines, cl);
+
+        Pane left = new Pane(a);
+        ScrollView sv = new ScrollView(a);
+        sv.setVerticalScrollBarEnabled(false);
+        sv.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        LinearLayout col = a.panel();
+        nav = new Tile[RUBRICS_ROOT.length];
+        for (int i = 0; i < nav.length; i++) {
+            final int target = RUBRICS_ROOT[i];
+            final Tile t = nav[i] = Tile.word(a, L.t(TITLES[target]), 38 * a.unit * a.textScale, a.u(460));
+            t.onFocus = new Runnable() { @Override public void run() { preview(a, card, target); } };
+            t.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { Sounds.get(a).tock(); page(a, card, target); }
+            });
+            t.setOnKeyListener(new View.OnKeyListener() {
+                @Override public boolean onKey(View v, int code, android.view.KeyEvent e) {
+                    if (code != android.view.KeyEvent.KEYCODE_DPAD_RIGHT) return false;
+                    if (e.getAction() == android.view.KeyEvent.ACTION_DOWN) page(a, card, target);
+                    return true;
+                }
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, a.u(66 * a.textScale));
+            lp.bottomMargin = a.u(12);
+            col.addView(t, lp);
+        }
+        sv.addView(col);
+        left.addView(sv, MainActivity.match());
+        FrameLayout.LayoutParams ll = new FrameLayout.LayoutParams(a.u(480), ViewGroup.LayoutParams.MATCH_PARENT);
+        ll.leftMargin = a.u(SIDE);
+        ll.topMargin = a.u(TOP);
+        ll.bottomMargin = a.u(120);
+        screen.addView(left, ll);
+
+        TextView foot = a.text(20, "sans-serif", Palette.TEXT_3);
+        foot.setText(L.t("Lumen ") + a.updater.currentVersion() + L.t(" · aucune publicité, aucune télémétrie"));
+        FrameLayout.LayoutParams fl = MainActivity.wrap(Gravity.BOTTOM | Gravity.START);
+        fl.leftMargin = a.u(SIDE);
+        fl.bottomMargin = a.u(64);
+        screen.addView(foot, fl);
+
+        openCard = null;
         page = ROOT;
-        page(a, card, ROOT);
-        if (reopenPage >= 0) { int p = reopenPage; reopenPage = -1; lastRubric = p; page(a, card, p); }
+        inside = false;
+        if (reopenPage > ROOT) { int p = reopenPage; reopenPage = -1; page(a, card, p); }
+        else { reopenPage = -1; openCard = card; toNav(a); }
+    }
+
+    /** Moitié de l'écran dont la sélection ne sort pas toute seule (▲ en haut des lignes n'atterrit pas dans les rubriques). */
+    private static final class Pane extends FrameLayout {
+        Pane(MainActivity a) { super(a); }
+        @Override public View focusSearch(View focused, int direction) {
+            View next = super.focusSearch(focused, direction);
+            return next != null && MainActivity.isInside(next, this) ? next : focused;
+        }
+    }
+
+    /** Rubrique de premier niveau d'une page (Télécommande → Système). */
+    private static int top(int which) {
+        while (which != ROOT && PARENT[which] != ROOT) which = PARENT[which];
+        return which;
+    }
+
+    private static Tile rubricTile(int which) {
+        for (int i = 0; i < RUBRICS_ROOT.length; i++) if (RUBRICS_ROOT[i] == which) return nav[i];
+        return nav[0];
+    }
+
+    /** La sélection revient dans la colonne des rubriques, sur celle dont on sort. */
+    private static void toNav(MainActivity a) {
+        inside = false;
+        rubricTile(top(page)).requestFocus();
+        keepLit();
+    }
+
+    /** Pendant qu'on est dans les lignes, leur rubrique reste éclairée. */
+    private static void keepLit() {
+        for (Tile t : nav) t.keep(inside && t == rubricTile(top(page)));
+    }
+
+    /** Une rubrique est sélectionnée : ses lignes apparaissent à droite, sans prendre la sélection. */
+    private static void preview(final MainActivity a, final LinearLayout card, final int target) {
+        if (pendingShow != null) a.h.removeCallbacks(pendingShow);
+        if (page == target && card.getChildCount() > 0) return;
+        pendingShow = new Runnable() {
+            @Override public void run() {
+                pendingShow = null;
+                if (!card.isAttachedToWindow() || inside) return;
+                fill(a, card, target, false);
+            }
+        };
+        // touche maintenue : seules les lignes de la rubrique où l'on s'arrête sont construites
+        a.h.postDelayed(pendingShow, 70);
     }
 
     /** Page à rouvrir après la reconstruction de l'interface (taille du texte, contraste). */
@@ -87,29 +198,31 @@ final class SettingsPanel {
     // numéros repris dans SettingsIndex (recherche) : à garder identiques
     static final int ROOT = 0, FOND = 1, ACCUEIL = 2, VEILLE = 3, AMBIANCES = 4, SYSTEME = 5,
             ABOUT = 6, LICENCES = 7, CREDITS = 8, LICENCE_INTER = 9, CITIES = 10, HIDDEN = 11, SCREENSAVER = 12, LICENCE_GPL = 13, INSTALL = 14,
-            PAYSAGES = 15, FOND_AVANCE = 16, VIGNETTES = 17, REPRENDRE = 18, LISIBILITE = 19, DIAG = 20, AFFICHE = 21, TOUCHES = 22, TOUCHE = 23, SONS = 24,
-            NOTIFS = 25, NOTIF_APPS = 26, BOUTONS = 27, SYNC = 28, MAJ = 29;
+            PAYSAGES = 15, FOND_AVANCE = 16, PROFILS = 17, REPRENDRE = 18, LISIBILITE = 19, DIAG = 20, AFFICHE = 21, TOUCHES = 22, TOUCHE = 23, SONS = 24,
+            NOTIFS = 25, NOTIF_APPS = 26, BOUTONS = 27, SYNC = 28, MAJ = 29, TELEPHONE = 30;
     private static final String[] TITLES = {"Réglages", "Fond d'écran", "Accueil et applis", "Veille et ambiances", "Ambiances",
             "Système", "À propos", "À propos et licences", "Crédits des fonds", "Police Inter", "Villes", "Applis masquées", "Économiseur d'écran", "Licence de Lumen", "Installation",
-            "Paysages Lumen", "Avancé", "Vignettes et disposition", "Reprendre", "Langue et lisibilité", "Diagnostic", "À l'affiche", "Télécommande", "Fonction de la touche", "Sons",
-            "Notifications", "Applis qui notifient", "Boutons de l'accueil", "Autres TV", "Mises à jour"};
+            "Paysages Lumen", "Avancé", "Profils", "Reprendre", "Langue et lisibilité", "Diagnostic", "À l'affiche", "Télécommande", "Fonction de la touche", "Sons",
+            "Notifications", "Applis qui notifient", "Boutons de l'accueil", "Autres TV", "Mises à jour", "Téléphone"};
     // Ambiances sous la veille, Télécommande dans Système, Langue et lisibilité à la racine, À propos sous les licences
     private static final int[] PARENT = {ROOT, ROOT, ROOT, ROOT, VEILLE, ROOT, LICENCES, SYSTEME, LICENCES, LICENCES, FOND, ACCUEIL, VEILLE, LICENCES, DIAG,
-            FOND, FOND, ACCUEIL, ACCUEIL, ROOT, SYSTEME, ACCUEIL, SYSTEME, TOUCHES, ROOT,
-            ROOT, NOTIFS, ACCUEIL, SYSTEME, SYSTEME};
+            FOND, FOND, ROOT, ACCUEIL, ROOT, SYSTEME, ACCUEIL, SYSTEME, TOUCHES, ROOT,
+            ROOT, NOTIFS, ACCUEIL, SYSTEME, SYSTEME, ROOT};
+    /** Les rubriques, dans l'ordre de la colonne de gauche. */
+    private static final int[] RUBRICS_ROOT = {FOND, ACCUEIL, VEILLE, SONS, NOTIFS, PROFILS, TELEPHONE, LISIBILITE, SYSTEME};
     private static boolean[] citiesChanged;
-    private static int page = ROOT, lastRubric = -1;
+    private static int page = ROOT;
     private static LinearLayout openCard;
 
-    /** Retour (ou ◀) dans une sous-page : on remonte d'un niveau. false si on est déjà à l'accueil. */
+    /** Retour (ou ◀) dans les lignes : on remonte d'un niveau. false si on est déjà dans la colonne des rubriques. */
     static boolean back(MainActivity a) {
-        if (openCard == null || !openCard.isAttachedToWindow() || page == ROOT) return false;
+        if (!inSubPage()) return false;
         if (page == CITIES && citiesChanged != null && citiesChanged[0]) a.online.refreshIfNeeded(Online.VIDEO, true);
-        page(a, openCard, PARENT[page]);
+        if (PARENT[page] == ROOT) toNav(a); else page(a, openCard, PARENT[page]);
         return true;
     }
 
-    static boolean inSubPage() { return openCard != null && openCard.isAttachedToWindow() && page != ROOT; }
+    static boolean inSubPage() { return openCard != null && openCard.isAttachedToWindow() && inside; }
 
     /**
      * Colonne qui défile (sans barre, bords estompés) remplissant la carte des réglages. Tant qu'il
@@ -157,7 +270,7 @@ final class SettingsPanel {
         return col;
     }
 
-    /** Cadre commun : titre (avec « ‹ » dans les sous-pages), liste qui défile, arrivée en glissant. */
+    /** Cadre commun : liste qui défile, arrivée en glissant ; le nom de la page en tête des sous-pages (celui d'une rubrique est déjà à gauche). */
     private static LinearLayout frame(final MainActivity a, final LinearLayout card, int which) {
         int from = page;
         if (which != SYNC) SyncLink.stopFinding(a); // la recherche des autres TV ne vit que sur leur page
@@ -165,14 +278,17 @@ final class SettingsPanel {
         openCard = card;
         card.removeAllViews();
         a.rowRefreshers.clear();
-        LinearLayout col = scrollColumn(a, card, 44);
-        TextView title = a.text(44, "sans-serif-light", Palette.TEXT);
-        title.setText(which == ROOT ? L.t(TITLES[ROOT]) : "‹  " + L.t(TITLES[which]));
-        title.setPadding(a.u(32), 0, 0, a.u(18));
-        col.addView(title);
+        boolean sub = PARENT[which] != ROOT;
+        LinearLayout col = scrollColumn(a, card, sub ? 78 : TOP - 14);
+        if (sub) {
+            TextView title = a.text(46, "sans-serif-light", Palette.TEXT);
+            title.setText("‹  " + L.t(TITLES[which]));
+            title.setPadding(a.u(GlassUi.INSET), 0, 0, a.u(44));
+            col.addView(title);
+        }
         // glisse depuis la droite en entrant dans une sous-page, depuis la gauche en revenant
-        boolean deeper = which != ROOT && (from == ROOT || PARENT[which] == from);
-        col.setTranslationX(a.u(deeper ? 48 : -48));
+        int move = PARENT[which] == from ? 48 : PARENT[from] == which && from != ROOT ? -48 : 0; // d'une rubrique à l'autre : un simple fondu
+        col.setTranslationX(a.u(move));
         col.setAlpha(0f);
         col.animate().translationX(0).alpha(1f).setDuration(Motion.FAST).setInterpolator(new DecelerateInterpolator(2f)).start();
         return col;
@@ -181,33 +297,6 @@ final class SettingsPanel {
     private static void focusFirst(LinearLayout col, View preferred) {
         if (preferred != null) { preferred.requestFocus(); return; }
         for (int i = 0; i < col.getChildCount(); i++) if (col.getChildAt(i).isFocusable()) { col.getChildAt(i).requestFocus(); return; }
-    }
-
-    /** Petit carré arrondi avec un pictogramme, devant le nom d'une rubrique ; il suit la sélection. */
-    static LinearLayout withIcon(final MainActivity a, final LinearLayout row, int glyphType) {
-        final FrameLayout chip = new FrameLayout(a);
-        final GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(a.u(Radius.CHIP)); // ligne (ROW) − marge (CHIP_PAD)
-        bg.setColor(0x24FFFFFF);
-        chip.setBackground(bg);
-        final Glyph g = new Glyph(glyphType, 0xE6FFFFFF);
-        ImageView iv = new ImageView(a);
-        iv.setImageDrawable(g);
-        chip.addView(iv, new FrameLayout.LayoutParams(a.u(30), a.u(30), Gravity.CENTER));
-        // carrée, à CHIP_PAD du haut, du bas et du bord gauche de la ligne. La marge gauche de la ligne
-        // devient CHIP_PAD (une marge négative ferait couper la pastille : la ligne écrête à sa marge).
-        int pad = a.u(Radius.CHIP_PAD), side = a.u(88 * a.textScale) - 2 * pad;
-        row.setPadding(pad, row.getPaddingTop(), row.getPaddingRight(), row.getPaddingBottom());
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(side, side);
-        lp.rightMargin = a.u(22);
-        row.addView(chip, 0, lp);
-        if (row instanceof GlassUi.Row) ((GlassUi.Row) row).follow(new GlassUi.Row.Tint() {
-            @Override public void at(float t) {
-                g.setColor(Palette.mix(0xE6FFFFFF, Palette.ON_SELECTED, t));
-                bg.setColor(Palette.mix(0x24FFFFFF, 0x14000000, t));
-            }
-        });
-        return row;
     }
 
     /** Ligne à interrupteur : get lit l'état, toggle le change (puis les lignes se rafraîchissent). */
@@ -233,13 +322,13 @@ final class SettingsPanel {
     }
 
     /** Ligne de rubrique : nom, état actuel, et « › ». */
-    private static LinearLayout rubric(final MainActivity a, final LinearLayout card, int glyph, String label, MainActivity.Value value, final int target) {
+    private static LinearLayout rubric(final MainActivity a, final LinearLayout card, String label, MainActivity.Value value, final int target) {
         final MainActivity.Value v = value;
-        LinearLayout row = withIcon(a, a.listRow(label, new MainActivity.Value() {
+        LinearLayout row = a.listRow(label, new MainActivity.Value() {
             @Override public String get() { return (v == null ? "" : v.get() + "   ") + "›"; }
         }, new View.OnClickListener() {
-            @Override public void onClick(View view) { lastRubric = target; page(a, card, target); }
-        }), glyph);
+            @Override public void onClick(View view) { page(a, card, target); }
+        });
         RUBRICS.put(row, target);
         return row;
     }
@@ -258,57 +347,37 @@ final class SettingsPanel {
         return null;
     }
 
+    /** Ouvre une page et y entre : la sélection va sur sa première ligne (ou sur la rubrique d'où l'on remonte). */
     static void page(final MainActivity a, final LinearLayout card, final int which) {
+        if (pendingShow != null) { a.h.removeCallbacks(pendingShow); pendingShow = null; }
+        fill(a, card, which, true);
+    }
+
+    private static void fill(final MainActivity a, final LinearLayout card, final int which, boolean enter) {
         // on remonte d'une sous-page dans le même panneau : la sélection reviendra sur sa rubrique,
         // pas en haut de la page (Système › Télécommande › Retour → « Télécommande »)
         final int from = openCard == card && card.isAttachedToWindow() && page != which ? page : -1;
         final LinearLayout col = frame(a, card, which);
+        inside = enter;
+        keepLit();
         View focus = null;
         switch (which) {
-            case ROOT: {
-                LinearLayout[] rows = {
-                    rubric(a, card, Glyph.IMAGE, L.t("Fond d'écran"), new MainActivity.Value() { @Override public String get() { return L.t(Prefs.SRC_NAMES[a.prefs.source()]); } }, FOND),
-                    rubric(a, card, Glyph.HOME, "Accueil et applis", new MainActivity.Value() { @Override public String get() {
-                        int st = a.prefs.tileStyle(); return st == Prefs.TILE_WORD ? L.t("Nom de l'appli") : st == Prefs.TILE_BANNER ? L.t("Bannières") : L.t("Icône et nom"); } }, ACCUEIL),
-                    rubric(a, card, Glyph.MOON, "Veille et ambiances", new MainActivity.Value() { @Override public String get() {
-                        int m = a.prefs.ambientMinutes(); return m <= 0 ? L.t("Jamais") : m + L.t(" min"); } }, VEILLE),
-                    rubric(a, card, Glyph.SOUND, L.t("Sons"), new MainActivity.Value() { @Override public String get() {
-                        return a.prefs.sounds() ? L.t(SoundDesign.THEME_NAMES[a.prefs.soundTheme()]) + " · " + L.t(SoundDesign.VOLUME_NAMES[a.prefs.soundVolume()]) : L.t("Coupés"); } }, SONS),
-                    rubric(a, card, Glyph.BELL, L.t("Notifications"), new MainActivity.Value() { @Override public String get() {
-                        return !a.prefs.notifyOn() ? L.t("Désactivées") : NotifyService.granted(a) ? L.t("Activées") : L.t("À autoriser"); } }, NOTIFS),
-                    null,
-                    null,
-                    rubric(a, card, Glyph.DOC, "Langue et lisibilité", new MainActivity.Value() { @Override public String get() {
-                        int i = java.util.Arrays.asList(Lang.CODES).indexOf(a.prefs.lang()); return i < 0 ? "" : Lang.NAMES[i]; } }, LISIBILITE),
-                    rubric(a, card, Glyph.GEAR, "Système", new MainActivity.Value() { @Override public String get() {
-                        return a.updater.ready() != null ? L.t("Mise à jour prête") : L.t("Lumen ") + a.updater.currentVersion(); } }, SYSTEME)};
-                int[] targets = {FOND, ACCUEIL, VEILLE, SONS, NOTIFS, -3, -2, LISIBILITE, SYSTEME};
-                for (int i = 0; i < rows.length; i++) {
-                    if (rows[i] == null && targets[i] == -3) {
-                        col.addView(a.listRow(L.t("Profils"), new MainActivity.Value() {
-                            @Override public String get() { return a.prefs.hasProfiles() ? a.prefs.activeProfileName() : "Un seul"; }
-                        }, new View.OnClickListener() {
-                            @Override public void onClick(View v) { a.closeOverlay(false); ProfilePanel.manage(a); }
-                        }), a.rowLp());
-                        withIcon(a, (LinearLayout) col.getChildAt(col.getChildCount() - 1), Glyph.PERSON);
-                        continue;
-                    }
-                    if (rows[i] == null) {
-                        col.addView(a.listRow(L.t("Réglages depuis le téléphone"), new MainActivity.Value() {
-                            @Override public String get() { return a.phone.connected() ? "Connecté" : "QR code"; }
-                        }, new View.OnClickListener() {
-                            @Override public void onClick(View v) { PhonePanel.openPhonePanel(a); }
-                        }), a.rowLp());
-                        withIcon(a, (LinearLayout) col.getChildAt(col.getChildCount() - 1), Glyph.PHONE);
-                        continue;
-                    }
-                    col.addView(rows[i], a.rowLp());
-                    if (targets[i] == lastRubric) focus = rows[i];
-                }
-                TextView foot = a.text(18, "sans-serif", Palette.TEXT_3);
-                foot.setText(L.t("Lumen ") + a.updater.currentVersion() + L.t(" · aucune publicité, aucune télémétrie"));
-                foot.setPadding(a.u(32), a.u(36), a.u(32), 0);
-                col.addView(foot);
+            case PROFILS: {
+                col.addView(a.listRow(L.t("Gérer les profils"), new MainActivity.Value() {
+                    @Override public String get() { return a.prefs.hasProfiles() ? a.prefs.activeProfileName() : "Un seul"; }
+                }, new View.OnClickListener() {
+                    @Override public void onClick(View v) { a.closeOverlay(false); ProfilePanel.manage(a); }
+                }), a.rowLp());
+                hint(a, col, L.t("Chacun ses favoris, son fond et ses goûts ; un profil enfant ne montre que les applis choisies."));
+                break;
+            }
+            case TELEPHONE: {
+                col.addView(a.listRow(L.t("Relier un téléphone"), new MainActivity.Value() {
+                    @Override public String get() { return a.phone.connected() ? "Connecté" : "QR code"; }
+                }, new View.OnClickListener() {
+                    @Override public void onClick(View v) { PhonePanel.openPhonePanel(a); }
+                }), a.rowLp());
+                hint(a, col, L.t("Télécommande, clavier et réglages depuis le téléphone, sans rien installer."));
                 break;
             }
             case FOND: {
@@ -332,7 +401,7 @@ final class SettingsPanel {
                 }, new GlassUi.IntSetter() {
                     @Override public void set(int i) { a.prefs.setIntervalSeconds(Prefs.INTERVALS[i]); applyWallChange(a); }
                 }), a.rowLp());
-                col.addView(rubric(a, card, Glyph.IMAGE, L.t("Paysages Lumen"), new MainActivity.Value() {
+                col.addView(rubric(a, card, L.t("Paysages Lumen"), new MainActivity.Value() {
                     @Override public String get() { return a.prefs.livingScenes() ? "Animés" : "Fixes"; }
                 }, PAYSAGES), a.rowLp());
                 col.addView(a.listRow(L.t("Choisir les fonds"), new MainActivity.Value() {
@@ -345,7 +414,7 @@ final class SettingsPanel {
                     }
                 }), a.rowLp());
                 col.addView(a.section(L.t("Plus")));
-                col.addView(rubric(a, card, Glyph.GEAR, L.t("Avancé"), new MainActivity.Value() {
+                col.addView(rubric(a, card, L.t("Avancé"), new MainActivity.Value() {
                     @Override public String get() { return (a.prefs.video4k() ? "4K" : "HD") + " · " + a.prefs.videoDiskGb() + " Go"; }
                 }, FOND_AVANCE), a.rowLp());
                 break;
@@ -475,22 +544,29 @@ final class SettingsPanel {
                 }, new Runnable() {
                     @Override public void run() { a.prefs.setHabitsOn(!a.prefs.habitsOn()); a.markAppsDirty(); }
                 }), a.rowLp());
+                // halo sous le mot choisi et couleurs accordées au fond : d'un seul interrupteur
+                col.addView(toggle(a, L.t("Effets visuels"), new GlassUi.Bool() {
+                    @Override public boolean get() { return a.prefs.appGlow() || a.prefs.tintUi(); }
+                }, new Runnable() {
+                    @Override public void run() {
+                        boolean on = !(a.prefs.appGlow() || a.prefs.tintUi());
+                        a.prefs.setAppGlow(on);
+                        a.prefs.setTintUi(on);
+                    }
+                }), a.rowLp());
                 col.addView(a.section(L.t("Rubriques")));
-                col.addView(rubric(a, card, Glyph.SLIDERS, L.t("Boutons de l'accueil"), new MainActivity.Value() {
+                col.addView(rubric(a, card, L.t("Boutons de l'accueil"), new MainActivity.Value() {
                     @Override public String get() {
                         int n = 0;
                         for (String id : HomeButtons.IDS) if (a.prefs.button(id)) n++;
                         return n + L.t(" sur ") + HomeButtons.IDS.length;
                     }
                 }, BOUTONS), a.rowLp());
-                col.addView(rubric(a, card, Glyph.GRID, L.t("Vignettes et disposition"), new MainActivity.Value() {
-                    @Override public String get() { return a.prefs.homeCols() + " × " + a.prefs.homeRows(); }
-                }, VIGNETTES), a.rowLp());
-                col.addView(rubric(a, card, Glyph.RESTART, L.t("Reprendre"), new MainActivity.Value() {
+                col.addView(rubric(a, card, L.t("Reprendre"), new MainActivity.Value() {
                     @Override public String get() { return a.prefs.topShelf() ? "Activé" : "Désactivé"; }
                 }, REPRENDRE), a.rowLp());
                 col.addView(a.section(L.t("Services")));
-                col.addView(rubric(a, card, Glyph.SPARK, L.t("À l'affiche"), new MainActivity.Value() {
+                col.addView(rubric(a, card, L.t("À l'affiche"), new MainActivity.Value() {
                     @Override public String get() { return a.prefs.tmdbKey().isEmpty() ? "Désactivé" : a.prefs.tmdbOwnKey().isEmpty() ? "Clé partagée" : "Ma clé"; }
                 }, AFFICHE), a.rowLp());
                 col.addView(a.listRow(L.t("Applis masquées"), new MainActivity.Value() {
@@ -533,7 +609,7 @@ final class SettingsPanel {
                     }, new View.OnClickListener() {
                         @Override public void onClick(View v) { a.prefs.clearRecoHistory(); a.showNotice("Historique « Pour toi » effacé"); }
                     }), a.rowLp());
-                    col.addView(a.iconRow(Glyph.TRASH, L.t("Tout désactiver"), null, new View.OnClickListener() {
+                    col.addView(a.actionRow(L.t("Tout désactiver"), null, new View.OnClickListener() {
                         @Override public void onClick(View v) { a.prefs.setTmdbKey(""); a.prefs.setTmdbSharedOk(false); a.prefs.clearRecoHistory(); page(a, card, AFFICHE); a.showNotice("À l'affiche désactivé · Lumen ne contacte plus TMDB"); }
                     }, true), a.rowLp());
                     hint(a, col, L.t("« Pour toi » reste sur la TV : TMDB ne sait jamais ce que tu regardes."));
@@ -542,44 +618,8 @@ final class SettingsPanel {
                 }
                 break;
             }
-            case VIGNETTES: {
-                final int[] styles = {Prefs.TILE_WORD, Prefs.TILE_MONO, Prefs.TILE_BANNER};
-                col.addView(a.ui.choiceRow(L.t("Vignettes"), new String[]{L.t("Nom de l'appli"), L.t("Icône et nom"), L.t("Bannières officielles")}, new GlassUi.IntValue() {
-                    @Override public int get() { return indexOf(styles, a.prefs.tileStyle()); }
-                }, new GlassUi.IntSetter() {
-                    @Override public void set(int i) { a.prefs.setTileStyle(styles[i]); }
-                }), a.rowLp());
-                col.addView(a.ui.choiceRow(L.t("Applis par ligne"), new String[]{"3", "4", "5", "6", "7"}, new GlassUi.IntValue() {
-                    @Override public int get() { return a.prefs.homeCols() - 3; }
-                }, new GlassUi.IntSetter() {
-                    @Override public void set(int i) { a.prefs.setHomeCols(i + 3); a.dirtyRow = true; }
-                }), a.rowLp());
-                col.addView(a.ui.choiceRow(L.t("Nombre de lignes"), new String[]{"1", "2", "3"}, new GlassUi.IntValue() {
-                    @Override public int get() { return a.prefs.homeRows() - 1; }
-                }, new GlassUi.IntSetter() {
-                    @Override public void set(int i) { a.prefs.setHomeRows(i + 1); a.dirtyRow = true; }
-                }), a.rowLp());
-                col.addView(toggle(a, L.t("Icônes des applis"), new GlassUi.Bool() {
-                    @Override public boolean get() { return a.prefs.showIcons(); }
-                }, new Runnable() {
-                    @Override public void run() { a.prefs.setShowIcons(!a.prefs.showIcons()); }
-                }), a.rowLp());
-                // verre teinté de l'appli, lueur sous l'appli sélectionnée, couleurs accordées au fond : d'un seul interrupteur
-                col.addView(toggle(a, L.t("Effets visuels"), new GlassUi.Bool() {
-                    @Override public boolean get() { return a.prefs.tintTiles() || a.prefs.appGlow() || a.prefs.tintUi(); }
-                }, new Runnable() {
-                    @Override public void run() {
-                        boolean on = !(a.prefs.tintTiles() || a.prefs.appGlow() || a.prefs.tintUi());
-                        a.prefs.setTintTiles(on);
-                        a.prefs.setAppGlow(on);
-                        a.prefs.setTintUi(on);
-                    }
-                }), a.rowLp());
-                hint(a, col, L.t("Les changements s'appliquent en refermant les réglages."));
-                break;
-            }
             case REPRENDRE: {
-                col.addView(toggle(a, L.t("Reprendre au-dessus des applis"), new GlassUi.Bool() {
+                col.addView(toggle(a, L.t("Rangée Reprendre"), new GlassUi.Bool() {
                     @Override public boolean get() { return a.prefs.topShelf(); }
                 }, new Runnable() {
                     @Override public void run() { a.prefs.setTopShelf(!a.prefs.topShelf()); a.shelf.reload(); }
@@ -711,7 +751,7 @@ final class SettingsPanel {
                 }, new Runnable() {
                     @Override public void run() { a.prefs.setHaAlerts(!a.prefs.haAlerts()); }
                 }), a.rowLp());
-                col.addView(rubric(a, card, Glyph.GRID, L.t("Applis qui notifient"), new MainActivity.Value() {
+                col.addView(rubric(a, card, L.t("Applis qui notifient"), new MainActivity.Value() {
                     @Override public String get() { int n = a.prefs.notifyMuted().size(); return n == 0 ? L.t("Toutes") : n + (n > 1 ? L.t(" coupées") : L.t(" coupée")); }
                 }, NOTIF_APPS), a.rowLp());
                 hint(a, col, granted
@@ -784,7 +824,7 @@ final class SettingsPanel {
                         page(a, card, SCREENSAVER); // Google TV cache ce choix : marche à suivre
                     }
                 }), a.rowLp());
-                col.addView(rubric(a, card, Glyph.SPARK, L.t("Ambiances"), new MainActivity.Value() {
+                col.addView(rubric(a, card, L.t("Ambiances"), new MainActivity.Value() {
                     @Override public String get() { return a.prefs.ambianceSound() ? L.t("Avec le son") : L.t("Sans le son"); }
                 }, AMBIANCES), a.rowLp());
                 break;
@@ -808,7 +848,7 @@ final class SettingsPanel {
             }
             case SYSTEME: {
                 a.updater.checkSoon(); // une nouvelle version se voit dès qu'on ouvre cette page
-                col.addView(rubric(a, card, Glyph.UPDATE, L.t("Mises à jour"), new MainActivity.Value() {
+                col.addView(rubric(a, card, L.t("Mises à jour"), new MainActivity.Value() {
                     @Override public String get() { return a.updater.state(); }
                 }, MAJ), a.rowLp());
                 col.addView(a.listRow(L.t("Stockage"), new MainActivity.Value() {
@@ -834,21 +874,21 @@ final class SettingsPanel {
                     }
                 }), a.rowLp());
                 col.addView(a.listRow(L.t("Sauvegarde des réglages"), new MainActivity.Value() {
-                    @Override public String get() { return "Téléphone › Plus"; }
+                    @Override public String get() { return "Sur le téléphone › Régler"; }
                 }, new View.OnClickListener() {
                     @Override public void onClick(View v) { PhonePanel.openPhonePanel(a); }
                 }), a.rowLp());
-                col.addView(rubric(a, card, Glyph.TV, L.t("Autres TV"), new MainActivity.Value() {
+                col.addView(rubric(a, card, L.t("Autres TV"), new MainActivity.Value() {
                     @Override public String get() { return a.pair.paired() ? L.t("Reliée à « ") + a.pair.peerName() + L.t(" »") : L.t("Relier deux TV"); }
                 }, SYNC), a.rowLp());
                 col.addView(a.section(L.t("Plus")));
-                col.addView(rubric(a, card, Glyph.SWITCH, L.t("Télécommande"), new MainActivity.Value() {
+                col.addView(rubric(a, card, L.t("Télécommande"), new MainActivity.Value() {
                     @Override public String get() { int n = linkedKeys(a); return n == 0 ? "" : n + (n > 1 ? L.t(" touches reliées") : L.t(" touche reliée")); }
                 }, TOUCHES), a.rowLp());
-                col.addView(rubric(a, card, Glyph.GEAR, L.t("Diagnostic"), new MainActivity.Value() {
+                col.addView(rubric(a, card, L.t("Diagnostic"), new MainActivity.Value() {
                     @Override public String get() { int n = CrashLog.count(a); return n == 0 ? "Aucune erreur" : n + (n > 1 ? " erreurs" : " erreur"); }
                 }, DIAG), a.rowLp());
-                col.addView(rubric(a, card, Glyph.INFO, L.t("À propos et licences"), null, LICENCES), a.rowLp());
+                col.addView(rubric(a, card, L.t("À propos et licences"), null, LICENCES), a.rowLp());
                 break;
             }
             case MAJ: {
@@ -949,7 +989,7 @@ final class SettingsPanel {
                 }, new View.OnClickListener() {
                     @Override public void onClick(View v) { a.closeOverlay(false); Onboarding.restart(a); }
                 }), a.rowLp());
-                col.addView(rubric(a, card, Glyph.HOME, L.t("Installation"), new MainActivity.Value() {
+                col.addView(rubric(a, card, L.t("Installation"), new MainActivity.Value() {
                     @Override public String get() { return Install.isHome(a) ? "Terminée" : "À finir"; }
                 }, INSTALL), a.rowLp());
                 hint(a, col, L.t("Mesures : démarrage, images par seconde et mémoire, en haut à gauche."));
@@ -959,7 +999,7 @@ final class SettingsPanel {
             case ABOUT: About.fillAbout(a, col); break;
             case INSTALL: Install.fill(a, card, col); break;
             case LICENCES:
-                col.addView(rubric(a, card, Glyph.INFO, L.t("À propos"), null, ABOUT), a.rowLp());
+                col.addView(rubric(a, card, L.t("À propos"), null, ABOUT), a.rowLp());
                 About.fillLicences(a, card, col);
                 break;
             case CREDITS: About.fillCredits(a, col); break;
@@ -967,6 +1007,7 @@ final class SettingsPanel {
             case LICENCE_GPL: About.fillText(a, col, "LICENSE.txt"); break;
             case SCREENSAVER: About.fillText(a, col, "docs/economiseur.txt"); break;
         }
+        if (!enter) return;
         if (focus == null && from >= 0) focus = rubricFor(col, from);
         focusFirst(col, focus);
     }
@@ -982,9 +1023,10 @@ final class SettingsPanel {
     static void fillCities(final MainActivity a, final LinearLayout card) {
         card.removeAllViews();
         a.rowRefreshers.clear();
-        LinearLayout col = scrollColumn(a, card, 48);
+        LinearLayout col = scrollColumn(a, card, 78);
         final boolean[] changed = {false};
         page = CITIES;
+        inside = true;
         openCard = card;
         citiesChanged = changed;
         LinearLayout back = a.listRow(L.t("‹  Fond d'écran"), null, new View.OnClickListener() {
@@ -1009,9 +1051,10 @@ final class SettingsPanel {
     static void fillHiddenApps(final MainActivity a, final LinearLayout card) {
         card.removeAllViews();
         a.rowRefreshers.clear();
-        LinearLayout col = scrollColumn(a, card, 48);
+        LinearLayout col = scrollColumn(a, card, 78);
 
         page = HIDDEN;
+        inside = true;
         openCard = card;
         LinearLayout back = a.listRow(L.t("‹  Accueil et applis"), null, new View.OnClickListener() {
             @Override public void onClick(View v) { back(a); }

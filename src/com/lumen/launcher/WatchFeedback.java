@@ -3,11 +3,9 @@
 package com.lumen.launcher;
 
 import android.graphics.Bitmap;
-import android.graphics.Outline;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewOutlineProvider;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -91,36 +89,31 @@ final class WatchFeedback {
         FrameLayout o = a.openOverlay(new Runnable() {
             @Override public void run() { if (!answered[0]) learn(a, t, TasteModel.LIKE * 0.6, true); }
         });
-        LinearLayout card = a.glassCard(Radius.CARD);
+        LinearLayout card = a.panel();
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
         card.setPadding(a.u(40), a.u(40), a.u(48), a.u(40));
         final ImageView poster = new ImageView(a);
         poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
         poster.setBackgroundColor(0x22FFFFFF);
-        final float r = a.u(Radius.POSTER);
-        poster.setOutlineProvider(new ViewOutlineProvider() {
-            @Override public void getOutline(View v, Outline ol) { ol.setRoundRect(0, 0, v.getWidth(), v.getHeight(), r); }
-        });
-        poster.setClipToOutline(true);
         card.addView(poster, new LinearLayout.LayoutParams(a.u(170), a.u(255)));
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
-        TextView q = a.text(36, "sans-serif-light", Palette.TEXT);
+        TextView q = a.text(64, "sans-serif-thin", Palette.TEXT);
         q.setText(L.t("Alors, ") + t.name + " ?");
         q.setMaxLines(2);
-        q.setMaxWidth(a.u(640));
+        q.setMaxWidth(a.u(900));
         col.addView(q);
-        TextView s = a.text(20, "sans-serif", Palette.TEXT_2);
+        TextView s = a.text(24, "sans-serif", Palette.TEXT_2);
         s.setText(L.t("Ta réponse aide Lumen à mieux te conseiller (elle reste sur la TV)."));
-        s.setMaxWidth(a.u(640));
+        s.setMaxWidth(a.u(900));
         s.setPadding(0, a.u(8), 0, a.u(24));
         col.addView(s);
-        // ◀ ▶ puis OK : la tuile sélectionnée prend sa couleur ; la réponse s'allume avant de se fermer
+        // ◀ ▶ puis OK : la réponse s'allume avant de se fermer
         final ChoiceTiles tiles = new ChoiceTiles(a, new ChoiceTiles.Item[]{
-                new ChoiceTiles.Item(Glyph.CROSS, L.t("Pas aimé"), "", ChoiceTiles.NO),
-                new ChoiceTiles.Item(Glyph.MINUS, L.t("Bof"), "", ChoiceTiles.MEH),
-                new ChoiceTiles.Item(Glyph.HEART, L.t("Adoré"), "", ChoiceTiles.YES)}, true, new ChoiceTiles.Pick() {
+                new ChoiceTiles.Item(L.t("Pas aimé"), ""),
+                new ChoiceTiles.Item(L.t("Bof"), ""),
+                new ChoiceTiles.Item(L.t("Adoré"), "")}, new ChoiceTiles.Pick() {
             @Override public void picked(int i) {
                 answered[0] = true;
                 int v = i - 1; // -1 pas aimé, 0 bof, 1 adoré
@@ -131,9 +124,8 @@ final class WatchFeedback {
             }
         });
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        tl.leftMargin = -a.u(8); // la première tuile s'aligne sur le texte
         col.addView(tiles.row, tl);
-        View first = tiles.tile(1); // sélection au milieu : aucune réponse suggérée
+        View first = tiles.word(1); // sélection au milieu : aucune réponse suggérée
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         cl.leftMargin = a.u(36);
         card.addView(col, cl);
