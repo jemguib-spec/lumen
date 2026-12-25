@@ -40,6 +40,8 @@ abstract class IconTile extends Tile {
     final int w, h;
     private final int extra;
     private final float radius, zoom;
+    /** Hauteur dont l'icône choisie se soulève. */
+    private int lift;
     /** Éclairage (0 : verre, 1 : choisie) et ouverture (0 à 1). */
     float lit, open;
     /** S'éclaire d'elle-même avec la sélection (page des applis) ; sur l'accueil, HomeRows décide. */
@@ -59,6 +61,7 @@ abstract class IconTile extends Tile {
         this.zoom = zoom;
         extra = floor ? a.u(OPEN) : 0;
         radius = a.u(Radius.ICON);
+        lift = a.u(16);
         slab = new Slab(a);
         slab.setPivotX(w / 2f);
         slab.setPivotY(h);
@@ -71,6 +74,13 @@ abstract class IconTile extends Tile {
             addView(mirror, ml);
         }
         addView(slab, new LayoutParams(w + extra, h + a.u(6)));
+        apply();
+    }
+
+    /** Grandit sur place, sans se soulever : là où un titre se trouve juste au-dessus (volet des notifications). */
+    void inPlace() {
+        lift = 0;
+        slab.setPivotY(h / 2f);
         apply();
     }
 
@@ -161,7 +171,7 @@ abstract class IconTile extends Tile {
     }
 
     private void apply() {
-        float s = 1f + zoom * lit * (1f - 0.45f * open), up = a.u(16) * lit;
+        float s = 1f + zoom * lit * (1f - 0.45f * open), up = lift * lit;
         slab.setScaleX(s);
         slab.setScaleY(s);
         slab.setTranslationY(-up);

@@ -244,9 +244,30 @@ final class HomeAssistant {
 
     /** Température d'une pièce : celle mesurée par son chauffage, sinon son thermomètre ; NaN sans aucun des deux. */
     static double roomTemp(List<Entity> inRoom) {
-        for (Entity e : inRoom) if ("climate".equals(e.domain) && !Double.isNaN(e.current)) return e.current;
-        for (Entity e : inRoom) if ("sensor".equals(e.domain) && "temperature".equals(e.kind) && !Double.isNaN(e.value)) return e.value;
+        for (Entity e : inRoom) if ("climate".equals(e.domain) && livable(e.current, e.max >= 80 && e.min >= 40)) return e.current;
+        for (Entity e : inRoom) if ("sensor".equals(e.domain) && "temperature".equals(e.kind) && livable(e.value, e.unit.contains("F"))) return e.value;
         return Double.NaN;
+    }
+
+    /** Température d'une pièce où l'on vit : écarte l'eau d'une chaudière, un four, un processeur, un congélateur. */
+    private static boolean livable(double t, boolean fahrenheit) { return fahrenheit ? t >= 41 && t <= 104 : t >= 5 && t <= 40; }
+
+    /**
+     * Température de la maison entière : comme pour une pièce, mais un thermomètre ne compte que s'il est
+     * rangé dans une pièce (sinon c'est souvent celui d'un appareil ou du dehors).
+     */
+    static double houseTemp(List<Entity> all) {
+        Entity e = houseThermometer(all);
+        return e == null ? Double.NaN : "climate".equals(e.domain) ? e.current : e.value;
+    }
+
+    /** L'appareil qui donne la température de la maison ; null si aucun ne convient. */
+    static Entity houseThermometer(List<Entity> all) {
+        for (Entity e : all)
+            if ("climate".equals(e.domain) && !Double.isNaN(roomTemp(java.util.Collections.singletonList(e)))) return e;
+        for (Entity e : all)
+            if ("sensor".equals(e.domain) && !e.area.isEmpty() && !Double.isNaN(roomTemp(java.util.Collections.singletonList(e)))) return e;
+        return null;
     }
 
     /** Lumières éteintes d'un coup : toute la maison (null) ou celles allumées dans une liste ; null s'il n'y a rien à éteindre. */

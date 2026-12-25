@@ -638,6 +638,19 @@ public class LumenTests {
                 && "Vacances longues".equals(HomeAssistant.presetName("vacances_longues")));
         check("HA pièce : température du chauffage, sinon du thermomètre", HomeAssistant.roomTemp(java.util.Arrays.asList(temp, thermo)) == 19.5
                 && HomeAssistant.roomTemp(java.util.Arrays.asList(hum, temp)) == 21.46 && Double.isNaN(HomeAssistant.roomTemp(java.util.Arrays.asList(hum))));
+        HomeAssistant.Entity boiler = new HomeAssistant.Entity("climate.chaudiere", "Chaudière", "heat", -1, 0, "Cave", false);
+        boiler.current = 61; boiler.min = 30; boiler.max = 80;
+        HomeAssistant.Entity nas = new HomeAssistant.Entity("sensor.nas", "NAS", "61", -1, 0, "Bureau", false);
+        nas.kind = "temperature"; nas.unit = "°C"; nas.value = 61;
+        HomeAssistant.Entity warm = new HomeAssistant.Entity("sensor.box", "Box", "31", -1);
+        warm.kind = "temperature"; warm.unit = "°C"; warm.value = 31;
+        HomeAssistant.Entity us = new HomeAssistant.Entity("climate.us", "Salon", "heat", -1);
+        us.current = 68; us.min = 45; us.max = 95;
+        check("HA maison : ni processeur, ni chaudière, ni appareil hors d'une pièce ; Fahrenheit accepté",
+                HomeAssistant.houseTemp(java.util.Arrays.asList(tempNoRoom, nas, boiler, warm, temp)) == 21.46
+                && Double.isNaN(HomeAssistant.houseTemp(java.util.Arrays.asList(tempNoRoom, nas, boiler, warm)))
+                && Double.isNaN(HomeAssistant.roomTemp(java.util.Arrays.asList(nas)))
+                && HomeAssistant.houseTemp(java.util.Arrays.asList(temp, us)) == 68);
         HomeAssistant.Entity lampOn = new HomeAssistant.Entity("light.salon", "Salon", "on", 70), lampOff = new HomeAssistant.Entity("light.cuisine", "Cuisine", "off", -1);
         String[] offAll = HomeAssistant.lightsOffRequest(null), offRoom = HomeAssistant.lightsOffRequest(java.util.Arrays.asList(lampOn, lampOff, thermo));
         check("HA tout éteindre : toute la maison, ou seulement les lumières allumées d'une liste",

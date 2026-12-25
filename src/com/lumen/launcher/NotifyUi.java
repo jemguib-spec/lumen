@@ -676,6 +676,7 @@ final class NotifyUi implements NotifyService.Listener {
     private View chip(LinearLayout row, int glyph, String name, final Runnable action) {
         IconTile t = new IconTile.Label(a, name, glyph, a.u(IconTile.W), a.u(IconTile.H), false);
         t.selfLit = true;
+        t.inPlace(); // le titre de la rangée est juste au-dessus
         t.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Sounds.get(a).tock();

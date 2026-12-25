@@ -2,6 +2,13 @@
 
 Chaque version a sa section « ## version ». `tools/publish.sh` publie le texte de la section dans la GitHub Release et dans `dist/latest.json` : c'est ce que la TV affiche dans Réglages › Système › Nouveautés.
 
+## 4.57.1
+
+**Un volet des notifications plus propre.**
+
+- **Les titres restent lisibles** : la carte choisie grandit sur place et ne cache plus « Maison » ni « Réglages rapides ».
+- **La vraie température de la maison** : seuls comptent un chauffage ou un thermomètre rangé dans une pièce. Un processeur, une box ou une chaudière à 61° ne s'affichent plus à la place.
+
 ## 4.57.0
 
 **Les touches de télé, sur n'importe quel bouton.**
