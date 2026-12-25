@@ -601,6 +601,8 @@ final class PhoneServer {
         if (!post && (p.equals("/") || p.equals("/index.html"))) { send(out, 200, "text/html; charset=utf-8", asset("phone.html"), null); return; }
         if (!post && p.equals("/app.js")) { send(out, 200, "application/javascript; charset=utf-8", asset("phone.js"), null); return; }
         if (!post && p.equals("/app.css")) { send(out, 200, "text/css; charset=utf-8", asset("phone.css"), null); return; }
+        if (!post && p.equals("/app.webmanifest")) { send(out, 200, "application/manifest+json", asset("phone.webmanifest"), null); return; }
+        if (!post && p.equals("/app.png")) { send(out, 200, "image/png", asset("phone-icon.png"), null); return; }
         if (!post && p.equals("/app.lang")) { // dictionnaire de la page (anglais) : fichier fixe, liste fermée de langues
             String l = r.query.get("l");
             byte[] d = "en".equals(l) ? asset("lang/phone-en.tsv") : new byte[0];
@@ -759,8 +761,8 @@ final class PhoneServer {
                 return;
             }
             // touches de télévision : la TV affiche un code, recopié une fois sur le téléphone
-            case "/api/tvlink/start": json(out, 200, tvAnswer(tvKeys().startPairing())); return;
-            case "/api/tvlink/code": json(out, 200, tvAnswer(tvKeys().finishPairing(new String(HttpRequest.readBody(in, bodyLen, 32), "UTF-8").trim()))); return;
+            case "/api/tvlink/start": json(out, 200, tvAnswer(TvKeys.remote(ctx).startPairing())); return;
+            case "/api/tvlink/code": json(out, 200, tvAnswer(TvKeys.remote(ctx).finishPairing(new String(HttpRequest.readBody(in, bodyLen, 32), "UTF-8").trim()))); return;
             case "/api/bye":
                 json(out, 200, "{\"ok\":true}");
                 main.post(new Runnable() { @Override public void run() { disconnect(); } });
@@ -878,7 +880,7 @@ final class PhoneServer {
                 tv.put("profile", pr.activeProfile());
                 tv.put("remote", RemoteService.connected());
                 tv.put("dpadOutside", RemoteService.connected() && RemoteService.dpadSupported());
-                tv.put("tvKeys", !hasGoogleRemote() ? 0 : pr.tvRemote().startsWith("1|") ? 2 : 1);
+                tv.put("tvKeys", !TvKeys.available(ctx) ? 0 : pr.tvRemote().startsWith("1|") ? 2 : 1);
                 o.put("tv", tv);
                 o.put("lang", L.lang());
                 return null;
@@ -1455,28 +1457,10 @@ final class PhoneServer {
 
     // ------------------------------------------------------------------ outils
 
-    private GoogleRemote tvKeys;
-
-    /** Chaînes, chiffres et couleurs : le service de télécommande de Google, sur cette TV. */
-    private synchronized GoogleRemote tvKeys() throws Exception {
-        if (tvKeys == null) {
-            tvKeys = new GoogleRemote(new GoogleRemote.Store() {
-                @Override public String load() { return host.prefs().tvRemote(); }
-                @Override public void save(String v) { host.prefs().setTvRemote(v); }
-            }, GoogleRemote.KEY_PORT, GoogleRemote.PAIR_PORT, InetAddress.getByName("127.0.0.1"), localAddress());
-        }
-        return tvKeys;
-    }
-
-    private boolean hasGoogleRemote() {
-        try { return ctx.getPackageManager().getApplicationInfo("com.google.android.tv.remote.service", 0).enabled; }
-        catch (Exception e) { return false; }
-    }
-
     /** Joue une touche du téléphone et renvoie la réponse JSON. */
     private String key(final String k) throws Exception {
         String r = onMain(new Callable<String>() { @Override public String call() { return host.phoneKey(k); } });
-        return PhoneRemote.TO_TV.equals(r) ? tvAnswer(tvKeys().press(PhoneGate.tvCode(k))) : r;
+        return PhoneRemote.TO_TV.equals(r) ? tvAnswer(TvKeys.press(ctx, PhoneGate.tvCode(k))) : r;
     }
 
     private static String tvAnswer(GoogleRemote.Result r) {
@@ -1535,7 +1519,7 @@ final class PhoneServer {
         h.append("Referrer-Policy: no-referrer\r\n");
         h.append("Cross-Origin-Opener-Policy: same-origin\r\n");
         h.append("Cross-Origin-Resource-Policy: same-origin\r\n");
-        h.append("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; "
+        h.append("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; "
                 + "connect-src 'self'" + wsSrc + "; base-uri 'none'; form-action 'none'; frame-ancestors 'none'\r\n");
         h.append("Permissions-Policy: camera=(), microphone=(), geolocation=()\r\n");
         if (setCookie != null) h.append("Set-Cookie: ").append(setCookie).append("\r\n");

@@ -226,6 +226,8 @@ public class RemoteService extends AccessibilityService {
             if (ev.getAction() == KeyEvent.ACTION_UP) DoorCamera.close();
             return true;
         }
+        if (TvKeys.echo(ev.getKeyCode())) return false; // touche que Lumen vient d'envoyer : elle va à l'appli
+        if (TvPad.key(ev)) return true;
         try { return onRemoteButton(ev); } catch (Throwable t) { return false; }
     }
 
@@ -267,6 +269,8 @@ public class RemoteService extends AccessibilityService {
     private void runAction(Prefs p, final String action, final MainActivity home) {
         if (home != null) { RemoteKeyPanel.run(home, action); return; }
         if (RemoteKeys.BACK.equals(action)) { performGlobalAction(BACK); return; }
+        if (RemoteKeys.PAD.equals(action)) { TvPad.digits(this); return; }
+        if (RemoteKeys.isTv(action)) { TvKeys.send(this, RemoteKeys.tvCode(action)); return; }
         if (RemoteKeys.tvSettings(action) && !p.hasPin()) {
             if (startSettings()) return;
         }
@@ -335,16 +339,29 @@ public class RemoteService extends AccessibilityService {
     }
 
     /** Pose une carte en haut à droite, par-dessus l'appli à l'écran ; false si le service n'est pas actif. */
-    static boolean addPanel(android.view.View v, int right, int top) {
+    static boolean addPanel(android.view.View v, int right, int top) { return addPanel(v, android.view.Gravity.TOP | android.view.Gravity.END, right, top); }
+
+    /** Change une carte de coin, à la même distance des bords. */
+    static void movePanel(android.view.View v, int gravity) {
+        RemoteService s = instance;
+        if (s == null) return;
+        try {
+            android.view.WindowManager.LayoutParams lp = (android.view.WindowManager.LayoutParams) v.getLayoutParams();
+            lp.gravity = gravity;
+            ((android.view.WindowManager) s.getSystemService(WINDOW_SERVICE)).updateViewLayout(v, lp);
+        } catch (Throwable ignored) { }
+    }
+
+    static boolean addPanel(android.view.View v, int gravity, int x, int y) {
         RemoteService s = instance;
         if (s == null) return false;
         try {
             android.view.WindowManager.LayoutParams lp = new android.view.WindowManager.LayoutParams(-2, -2, 2032 /* TYPE_ACCESSIBILITY_OVERLAY */,
                     android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
                             | android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | android.view.WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED, android.graphics.PixelFormat.TRANSLUCENT);
-            lp.gravity = android.view.Gravity.TOP | android.view.Gravity.END;
-            lp.x = right;
-            lp.y = top;
+            lp.gravity = gravity;
+            lp.x = x;
+            lp.y = y;
             ((android.view.WindowManager) s.getSystemService(WINDOW_SERVICE)).addView(v, lp);
             return true;
         } catch (Throwable e) {

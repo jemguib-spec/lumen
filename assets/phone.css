@@ -141,6 +141,10 @@ select option{background:var(--bg);color:var(--txt)}
 .vol .mid{flex:1;min-width:0;width:auto;display:flex;align-items:center;flex-direction:column;justify-content:center;gap:3px;font-size:14px;color:var(--dim)}
 .vol .mid svg{flex:none;width:20px;height:20px}
 #remoteHint{margin-top:14px}
+.keep{display:flex;align-items:center;gap:16px;margin-top:20px;padding-top:16px;border-top:1px solid var(--line);font-size:15px;color:var(--dim)}
+.keep p{flex:1}
+.keep b{display:block;color:var(--txt);font-weight:500}
+.keep button{flex:none;min-height:44px;font-weight:500;color:var(--txt)}
 
 /* écrire sur la TV : le champ prend toute la page, le mot en très grand */
 #typeForm{display:none}

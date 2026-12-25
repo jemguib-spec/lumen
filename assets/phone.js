@@ -545,6 +545,19 @@ function digits(on) {
 $('numBtn').addEventListener('click', () => { if (navigator.vibrate) navigator.vibrate(8); digits(!$('remote').classList.contains('digits')); });
 try { if (localStorage.getItem('lumen-digits')) digits(true); } catch (e) { }
 
+// ---- Icône sur l'écran d'accueil. Android réserve le bouton « Installer » aux sites HTTPS ; la TV n'en est
+// pas un, alors la page montre le chemin, une fois. Sur iPhone, l'icône ne partagerait pas la liaison
+// du navigateur : il faudrait un autre code à chaque fois, on ne la propose pas.
+const canKeep = /Android/.test(navigator.userAgent) && !matchMedia('(display-mode: standalone)').matches;
+$('keepNote').hidden = !canKeep;
+function renderKeep() {
+  let seen = false;
+  try { seen = !!localStorage.getItem('lumen-keep'); } catch (e) { }
+  $('keep').hidden = !canKeep || seen;
+}
+$('keepOk').addEventListener('click', () => { try { localStorage.setItem('lumen-keep', '1'); } catch (e) { } $('keep').hidden = true; });
+renderKeep();
+
 // ---- Chaînes, chiffres, couleurs : la TV demande une fois un code, affiché à l'écran
 let tvStep = 0, tvBusy = false; // 0 : expliquer ; 1 : taper le code
 function tvShow(step, msg) {

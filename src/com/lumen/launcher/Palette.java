@@ -27,6 +27,9 @@ final class Palette {
     /** Voile derrière les panneaux, de gauche à droite. */
     static int[] VEIL = {0x9905060A, 0xBF05060A, 0xD905060A};
     static final int SHADOW = 0x55000000;
+    /** Carte posée sur l'appli à l'écran (pavé de chiffres), et ses boutons rouge, vert, jaune, bleu. */
+    static final int PANEL = 0xFF13151B;
+    static final int[] REMOTE_KEYS = {0xFFE5484D, 0xFF3FA65A, 0xFFE9B92C, 0xFF3F7FE0};
     /** Accent (interrupteur allumé), même vert que la page du téléphone ; actions qui retirent. */
     static final int ACCENT_NEUTRAL = 0xFF7EE2A8, DANGER = 0xFFFF8A80, DANGER_SELECTED = 0xFFFF6B5E;
     static int ACCENT = ACCENT_NEUTRAL;

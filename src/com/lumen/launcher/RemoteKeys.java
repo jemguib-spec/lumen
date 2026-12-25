@@ -18,6 +18,12 @@ final class RemoteKeys {
     static final String NONE = "none", SETTINGS = "settings", BACK = "back", APPS = "apps", SEARCH = "search",
             RECO = "reco", MATCH = "match", RESUME = "resume", HOME = "maison", VEILLE = "veille", AMBIANCE = "ambiance", TV_SETTINGS = "tv", ANDROID_SETTINGS = "android", SOUNDS = "sons", INPUTS = "entrees";
     static final String APP_PREFIX = "app:";
+    /** Touches de télé envoyées à l'appli à l'écran : « touche:166 » (code Android), ou le pavé de chiffres. */
+    static final String KEY_PREFIX = "touche:", PAD = "pave";
+    static final String[] TV_KEYS = {"touche:166", "touche:167", PAD, "touche:229", "touche:183", "touche:184", "touche:185", "touche:186", "touche:172", "touche:165"};
+    static boolean isTv(String action) { return action != null && java.util.Arrays.asList(TV_KEYS).contains(action); }
+    /** Code Android d'une fonction « touche:… », ou -1. */
+    static int tvCode(String action) { return isTv(action) && action.startsWith(KEY_PREFIX) ? digits(action, KEY_PREFIX.length()) : -1; }
     /** Toutes les fonctions proposées. TV_SETTINGS est en tête du panneau ; les autres sont dans « Autres fonctions » (MORE). */
     static final String[] ACTIONS = {TV_SETTINGS, SETTINGS, BACK, APPS, SEARCH, RESUME, RECO, MATCH, HOME, VEILLE, AMBIANCE, SOUNDS, INPUTS};
     /** Sous « Autres fonctions » : ce qui sert moins souvent. */
@@ -231,6 +237,16 @@ final class RemoteKeys {
             case TV_SETTINGS: return L.t("Paramètres de la TV");
             case INPUTS: return L.t("Entrées (HDMI, TV)");
             case NONE: return L.t("Laisser la TV s'en charger");
+            case PAD: return L.t("Chiffres et couleurs");
+            case "touche:166": return L.t("Chaîne +");
+            case "touche:167": return L.t("Chaîne −");
+            case "touche:229": return L.t("Dernière chaîne vue");
+            case "touche:183": return L.t("Rouge");
+            case "touche:184": return L.t("Vert");
+            case "touche:185": return L.t("Jaune");
+            case "touche:186": return L.t("Bleu");
+            case "touche:172": return L.t("Guide");
+            case "touche:165": return L.t("Info");
             default: return isApp(action) ? L.t("Ouvrir une appli") : "";
         }
     }
@@ -240,7 +256,7 @@ final class RemoteKeys {
 
     static boolean validAction(String action) {
         if (action == null) return false;
-        if (NONE.equals(action) || ANDROID_SETTINGS.equals(action)) return true;
+        if (NONE.equals(action) || ANDROID_SETTINGS.equals(action) || isTv(action)) return true;
         for (String a : ACTIONS) if (a.equals(action)) return true;
         if (!isApp(action) || action.length() > APP_PREFIX.length() + MAX_APP_KEY) return false;
         for (int i = 0; i < action.length(); i++) {

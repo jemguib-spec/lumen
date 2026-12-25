@@ -974,6 +974,10 @@ public class LumenTests {
         StringBuilder manyKeys = new StringBuilder();
         for (int i = 1; i <= 200; i++) manyKeys.append("s").append(i).append("=apps;");
         check("télécommande : nombre de liaisons borné", RemoteKeys.parse(manyKeys.toString()).size() == RemoteKeys.MAX_KEYS);
+        boolean tvNamed = RemoteKeys.tvCode("touche:166") == 166 && RemoteKeys.tvCode(RemoteKeys.PAD) == -1;
+        for (String act : RemoteKeys.TV_KEYS) tvNamed &= RemoteKeys.validAction(act) && !RemoteKeys.actionName(act).isEmpty()
+                && (RemoteKeys.PAD.equals(act) || RemoteKeys.tvCode(act) > 0) && RemoteKeys.with("", "k172", act).equals("k172=" + act);
+        check("télécommande : touches de télé reliables, liste fermée", tvNamed && !RemoteKeys.validAction("touche:26") && !RemoteKeys.validAction("touche:3") && RemoteKeys.tvCode("touche:26") == -1);
         boolean named = true;
         for (String act : RemoteKeys.ACTIONS) named &= RemoteKeys.validAction(act) && !RemoteKeys.actionName(act).isEmpty();
         check("télécommande : chaque fonction a un nom", named && !RemoteKeys.actionName(RemoteKeys.NONE).isEmpty());
