@@ -5,12 +5,14 @@ package com.lumen.launcher;
 import android.animation.Animator;
 import android.animation.AnimatorSet;
 import android.animation.ObjectAnimator;
+import android.app.ActivityManager;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Matrix;
 import android.graphics.SurfaceTexture;
 import android.media.MediaPlayer;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.DisplayMetrics;
@@ -24,6 +26,7 @@ import android.widget.ImageView;
 
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.List;
 
 /**
@@ -50,7 +53,7 @@ final class Wall {
     private WallItem current;
     private View currentView;
     private Bitmap currentBitmap;
-    private AnimatedScene currentScene;
+    private LivingScene currentScene;
     private MediaPlayer player;
     private boolean running;
     private int generation;
@@ -58,12 +61,17 @@ final class Wall {
     private boolean usingFallback;
     /** Fond du mode veille : images seulement, source réglée à part. */
     private boolean veille;
+    private final Weather weather;
+    /** Largeur des paysages chargés, par rapport à leurs 1920 pixels. */
+    private final float sceneScale;
 
     Wall(Context ctx, Prefs prefs, Online online, FrameLayout host) {
         this.ctx = ctx;
         this.prefs = prefs;
         this.online = online;
         this.host = host;
+        weather = new Weather(ctx);
+        sceneScale = sceneScale(ctx);
     }
 
     void setListener(Listener l) { listener = l; }
@@ -80,13 +88,9 @@ final class Wall {
         if (running) return;
         running = true;
         LivingScene.paused = false;
-        if (currentView instanceof FrameLayout) {
-            FrameLayout f = (FrameLayout) currentView;
-            for (int i = 0; i < f.getChildCount(); i++) if (f.getChildAt(i) instanceof LivingScene) ((LivingScene) f.getChildAt(i)).resume();
-        }
         if (items.isEmpty()) rebuild();
         if (current == null) next();
-        else { resumeCurrent(); schedule(); }
+        else { resumeCurrent(); schedule(); moodChanged(); }
         h.postDelayed(clock, 60_000);
     }
 
@@ -95,15 +99,38 @@ final class Wall {
         LivingScene.paused = true; // plus aucune image calculée quand le fond n'est pas visible
         generation++;
         h.removeCallbacksAndMessages(null);
-        if (currentScene != null) currentScene.setRunning(false);
         if (player != null) try { player.pause(); } catch (Exception ignored) { }
     }
 
     /** Relance l'animation du paysage Lumen affiché (après une pause). */
-    void resumeLiving() {
-        if (!running || !(currentView instanceof FrameLayout)) return;
+    void resumeLiving() { if (running) resumeScene(); }
+
+    private void resumeScene() {
+        if (currentScene == null) return;
+        currentScene.resume();
         FrameLayout f = (FrameLayout) currentView;
-        for (int i = 0; i < f.getChildCount(); i++) if (f.getChildAt(i) instanceof LivingScene) ((LivingScene) f.getChildAt(i)).resume();
+        for (int i = 0; i < f.getChildCount(); i++) if (f.getChildAt(i) instanceof WeatherFx) ((WeatherFx) f.getChildAt(i)).resume();
+    }
+
+    /** Ce que la météo et la date font au paysage en ce moment (voir Mood). */
+    private Mood mood() {
+        int code = prefs.weatherFx() ? weather.freshCode() : -1;
+        return Mood.of(Calendar.getInstance(), code, weather.lastTemp(), weather.lastWind(), prefs.seasonal());
+    }
+
+    /** La météo, la date ou un réglage a changé : le même paysage revient en fondu avec sa nouvelle humeur. */
+    void moodChanged() {
+        if (!running || currentScene == null || current == null || items.isEmpty()) return;
+        if (!mood().key().equals(currentScene.art().mood.key())) show(current);
+    }
+
+    /** Une TV 720p ou peu dotée en mémoire charge des images plus petites : moins de pixels à garder et à dessiner. */
+    private static float sceneScale(Context c) {
+        DisplayMetrics dm = c.getResources().getDisplayMetrics();
+        float k = Math.min(1f, Math.max(dm.widthPixels, dm.heightPixels) / SceneArt.W);
+        ActivityManager.MemoryInfo m = new ActivityManager.MemoryInfo();
+        ((ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE)).getMemoryInfo(m);
+        return m.totalMem > 0 && m.totalMem < 1600L << 20 ? Math.min(k, .667f) : k > .9f ? 1f : Math.max(.5f, k);
     }
 
     /** Démarre sur une liste neuve, en commençant si possible par ce fond (mode veille : pas de saut d'image). */
@@ -122,7 +149,7 @@ final class Wall {
         generation++;
         h.removeCallbacksAndMessages(null);
         host.removeAllViews();
-        if (currentScene != null) { currentScene.setRunning(false); currentScene.data().recycle(); }
+        if (currentScene != null) currentScene.art().recycle();
         if (player != null) release(player);
         current = null;
         currentView = null;
@@ -132,7 +159,7 @@ final class Wall {
     }
 
     private void resumeCurrent() {
-        if (currentScene != null) currentScene.setRunning(true);
+        resumeScene();
         if (player != null) try { player.start(); } catch (Exception ignored) { }
     }
 
@@ -164,6 +191,7 @@ final class Wall {
                 lastPeriod = p;
                 if (prefs.followTime() && (src == Prefs.SRC_LUMEN || src == Prefs.SRC_ANIM || usingFallback)) restart();
             }
+            else moodChanged(); // une fête commence ou finit, la météo a tourné
             if (running) h.postDelayed(this, 60_000);
         }
     };
@@ -173,7 +201,7 @@ final class Wall {
         int s = prefs.intervalSeconds();
         if (s <= 0 || items.size() < 2 || current == null) return;
         long ms = s * 1000L;
-        if (current.kind == WallItem.ANIM) ms = Math.max(ms * 4, 180_000);
+        if (current.id.startsWith("anim:")) ms = Math.max(ms * 4, 180_000);
         if (current.kind == WallItem.VIDEO_FILE) return; // la vidéo passe à la suivante à la fin
         h.postDelayed(nextRun, ms);
     }
@@ -183,19 +211,21 @@ final class Wall {
     void next() {
         if (items.isEmpty()) return;
         index = (index + 1) % items.size();
-        final WallItem item = items.get(index);
+        show(items.get(index));
+    }
+
+    private void show(final WallItem item) {
         final int gen = ++generation;
         if (item.kind == WallItem.VIDEO_FILE) { showVideo(item, gen); return; }
         new Thread(new Runnable() {
             @Override public void run() {
-                final Object loaded = item.kind == WallItem.ANIM
-                        ? AnimatedScene.Data.load(ctx, item.path) : decode(item);
+                final Object loaded = item.kind == WallItem.SCENE ? scene(item) : decode(item);
                 h.post(new Runnable() {
                     @Override public void run() {
                         if (gen != generation || !running) { recycleLoaded(loaded); return; }
                         if (loaded == null) { items.remove(item); if (!items.isEmpty()) next(); return; }
                         if (loaded instanceof Bitmap) showImage(item, (Bitmap) loaded);
-                        else showScene(item, (AnimatedScene.Data) loaded);
+                        else showScene(item, (SceneArt) loaded);
                         schedule();
                     }
                 });
@@ -215,10 +245,17 @@ final class Wall {
 
     private static void recycleLoaded(Object o) {
         if (o instanceof Bitmap) ((Bitmap) o).recycle();
-        else if (o instanceof AnimatedScene.Data) ((AnimatedScene.Data) o).recycle();
+        else if (o instanceof SceneArt) ((SceneArt) o).recycle();
     }
 
     // ------------------------------------------------------------------ images
+
+    /** Un paysage à l'humeur du moment ; si la mémoire manque, le même en plus petit. */
+    private SceneArt scene(WallItem item) {
+        Mood m = mood();
+        SceneArt a = SceneArt.load(ctx, item.path, m, sceneScale);
+        return a != null ? a : SceneArt.load(ctx, item.path, m, sceneScale / 2);
+    }
 
     private Bitmap decode(WallItem item) {
         try {
@@ -228,25 +265,20 @@ final class Wall {
             // l'affichage ; une image plus grande ne fait que coûter de la mémoire (16 Mo pour 2688 px)
             int target = Math.max(1280, Math.max(dm.widthPixels, dm.heightPixels));
             BitmapFactory.Options o = new BitmapFactory.Options();
-            if (item.kind == WallItem.IMAGE_FILE) {
-                o.inJustDecodeBounds = true;
-                BitmapFactory.decodeFile(item.path, o);
-                int sample = 1;
-                while (o.outWidth / (sample * 2) >= target) sample *= 2;
-                o = new BitmapFactory.Options();
-                o.inSampleSize = sample;
-                Bitmap b = BitmapFactory.decodeFile(item.path, o);
-                b = trimBorders(b);
-                if (b != null && b.getWidth() > target * 1.15f) { // marge : le lent zoom grossit l'image de 7 %
-                    Bitmap s = Bitmap.createScaledBitmap(b, target, (int) (b.getHeight() * (target / (float) b.getWidth())), true);
-                    if (s != b) b.recycle();
-                    b = s;
-                }
-                return b;
+            o.inJustDecodeBounds = true;
+            BitmapFactory.decodeFile(item.path, o);
+            int sample = 1;
+            while (o.outWidth / (sample * 2) >= target) sample *= 2;
+            o = new BitmapFactory.Options();
+            o.inSampleSize = sample;
+            Bitmap b = BitmapFactory.decodeFile(item.path, o);
+            b = trimBorders(b);
+            if (b != null && b.getWidth() > target * 1.15f) { // marge : le lent zoom grossit l'image de 7 %
+                Bitmap s = Bitmap.createScaledBitmap(b, target, (int) (b.getHeight() * (target / (float) b.getWidth())), true);
+                if (s != b) b.recycle();
+                b = s;
             }
-            // paysages Lumen (1920 px) : réduits au chargement sur un écran plus petit
-            if (target < 1920 * 0.9f) { o.inDensity = 1920; o.inTargetDensity = target; o.inScaled = true; }
-            try (InputStream in = ctx.getAssets().open(item.path)) { return BitmapFactory.decodeStream(in, null, o); }
+            return b;
         } catch (Throwable t) {
             return null;
         }
@@ -305,17 +337,9 @@ final class Wall {
     }
 
     private void showImage(WallItem item, Bitmap bmp) {
-        ImageView img = new ImageView(ctx);
-        img.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        img.setImageBitmap(bmp);
-        View iv = img;
-        // paysages Lumen : une couche animée (nuages, eau, étoiles…) bouge avec l'image
-        if (item.kind == WallItem.IMAGE_ASSET && LivingScene.handles(item.path) && prefs.livingScenes()) {
-            FrameLayout f = new FrameLayout(ctx);
-            f.addView(img, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-            f.addView(new LivingScene(ctx, item.path), new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-            iv = f;
-        }
+        ImageView iv = new ImageView(ctx);
+        iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        iv.setImageBitmap(bmp);
         boolean still = prefs.intervalSeconds() <= 0;
         long dur = (still ? 60 : prefs.intervalSeconds()) * 1000L + fade() * 2;
         float drift = still ? 0 : (Math.random() < 0.5 ? 1 : -1) * Tile.dp(ctx, 14);
@@ -331,11 +355,16 @@ final class Wall {
         swapIn(item, iv, bmp, null, null);
     }
 
-    // ------------------------------------------------------------------ scène animée
+    // ------------------------------------------------------------------ paysages Lumen
 
-    private void showScene(WallItem item, AnimatedScene.Data data) {
-        AnimatedScene s = new AnimatedScene(ctx, data);
-        swapIn(item, s, data.sky, s, null);
+    private void showScene(WallItem item, SceneArt art) {
+        FrameLayout f = new FrameLayout(ctx);
+        boolean living = prefs.livingScenes();
+        LivingScene s = new LivingScene(ctx, art, living);
+        f.addView(s, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        if (living && art.mood.falling != Mood.DRY)
+            f.addView(new WeatherFx(ctx, art.mood, art.period), new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        swapIn(item, f, art.glass, s, null);
     }
 
     // ------------------------------------------------------------------ vidéo
@@ -423,10 +452,10 @@ final class Wall {
         return v;
     }
 
-    private void swapIn(WallItem item, final View incoming, Bitmap backdrop, AnimatedScene scene, MediaPlayer mp) {
+    private void swapIn(WallItem item, final View incoming, Bitmap backdrop, LivingScene scene, MediaPlayer mp) {
         final View outgoing = currentView;
         final Bitmap oldBitmap = currentBitmap;
-        final AnimatedScene oldScene = currentScene;
+        final LivingScene oldScene = currentScene;
         final MediaPlayer oldPlayer = player;
 
         if (incoming.getParent() == null) {
@@ -451,8 +480,8 @@ final class Wall {
                     if (a instanceof Animator) ((Animator) a).cancel();
                     host.removeView(outgoing);
                 }
-                if (oldScene != null) { oldScene.setRunning(false); oldScene.data().recycle(); }
-                else if (oldBitmap != null && !oldBitmap.isRecycled() && oldPlayer == null) oldBitmap.recycle();
+                if (oldScene != null) oldScene.art().recycle();
+                if (oldBitmap != null && !oldBitmap.isRecycled() && oldPlayer == null) oldBitmap.recycle();
                 if (oldPlayer != null) release(oldPlayer);
             }
         }).start();

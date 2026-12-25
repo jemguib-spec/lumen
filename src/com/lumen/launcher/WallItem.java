@@ -2,13 +2,13 @@
 // Copyright (C) 2026 jemguib-spec — Lumen, lanceur pour Android TV (voir LICENSE)
 package com.lumen.launcher;
 
-/** Un fond d'écran : image (embarquée ou téléchargée), scène animée ou vidéo. */
+/** Un fond d'écran : paysage Lumen, image téléchargée ou vidéo. */
 final class WallItem {
-    static final int IMAGE_ASSET = 0, IMAGE_FILE = 1, ANIM = 2, VIDEO_FILE = 3;
+    static final int SCENE = 0, IMAGE_FILE = 1, VIDEO_FILE = 3;
 
     final int kind;
     final String id;      // identifiant stable (pour le masquage)
-    final String path;    // chemin d'asset, de fichier ou dossier de scène
+    final String path;    // fichier, ou « paysages/<scène>/<moment> »
     final String title;
     final String credit;  // auteur / licence, peut être vide
 

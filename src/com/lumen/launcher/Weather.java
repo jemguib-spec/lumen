@@ -37,6 +37,10 @@ final class Weather {
 
     /** Dernier code météo connu (WMO), -1 si inconnu. */
     int lastCode() { return hasCity() ? sp.getInt("code", -1) : -1; }
+    /** Le même, -1 s'il date de plus de trois heures : le paysage n'affiche pas la pluie d'hier. */
+    int freshCode() { return System.currentTimeMillis() - sp.getLong("t", 0) < 3 * 3600_000L ? lastCode() : -1; }
+    int lastTemp() { return sp.getInt("temp", 10); }
+    int lastWind() { return sp.getInt("wind", 10); }
 
     /** Cherche une ville par son nom ; rappelle avec le nom trouvé ou null. */
     void setCity(String raw, final Callback cb) {
@@ -76,12 +80,13 @@ final class Weather {
             @Override public void run() {
                 try {
                     JSONObject r = get(String.format(Locale.US,
-                            "https://api.open-meteo.com/v1/forecast?latitude=%.3f&longitude=%.3f&current=temperature_2m,weather_code&timezone=auto",
+                            "https://api.open-meteo.com/v1/forecast?latitude=%.3f&longitude=%.3f&current=temperature_2m,weather_code,wind_speed_10m&timezone=auto",
                             sp.getFloat("lat", 0), sp.getFloat("lon", 0)));
                     JSONObject cur = r.getJSONObject("current");
                     int temp = (int) Math.round(cur.getDouble("temperature_2m"));
                     final String line = temp + "° · " + describe(cur.optInt("weather_code")) + " · " + city();
                     sp.edit().putString("line", line).putInt("code", cur.optInt("weather_code", -1))
+                            .putInt("temp", temp).putInt("wind", (int) Math.round(cur.optDouble("wind_speed_10m", 10)))
                             .putLong("t", System.currentTimeMillis()).apply();
                     main.post(new Runnable() { @Override public void run() { cb.onWeather(line); } });
                 } catch (Exception ignored) { }

@@ -78,8 +78,7 @@ final class Perf {
                 if (now - pssAt > 5000) { pssAt = now; pssMb = (int) (Debug.getPss() >> 10); } // mesure plus lourde : toutes les 5 s
                 String cpu = cpu(now);
                 WallItem w = a.wall.current();
-                String kind = w == null ? "—" : w.kind == WallItem.VIDEO_FILE ? "vidéo" : w.kind == WallItem.ANIM ? "paysage animé"
-                        : w.kind == WallItem.IMAGE_ASSET && LivingScene.handles(w.path) && a.prefs.livingScenes() ? "paysage Lumen animé" : "photo";
+                String kind = w == null ? "—" : w.kind == WallItem.VIDEO_FILE ? "vidéo" : w.kind == WallItem.SCENE ? (a.prefs.livingScenes() ? "paysage Lumen animé" : "paysage Lumen") : "photo";
                 setText("Démarrage " + (startupMs < 0 ? "…" : startupMs + " ms")
                         + "\nImages/s " + frames
                         + "\nMémoire " + (pssMb < 0 ? "…" : pssMb + " Mo") + "  (Java " + javaMb + "/" + maxMb + " · natif " + nativeMb + ")"

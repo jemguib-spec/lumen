@@ -1,0 +1,6 @@
+defile=1.0
+tops=392.0 396.0 464.0 730.0
+astre_aube=0.7 0.47
+astre_jour=0.16 -0.06
+astre_soir=0.36 0.49
+astre_nuit=0.72 0.19

@@ -160,7 +160,6 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
     AmbientView ambient;
     Weather weather;
     View scrim;
-    WeatherFx fx;
     Glow glow;
     Immersive immersive;
     FrameLayout zoomView;
@@ -313,7 +312,6 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         updateInputsButton(); // une source HDMI a pu apparaître
         NotifyService.setListener(notify);
         notify.updateBell();
-        fx.setRunning(true);
         updateWeatherFx();
         h.postDelayed(weatherTick, 30 * 60_000L);
         if (zoomView != null) {
@@ -356,7 +354,6 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         h.removeCallbacks(afterShown);
         perf.setOn(false);
         wall.stop();
-        fx.setRunning(false);
         h.removeCallbacks(weatherTick);
         h.removeCallbacks(idleRun);
         h.removeCallbacks(ambientRun);
@@ -555,18 +552,10 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         @Override public void run() { updateWeatherFx(); refreshGreeting(); h.postDelayed(this, 30 * 60_000L); }
     };
 
+    /** Rafraîchit la météo si besoin, puis accorde le paysage (météo, date, réglages). */
     void updateWeatherFx() {
-        int src = prefs.source();
-        boolean landscape = src == Prefs.SRC_LUMEN || src == Prefs.SRC_ANIM || wall.usingFallback();
-        // décor de saison : neige douce sur les paysages pendant les fêtes
-        final int seasonal = landscape && prefs.seasonal() && Sky.festive(java.util.Calendar.getInstance())
-                ? WeatherFx.SNOW : WeatherFx.NONE;
-        if (!prefs.weatherFx() || !weather.hasCity() || !landscape) { fx.setKind(seasonal); return; }
         weather.current(new Weather.Callback() {
-            @Override public void onWeather(String line) {
-                int k = WeatherFx.kindFor(weather.lastCode());
-                fx.setKind(k != WeatherFx.NONE ? k : seasonal);
-            }
+            @Override public void onWeather(String line) { wall.moodChanged(); }
         });
     }
 
@@ -1523,7 +1512,6 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         h.removeCallbacks(prebuildApps);
         if (Glass.backdrop() != null) appsBg.setImageBitmap(Glass.backdrop());
         LivingScene.paused = true;  // le fond est caché par la page : on n'anime plus rien derrière
-        fx.setRunning(false);
         if (overlay == null && ambiance == null) appsLayer.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
         if (!appsPage.built() || dirtyApps || appsPage.stale()) buildApps(null);  // sinon : déjà prête
         else appsPage.rewind();
@@ -1554,7 +1542,6 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         appsPage.reset();
         LivingScene.paused = false;
         wall.resumeLiving();
-        fx.setRunning(true);
         homeLayer.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
         // l'inverse de l'ouverture : la page s'efface en descendant un peu, le fond redevient net,
         // l'accueil revient de derrière
