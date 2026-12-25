@@ -15,6 +15,7 @@ import java.util.TimeZone;
 /**
  * Dessine un paysage avec le vrai code de Lumen, hors de la TV (voir tools/apercu.sh).
  * Arguments : scène moment code-météo température vent date(AAAA-MM-JJTHH:MM) début images images/s préfixe échelle
+ * Scène : plusieurs, séparées par des virgules, pour voir la caméra passer de l'une à l'autre ; -Dvisite=secondes passées dans chacune.
  * Moment : aube, jour, soir, nuit ; « soleil » pour la vraie lumière de cette date à Paris ; un nombre
  * d'heures (« 24 ») pour voir la lumière glisser à partir de cette date pendant la vidéo.
  */
@@ -34,6 +35,9 @@ public final class Apercu {
         LivingScene s = null;
         WeatherFx fx = null;
         String key = "";
+        String[] tour = a[0].split(",");
+        int here = 0;
+        float stay = Float.parseFloat(System.getProperty("visite", "10")), leave = Float.parseFloat(a[6]) + stay;
         for (int i = 0; i < n; i++) {
             if (when != null) day.setTimeInMillis(when[i]);
             Light l = real ? Light.at(day) : Light.of(a[1]);
@@ -42,7 +46,7 @@ public final class Apercu {
                 key = now;
                 Mood m = Mood.of(day, Integer.parseInt(a[2]), Integer.parseInt(a[3]), Integer.parseInt(a[4]), true);
                 long t0 = System.nanoTime();
-                SceneArt art = SceneArt.load(new Context(), "paysages/" + a[0] + "/jour", l, m, k);
+                SceneArt art = SceneArt.load(new Context(), "paysages/" + tour[here] + "/jour", l, m, k);
                 if (art == null) throw new IllegalStateException("paysage introuvable");
                 if (n == 1) System.err.println(a[0] + " " + l.key() + " : " + (System.nanoTime() - t0) / 1000000 + " ms");
                 if (s != null) s.recycle();
@@ -58,6 +62,11 @@ public final class Apercu {
             s.light(l);
             fx.light(l);
             SystemClock.now = from + i * 1000L / fps;
+            if (here + 1 < tour.length && SystemClock.now >= leave * 1000) {
+                leave += stay + LivingScene.TRIP_MS / 1000f;
+                Mood m = Mood.of(day, Integer.parseInt(a[2]), Integer.parseInt(a[3]), Integer.parseInt(a[4]), true);
+                s.travel(SceneArt.load(new Context(), "paysages/" + tour[++here] + "/jour", l, m, k), null);
+            }
             Bitmap b = Bitmap.createBitmap(android.view.View.w, android.view.View.h, null);
             Canvas c = new Canvas(b);
             s.onDraw(c);

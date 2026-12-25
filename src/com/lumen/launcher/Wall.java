@@ -130,17 +130,23 @@ final class Wall {
 
     /** La météo, la date ou un réglage a changé : le même paysage revient en fondu avec sa nouvelle humeur. */
     void moodChanged() {
-        if (!running || currentScene == null || current == null || items.isEmpty()) return;
+        if (!running || currentScene == null || current == null || items.isEmpty() || currentScene.travelling()) return;
         if (!mood().key().equals(currentScene.art().mood.key())) show(current);
     }
+
+    /** Le temps a tourné tout seul : rien ne presse, le prochain paysage de la visite arrivera avec. */
+    private void moodDrifted() { if (!prefs.livingScenes() || items.size() < 2) moodChanged(); }
 
     /** Une TV 720p ou peu dotée en mémoire charge des images plus petites : moins de pixels à garder et à dessiner. */
     private static float sceneScale(Context c) {
         DisplayMetrics dm = c.getResources().getDisplayMetrics();
-        float k = Math.min(1f, Math.max(dm.widthPixels, dm.heightPixels) / SceneArt.W);
+        float k = Math.max(dm.widthPixels, dm.heightPixels) / SceneArt.W;
         ActivityManager.MemoryInfo m = new ActivityManager.MemoryInfo();
         ((ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE)).getMemoryInfo(m);
-        return m.totalMem > 0 && m.totalMem < 1600L << 20 ? Math.min(k, .667f) : k > .9f ? 1f : Math.max(.5f, k);
+        if (m.totalMem > 0 && m.totalMem < 1600L << 20) return Math.min(k, .667f);
+        if (k < .9f) return Math.max(.5f, k);
+        // un peu plus de pixels que l'écran, pour la caméra ; la puce graphique les garde seule depuis Android 8
+        return android.os.Build.VERSION.SDK_INT >= 26 ? SceneArt.DETAIL : 1f;
     }
 
     /** Démarre sur une liste neuve, en commençant si possible par ce fond (mode veille : pas de saut d'image). */
@@ -200,7 +206,7 @@ final class Wall {
             if (++ticks % 6 == 0) {
                 String p = Library.period();
                 if (!p.equals(lastPeriod)) { lastPeriod = p; periodChanged(); }
-                else moodChanged(); // une fête commence ou finit, la météo a tourné
+                else moodDrifted(); // une fête commence ou finit, la météo a tourné
             }
             if (running) h.postDelayed(this, TICK_MS);
         }
@@ -235,7 +241,7 @@ final class Wall {
      * se verrait : toutes les trois à cinq minutes matin et soir, jamais en plein jour ni en pleine nuit.
      */
     private void follow() {
-        if (!running || currentScene == null || current == null || !prefs.followTime()) return;
+        if (!running || currentScene == null || current == null || !prefs.followTime() || currentScene.travelling()) return;
         final Light now = Light.at(Calendar.getInstance());
         final LivingScene scene = currentScene;
         scene.light(now);
@@ -270,13 +276,18 @@ final class Wall {
     }
 
     /** Le même paysage dans une autre lumière : même humeur, même taille, pour se fondre dans le précédent. */
-    private SceneArt scene(WallItem item, Light light, SceneArt like) { return SceneArt.load(ctx, item.path, light, like.mood, like.k); }
+    private SceneArt scene(WallItem item, Light light, SceneArt like) {
+        SceneArt a = SceneArt.load(ctx, item.path, light, like.mood, like.k);
+        if (a != null) a.toGpu();
+        return a;
+    }
 
     private void schedule() {
         h.removeCallbacks(nextRun);
-        int s = prefs.intervalSeconds();
-        if (s <= 0 || items.size() < 2 || current == null) return;
-        long ms = s * 1000L;
+        if (items.size() < 2 || current == null) return;
+        // les paysages Lumen : une seule visite, sans fin ; le réglage ne concerne que les photos et vidéos
+        long ms = current.kind == WallItem.SCENE ? LivingScene.STAY_MS : prefs.intervalSeconds() * 1000L;
+        if (ms <= 0) return;
         if (current.kind == WallItem.VIDEO_FILE) return; // la vidéo passe à la suivante à la fin
         h.postDelayed(nextRun, ms);
     }
@@ -286,7 +297,65 @@ final class Wall {
     void next() {
         if (items.isEmpty()) return;
         index = (index + 1) % items.size();
-        show(items.get(index));
+        for (int i = 0; i < items.size() && samePlace(items.get(index)); i++) index = (index + 1) % items.size(); // ailleurs, pas ici à une autre heure
+        WallItem item = items.get(index);
+        if (current != null && current != item && item.kind == WallItem.SCENE && currentScene != null && prefs.livingScenes()) travel(item);
+        else show(item);
+    }
+
+    private boolean samePlace(WallItem item) {
+        return current != null && current.kind == WallItem.SCENE && item.kind == WallItem.SCENE && folder(item.path).equals(folder(current.path));
+    }
+
+    /** Vers un autre paysage sans coupure : la caméra se lève, passe dans les nuages et redescend ailleurs. */
+    private void travel(final WallItem item) {
+        final LivingScene scene = currentScene;
+        if (scene.travelling()) return; // déjà en route
+        final int gen = ++generation;
+        repainting = false;
+        final Light light = light(item);
+        Thread t = new Thread(new Runnable() {
+            @Override public void run() {
+                final SceneArt art = scene(item, light);
+                h.post(new Runnable() {
+                    @Override public void run() {
+                        if (gen != generation || !running || scene != currentScene) { recycleLoaded(art); return; }
+                        if (art == null) { items.remove(item); schedule(); return; }
+                        scene.travel(art, new Runnable() {
+                            @Override public void run() { if (scene == currentScene) arrived(item, art); }
+                        });
+                        h.removeCallbacks(nextRun);
+                        h.postDelayed(nextRun, LivingScene.TRIP_MS + LivingScene.STAY_MS);
+                    }
+                });
+            }
+        }, "lumen-voyage");
+        t.setPriority(Thread.MIN_PRIORITY);
+        t.start();
+    }
+
+    /** Dans les nuages, le nouveau paysage a pris la place de l'ancien : le reste de Lumen suit. */
+    private void arrived(WallItem item, SceneArt art) {
+        boolean sameWeather = weatherKey.equals(art.mood.key());
+        current = item;
+        currentBitmap = art.glass;
+        paintedKey = art.light.key();
+        glassAlt = art.light.alt;
+        if (!sameWeather) { // le temps a tourné pendant la visite
+            FrameLayout f = (FrameLayout) currentView;
+            for (int i = f.getChildCount() - 1; i >= 0; i--) if (f.getChildAt(i) instanceof WeatherFx) f.removeViewAt(i);
+            weather(f, art);
+        }
+        if (listener != null) listener.onWallShown(item, art.glass);
+    }
+
+    private String weatherKey = "";
+
+    /** La pluie, la neige : une vue posée devant le paysage. */
+    private void weather(FrameLayout f, SceneArt art) {
+        weatherKey = art.mood.key();
+        if (!prefs.livingScenes() || art.mood.falling == Mood.DRY) return;
+        f.addView(new WeatherFx(ctx, art.mood, art.light), new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
     }
 
     private void show(final WallItem item) {
@@ -332,6 +401,7 @@ final class Wall {
         long from = android.os.SystemClock.uptimeMillis();
         SceneArt a = SceneArt.load(ctx, item.path, light, m, sceneScale);
         if (a == null) a = SceneArt.load(ctx, item.path, light, m, sceneScale / 2);
+        if (a != null) a.toGpu();
         android.util.Log.i("Lumen", "paysage: " + item.path + (a == null ? " illisible" : " prêt en " + (android.os.SystemClock.uptimeMillis() - from) + " ms, échelle " + a.k)); // lu par tools/smoke.sh
         return a;
     }
@@ -441,8 +511,7 @@ final class Wall {
         boolean living = prefs.livingScenes();
         LivingScene s = new LivingScene(ctx, art, living);
         f.addView(s, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-        if (living && art.mood.falling != Mood.DRY)
-            f.addView(new WeatherFx(ctx, art.mood, art.light), new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        weather(f, art);
         swapIn(item, f, art.glass, s, null);
         paintedKey = art.light.key();
         glassAlt = art.light.alt;

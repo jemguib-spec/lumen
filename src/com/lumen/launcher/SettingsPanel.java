@@ -374,6 +374,7 @@ final class SettingsPanel {
                 }, new GlassUi.IntSetter() {
                     @Override public void set(int i) { a.prefs.setSource(i); applyWallChange(a); }
                 }), a.rowLp());
+                if (a.prefs.source() == Prefs.SRC_MINE) { // la visite des paysages Lumen, elle, est continue
                 final String[] intervalNames = new String[Prefs.INTERVALS.length];
                 for (int i = 0; i < intervalNames.length; i++) {
                     int sec = Prefs.INTERVALS[i];
@@ -384,6 +385,7 @@ final class SettingsPanel {
                 }, new GlassUi.IntSetter() {
                     @Override public void set(int i) { a.prefs.setIntervalSeconds(Prefs.INTERVALS[i]); applyWallChange(a); }
                 }), a.rowLp());
+                }
                 col.addView(rubric(a, card, L.t("Paysages Lumen"), new MainActivity.Value() {
                     @Override public String get() { return a.prefs.livingScenes() ? "Animés" : "Fixes"; }
                 }, PAYSAGES), a.rowLp());

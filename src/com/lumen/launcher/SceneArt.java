@@ -34,12 +34,14 @@ import java.util.Random;
 final class SceneArt {
     /** Largeur et hauteur des images d'origine : toutes les positions sont dans ce repère. */
     static final float W = 1920, H = 1080;
+    /** Pixels par unité de ce repère dans les fichiers (2560 de large) : la caméra peut s'approcher sans rien rendre flou. */
+    static final float DETAIL = 4 / 3f;
 
     final String scene;
     /** Lumière dans laquelle ces images ont été peintes. */
     final Light light;
     final Mood mood;
-    Bitmap sky, clouds, cover, mist, water, moon;
+    Bitmap sky, clouds, cover, mist, water, ripples, moon;
     /** Le paysage à plat et en petit, pour le verre de l'interface et le fondu. */
     Bitmap glass;
     Bitmap[] layers;
@@ -48,7 +50,7 @@ final class SceneArt {
     /** Couleurs du moment et de la météo, une par calque ; null = image telle quelle. */
     ColorFilter skyTone, cloudTone, mistTone;
     ColorFilter[] tones;
-    /** Pixels chargés pour un pixel d'origine (1 en 1080p, moins sur une petite TV ou une TV à 1 Go). */
+    /** Pixels chargés par unité du repère : jusqu'à DETAIL, moins sur une petite TV ou une TV à 1 Go. */
     final float k;
     /** Ligne d'eau (fraction de la hauteur), -1 sans eau ; calques devant l'eau ; mer ou lac. */
     final float waterY;
@@ -129,19 +131,20 @@ final class SceneArt {
         if (light.dark() > 0 && mood.overcast < .9f) milkyWay(c);
         layers = new Bitmap[tops.length];
         for (int i = 0; i < layers.length; i++) {
-            layers[i] = blend(c, "_" + i + ".webp", k, false);
+            layers[i] = blend(c, "_" + i + ".webp", k / DETAIL, false);
             if (mood.winter) coat(c, i, "neige_", snowTint(), i == layers.length - 1 ? 170 : 215);
             else if (mood.autumn) coat(c, i, "automne_", goldTint(), 235);
         }
         // nuages et brume sont flous par nature : moins de pixels suffisent
-        float soft = Math.min(1f, k);
-        if (mood.clouds > 0 && mood.overcast < .9f) clouds = blend(c, "_nuages.webp", soft, true);
+        float soft = Math.min(1f, k * .9f);
+        if (mood.clouds > 0 && mood.overcast < .9f) clouds = blend(c, "_nuages.webp", Math.min(1f, k * .75f), true);
         if (mood.overcast > 0) cover = image(c, "paysages/couvert.webp", soft * .75f);
         mist = image(c, "paysages/brume.webp", soft * .75f);
         colors();
         if (light.dark() > 0 && mood.overcast < .5f) { stars(); moon = moon(Math.round(moonRadius() * 2 * k)); }
-        if (sea) water = blend(c, "_eau.webp", k, false);
+        if (sea) water = blend(c, "_eau.webp", k / DETAIL, false);
         else if (waterY > 0) water = mirror();
+        if (waterY > 0) ripples = glints(c, Math.min(1f, k));
     }
 
     /** L'image de la lumière du moment : mélange des deux qui l'encadrent. soft : transparences différentes (nuages). */
@@ -236,7 +239,7 @@ final class SceneArt {
 
     /** La Voie lactée s'ajoute au ciel à mesure que la nuit se fait. */
     private void milkyWay(Context c) throws Exception {
-        Bitmap b = image(c, "paysages/voie.jpg", k);
+        Bitmap b = image(c, "paysages/voie.jpg", k / DETAIL);
         Paint q = new Paint();
         q.setAlpha((int) (255 * light.dark()));
         q.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.ADD));
@@ -295,13 +298,29 @@ final class SceneArt {
     private void coat(Context c, int i, String mask, int tint, int alpha) throws Exception {
         if (covered == null) covered = java.util.Arrays.asList(c.getAssets().list("paysages/" + scene));
         if (!covered.contains(mask + i + ".webp")) return; // ce calque n'en a pas (mer de nuages…)
-        Bitmap m = image(c, dir() + mask + i + ".webp", Math.min(1f, k * 1.5f));
+        Bitmap m = image(c, dir() + mask + i + ".webp", k / DETAIL);
         Paint q = new Paint(Paint.FILTER_BITMAP_FLAG);
         q.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SRC_ATOP));
-        q.setColorFilter(new PorterDuffColorFilter(tint, PorterDuff.Mode.MULTIPLY));
+        q.setColorFilter(stencil(tint));
         q.setAlpha(alpha);
         new Canvas(layers[i]).drawBitmap(m, null, new Rect(0, 0, layers[i].getWidth(), layers[i].getHeight()), q);
         m.recycle();
+    }
+
+    /** Une image en gris devient une encre de cette couleur, d'autant plus opaque que le gris est clair. */
+    private static ColorFilter stencil(int tint) {
+        return new ColorMatrixColorFilter(new ColorMatrix(new float[]{
+                0, 0, 0, 0, tint >> 16 & 255, 0, 0, 0, 0, tint >> 8 & 255, 0, 0, 0, 0, tint & 255, 1, 0, 0, 0, 0}));
+    }
+
+    /** Les rides de lumière qui courent sur l'eau, à la couleur du ciel. */
+    private Bitmap glints(Context c, float scale) throws Exception {
+        Bitmap m = image(c, "paysages/rides.webp", scale), b = Bitmap.createBitmap(m.getWidth(), m.getHeight(), Bitmap.Config.ARGB_8888);
+        Paint q = new Paint();
+        q.setColorFilter(stencil(mix(cloudLight(), lead(), .7f * mood.overcast)));
+        new Canvas(b).drawBitmap(m, null, new Rect(0, 0, b.getWidth(), b.getHeight()), q);
+        m.recycle();
+        return b;
     }
 
     private java.util.List<String> covered;
@@ -367,9 +386,9 @@ final class SceneArt {
         return Bitmap.createBitmap(px, size, size, Bitmap.Config.ARGB_8888);
     }
 
-    /** Le lac : ce qui est au-dessus de l'eau, retourné, assombri vers nous. Moitié moins de pixels : l'eau est floue. */
+    /** Le lac : ce qui est au-dessus de l'eau, retourné, assombri vers nous. Un peu moins de pixels : les rides font le détail. */
     private Bitmap mirror() {
-        float s = k * .5f, wy = waterY * H;
+        float s = k * .75f, wy = waterY * H;
         int w = Math.max(1, Math.round(W * s)), h = Math.max(1, Math.round((H - wy) * s));
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(b);
@@ -422,8 +441,39 @@ final class SceneArt {
         return b;
     }
 
+    /** Couleur du haut du ciel, telle qu'on la voit : la caméra y monte entre deux paysages. */
+    int zenith() {
+        float[] one = new float[3], sum = new float[3];
+        for (int part = 0; part < 2; part++) {
+            ramp(skies[part == 0 ? light.from : light.to], 0, one);
+            float day = light.mix > 0 ? light.day(0) : 0, share = part == 0 ? 1 - day : day;
+            for (int i = 0; i < 3; i++) sum[i] += share * one[i];
+        }
+        return mix(0xFF000000 | Math.round(sum[0]) << 16 | Math.round(sum[1]) << 8 | Math.round(sum[2]), lead(), .8f * mood.overcast);
+    }
+
+    /**
+     * Confie les images à la puce graphique (Android 8 et plus) : elles ne sont plus gardées deux fois en
+     * mémoire, et ne repassent plus jamais par le processeur. Après cela, still() ne peut plus servir.
+     */
+    void toGpu() {
+        if (android.os.Build.VERSION.SDK_INT < 26) return;
+        sky = gpu(sky); clouds = gpu(clouds); cover = gpu(cover); mist = gpu(mist); water = gpu(water); ripples = gpu(ripples);
+        for (int i = 0; i < layers.length; i++) layers[i] = gpu(layers[i]);
+    }
+
+    private static Bitmap gpu(Bitmap b) {
+        if (b == null) return null;
+        try {
+            Bitmap g = b.copy(Bitmap.Config.valueOf("HARDWARE"), false);
+            if (g == null) return b;
+            b.recycle();
+            return g;
+        } catch (RuntimeException | OutOfMemoryError e) { return b; } // l'image ordinaire marche aussi
+    }
+
     void recycle() {
-        for (Bitmap b : new Bitmap[]{sky, clouds, cover, mist, water, moon}) if (b != null) b.recycle();
+        for (Bitmap b : new Bitmap[]{sky, clouds, cover, mist, water, ripples, moon}) if (b != null) b.recycle();
         if (layers != null) for (Bitmap b : layers) if (b != null) b.recycle();
     }
 

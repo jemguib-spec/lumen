@@ -2,11 +2,16 @@
 
 Chaque version a sa section « ## version ». `tools/publish.sh` publie le texte de la section dans la GitHub Release et dans `dist/latest.json` : c'est ce que la TV affiche dans Réglages › Système › Nouveautés.
 
-## 4.57.1
+## 4.58.0
 
-**Un volet des notifications plus propre.**
+**Des paysages nets jusque dans les détails, et un voyage sans coupure.**
 
-- **Les titres restent lisibles** : la carte choisie grandit sur place et ne cache plus « Maison » ni « Réglages rapides ».
+- **Haute définition** : roche, neige, forêts et eau redessinées, sapin par sapin. Bien plus net, même de près.
+- **Une seule visite** : la caméra avance doucement dans le paysage, se lève dans les nuages et redescend sur le suivant. Le fond ne change plus d'un coup.
+- **L'eau vit** : des rides de lumière courent sur le lac et sur la mer.
+- **Les oiseaux volent vraiment** : ils s'élancent, planent, tournent, et la troupe s'ouvre et se resserre.
+- **« Changer de fond »** ne concerne plus que tes photos et vidéos.
+- **Volet des notifications** : la carte choisie grandit sur place et ne cache plus « Maison » ni « Réglages rapides ».
 - **La vraie température de la maison** : seuls comptent un chauffage ou un thermomètre rangé dans une pièce. Un processeur, une box ou une chaudière à 61° ne s'affichent plus à la place.
 
 ## 4.57.0

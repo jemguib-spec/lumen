@@ -131,3 +131,70 @@ def view(h, col, W, H, cx, cz, camh, horizon, focal, z0, z1, persp, rise):
                 top = y
             z += max(.10, z * .0008)
     return out, dist, alt
+
+
+@njit(parallel=True, cache=True, fastmath=True)
+def grain(x, y, z, px, long, short, seed):
+    """
+    Grain de la roche en trois dimensions, donc jamais étiré sur les parois : des octaves de plus en plus
+    fines, jusqu'à la taille d'un pixel à cet endroit (px, en unités de la carte). Se raccorde tous les 2048 en x.
+    long, short : plus grande et plus petite longueur d'onde (puissances de deux, en unités).
+    Rend la valeur (environ -1 à 1) et la pente (x, hauteur, profondeur).
+    """
+    HH, WW = x.shape; out = np.zeros((HH, WW, 4), np.float32)
+    n = int(round(np.log2(long / short))) + 1
+    for Y in prange(HH):
+        k = np.zeros(8)
+        for X in range(WW):
+            f = px[Y, X]
+            if f <= 0: continue
+            tot = 0.
+            for o in range(n):
+                wl = long / 2 ** o
+                g = min(1., max(0., wl / f / 2. - 1.))           # trop fin pour ce pixel : s'efface
+                if g <= 0: break
+                a, b, c = x[Y, X] / wl, y[Y, X] / wl + o * 17.3, z[Y, X] / wl + o * 5.7
+                i, j, l = np.floor(a), np.floor(b), np.floor(c); u, v, w = a - i, b - j, c - l
+                per = int(round(2048 / wl)); i0 = int(i) % per; i1 = (i0 + 1) % per
+                for q in range(8):
+                    m = (i1 if q & 1 else i0) * 374761393 + (int(j) + (q >> 1 & 1)) * 668265263 + (int(l) + (q >> 2)) * 2147483647 + (seed + o) * 1274126177
+                    m = ((m ^ (m >> 13)) * 1103515245) & 0xFFFFFFFF; m = ((m ^ (m >> 15)) * 2246822519) & 0xFFFFFFFF
+                    k[q] = ((m ^ (m >> 16)) & 0xFFFFFF) / 8388608. - 1
+                du, dv, dw = 30 * u * u * (u - 1) ** 2, 30 * v * v * (v - 1) ** 2, 30 * w * w * (w - 1) ** 2
+                u, v, w = u ** 3 * (u * (u * 6 - 15) + 10), v ** 3 * (v * (v * 6 - 15) + 10), w ** 3 * (w * (w * 6 - 15) + 10)
+                a00 = k[0] + (k[1] - k[0]) * u; a10 = k[2] + (k[3] - k[2]) * u; a01 = k[4] + (k[5] - k[4]) * u; a11 = k[6] + (k[7] - k[6]) * u
+                b0 = a00 + (a10 - a00) * v; b1 = a01 + (a11 - a01) * v; val = b0 + (b1 - b0) * w
+                e0 = (k[1] - k[0]) * (1 - v) + (k[3] - k[2]) * v; e1 = (k[5] - k[4]) * (1 - v) + (k[7] - k[6]) * v
+                gx = (e0 + (e1 - e0) * w) * du; gy = ((a10 - a00) * (1 - w) + (a11 - a01) * w) * dv; gz = (b1 - b0) * dw
+                s = -1. if val > 0 else 1.                       # arêtes vives plutôt que des bosses rondes
+                amp = g * .72 ** o; tot += amp
+                out[Y, X, 0] += amp * (1 - 2.6 * abs(val)); out[Y, X, 1] += g * s * gx; out[Y, X, 2] += g * s * gy; out[Y, X, 3] += g * s * gz
+            if tot > 0: out[Y, X, 0] /= tot ** .6
+    return out
+
+
+@njit(cache=True)
+def woods(idx, dist, gb, xs, ys, hs, seed):
+    """
+    Une forêt vue de loin, sapin par sapin, du plus lointain au plus proche. gb reçoit ce que la lumière
+    demande ensuite : teinte, normale, ombre propre, neige, or. idx : pixel du sol où pousse l'arbre.
+    """
+    np.random.seed(seed); HH, WW = dist.shape
+    for k in range(len(xs)):
+        h = hs[k]; bx = xs[k]; by = ys[k]; base = by * WW + bx; d = dist[by, bx]
+        fat = .15 + .07 * np.random.random(); tone = .65 + .7 * np.random.random(); warm = np.random.random(); lar = 1. if np.random.random() > .45 else .25
+        ph = np.random.random() * 6.28; whorl = max(2.2, h * .13); gold = gb[by, bx, 9]
+        for y in range(max(0, int(by - h)), by + 1):
+            t = (y - by + h) / h
+            q = ((by - y) / whorl + ph) % 1.                     # étages de branches : large en bas de chacun
+            w = h * fat * t ** .9 * (1.25 - .75 * q) * (.8 + .4 * np.random.random()) + .45
+            for x in range(int(np.floor(bx - w + .5)), int(np.floor(bx + w + .5)) + 1):
+                if x < 0 or x >= WW: continue
+                u = (x - bx) / (w + .3)
+                g = gb[y, x]
+                g[0], g[1], g[2] = (.094 + .03 * warm) * tone, (.150 + .02 * warm) * tone, .124 * tone
+                g[3] = u * .85; g[4] = -.45; g[5] = .55 - .25 * q
+                g[6] = (.55 + .55 * (1 - q)) * (.45 + .55 * min(1., (1 - t) * 1.6 + .2)) * (.75 + .5 * np.random.random())
+                g[7] = 0.; g[8] = min(1., max(0., 1.15 - 1.5 * q + (np.random.random() - .5) * .5)) * .85
+                g[9] = gold * lar * (.7 + .5 * np.random.random()); g[10] = 1.
+                idx[y, x] = base; dist[y, x] = d
