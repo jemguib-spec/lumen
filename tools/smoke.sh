@@ -26,11 +26,11 @@ etape() { adb logcat -d -s Lumen:I | grep -q "assistant: $1"; }
 # tout l'assistant, de zéro : chaque étape est vérifiée dans le journal avant d'avancer
 assistant() {
   shot 00-assistant;                                            key DPAD_CENTER 2    # Démarrer de zéro
-  etape "etape 1" || return; shot 00-assistant-1-profil;         key DPAD_DOWN; key DPAD_DOWN; key DPAD_CENTER 2   # Continuer (prénom vide)
-  etape "etape 2" || return; shot 00-assistant-2-accueil;        for i in 1 2 3 4 5 6 7; do key DPAD_DOWN 0.4; done; key DPAD_CENTER 2
-  etape "etape 3" || return; shot 00-assistant-3-boutons;        for i in 1 2 3 4 5 6 7 8 9 10; do key DPAD_DOWN 0.4; done; key DPAD_CENTER 2
-  etape "etape 4" || return; shot 00-assistant-4-cles;           key DPAD_CENTER 2    # Continuer (sélectionné d'office)
-  etape "etape 5" || return; shot 00-assistant-5-pret;           key DPAD_DOWN; key DPAD_CENTER 2   # Terminer
+  etape "etape 1" || return 0; shot 00-assistant-1-profil;         key DPAD_DOWN; key DPAD_DOWN; key DPAD_CENTER 2   # Continuer (prénom vide)
+  etape "etape 2" || return 0; shot 00-assistant-2-accueil;        for i in 1 2 3 4 5 6 7; do key DPAD_DOWN 0.4; done; key DPAD_CENTER 2
+  etape "etape 3" || return 0; shot 00-assistant-3-boutons;        for i in 1 2 3 4 5 6 7 8 9 10 11; do key DPAD_DOWN 0.4; done; key DPAD_CENTER 2
+  etape "etape 4" || return 0; shot 00-assistant-4-cles;           key DPAD_CENTER 2    # Continuer (sélectionné d'office)
+  etape "etape 5" || return 0; shot 00-assistant-5-pret;           key DPAD_DOWN; key DPAD_CENTER 2   # Terminer
 }
 if etape "etape 0"; then
   assistant
@@ -61,5 +61,8 @@ adb logcat -d > "$OUT/logcat.txt"
 if grep -E "FATAL EXCEPTION|ANR in $PKG" "$OUT/logcat.txt" | grep -q "$PKG"; then
   echo "ÉCHEC : plantage ou ANR dans le journal"; grep -E -A 20 "FATAL EXCEPTION|ANR in $PKG" "$OUT/logcat.txt" | head -80; exit 1
 fi
+grep "paysage: " "$OUT/logcat.txt" || { echo "ÉCHEC : aucun paysage chargé"; exit 1; }
+if grep -q "paysage: .*illisible" "$OUT/logcat.txt"; then echo "ÉCHEC : un paysage n'a pas pu être chargé"; exit 1; fi
 adb shell dumpsys meminfo $PKG | sed -n '1,12p' > "$OUT/memoire.txt" || true
+cat "$OUT/memoire.txt"
 echo "Parcours terminé sans erreur : $(ls "$OUT"/*.png | wc -l) captures dans $OUT/"

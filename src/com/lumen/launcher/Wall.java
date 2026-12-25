@@ -253,8 +253,11 @@ final class Wall {
     /** Un paysage à l'humeur du moment ; si la mémoire manque, le même en plus petit. */
     private SceneArt scene(WallItem item) {
         Mood m = mood();
+        long from = android.os.SystemClock.uptimeMillis();
         SceneArt a = SceneArt.load(ctx, item.path, m, sceneScale);
-        return a != null ? a : SceneArt.load(ctx, item.path, m, sceneScale / 2);
+        if (a == null) a = SceneArt.load(ctx, item.path, m, sceneScale / 2);
+        android.util.Log.i("Lumen", "paysage: " + item.path + (a == null ? " illisible" : " prêt en " + (android.os.SystemClock.uptimeMillis() - from) + " ms, échelle " + a.k)); // lu par tools/smoke.sh
+        return a;
     }
 
     private Bitmap decode(WallItem item) {
