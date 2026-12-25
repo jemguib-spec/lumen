@@ -2,6 +2,14 @@
 
 Chaque version a sa section « ## version ». `tools/publish.sh` publie le texte de la section dans la GitHub Release et dans `dist/latest.json` : c'est ce que la TV affiche dans Réglages › Système › Nouveautés.
 
+## 4.56.0
+
+**Une télécommande complète sur le téléphone.**
+
+- **Chaîne + et −** : à côté du volume, pour zapper dans ton appli de télé.
+- **Chiffres et couleurs** : le bouton « Chiffres » remplace le pavé par 0 à 9, rouge, vert, jaune, bleu, Guide et Info.
+- **Un code, une seule fois** : au premier appui, la TV affiche un code à recopier sur le téléphone. Ces touches passent ensuite dans les autres applis ; chaque appli décide de ce qu'elle en fait.
+
 ## 4.55.0
 
 **Des icônes nettes, un seul style, et la lumière du dehors.**

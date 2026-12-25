@@ -477,6 +477,9 @@ final class Prefs {
     /** Téléphone relié (PhonePairing), chiffré : il se reconnecte sans rescanner le QR code. Vide : aucun. */
     String phoneLink() { return Vault.open(sp.getString("phone_link", "")); }
     void setPhoneLink(String v) { sp.edit().putString("phone_link", Vault.seal(v)).apply(); }
+    /** Liaison avec le service de télécommande de Google (GoogleRemote), chiffrée. Vide : jamais relié. */
+    String tvRemote() { return Vault.open(sp.getString("tv_remote", "")); }
+    void setTvRemote(String v) { sp.edit().putString("tv_remote", Vault.seal(v)).apply(); }
     void forgetPhones() { put("trusted_phones", new HashSet<String>()); }
     /** Accès du téléphone : true = télécommande seulement (touches, texte, ouvrir une appli). */
     boolean phoneRemoteOnly() { return sp.getBoolean("phone_remote_only", false); }

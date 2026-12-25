@@ -2,7 +2,7 @@
    Les rares arrondis (pavé, vignettes) passent par ces jetons ; dans une vignette, rayon externe = rond du coin + marge. */
 :root{--pill:999px;--r-pad:40px;--r-line:2px;--side:24px;
   --bg:#0a0a12;--txt:#fff;--dim:rgba(255,255,255,.68);--off:rgba(255,255,255,.6);--line:rgba(255,255,255,.2);--soft:rgba(255,255,255,.08);--press:rgba(255,255,255,.16);
-  --hi:#fff;--onhi:#111216;--warm:#e8c37a;--red:#ff9b8f;--sky1:#2b2550;--sky2:#6b4560;color-scheme:dark}
+  --hi:#fff;--onhi:#111216;--warm:#e8c37a;--red:#ff9b8f;--k-red:#e5484d;--k-green:#3fa65a;--k-yellow:#e9b92c;--k-blue:#3f7fe0;--sky1:#2b2550;--sky2:#6b4560;color-scheme:dark}
 /* thème clair : suit le réglage du téléphone (usage de jour) */
 @media (prefers-color-scheme:light){
   :root{--bg:#f4f2f5;--txt:#15151c;--dim:rgba(21,21,28,.68);--off:rgba(21,21,28,.62);--line:rgba(21,21,28,.2);--soft:rgba(21,21,28,.06);--press:rgba(21,21,28,.13);
@@ -116,15 +116,30 @@ select option{background:var(--bg);color:var(--txt)}
 .k.right::after{transform:translate(-75%,-50%) rotate(45deg)}
 .k.okk,.k.okk:active{grid-area:2/2;border-radius:50%;background:var(--hi);color:var(--onhi);font-weight:600;font-size:23px;transition:transform .1s}
 .k.okk:active{transform:scale(.94)}
-.keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:10px}
+/* chiffres et couleurs : à la place du pavé, même surface */
+.nums{display:none;height:clamp(196px,calc(100vh - 540px),300px);margin-top:8px;border-radius:var(--r-pad);background:var(--soft);overflow:hidden;
+  grid-template:repeat(4,1fr)/repeat(4,1fr);user-select:none;-webkit-user-select:none}
+.digits .nums{display:grid}
+.digits .pad{display:none}
+.nums button{font-size:27px;font-weight:300;transition:background .12s;touch-action:manipulation}
+.nums button:active{background:var(--press)}
+.nums .w{font-size:15px;font-weight:500}
+.nums .c{display:grid;place-items:center}
+.nums .c::after{content:"";width:34px;height:12px;border-radius:var(--pill);background:var(--c)}
+.nums .red{--c:var(--k-red)}.nums .green{--c:var(--k-green)}.nums .yellow{--c:var(--k-yellow)}.nums .blue{--c:var(--k-blue)}
+.digits #numBtn{color:var(--warm)}
+.notv .tvk{display:none}
+.keys{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin-top:10px}
 .kb{height:70px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:14px;font-weight:500}
 .kb:active,.vol button:active{color:var(--warm)}
 .keys svg .f{fill:currentColor;stroke:none}
+.keys svg .d{stroke-width:3}
+.vols{display:flex;gap:18px}
+.vols .vol{flex:1;min-width:0}
 .vol{display:flex;align-items:center;margin-top:4px}
-.vol button{height:52px;width:52px;display:grid;place-items:center;flex:none}
-.vol .mid{flex:1;width:auto;display:flex;align-items:center;gap:14px;font-size:15px;color:var(--dim)}
-.vol .mid::before,.vol .mid::after{content:"";flex:1;height:1px;background:var(--line)}
-.vol .mid svg{width:20px;height:20px}
+.vol button{height:52px;width:44px;display:grid;place-items:center;flex:none}
+.vol .mid{flex:1;min-width:0;width:auto;display:flex;align-items:center;flex-direction:column;justify-content:center;gap:3px;font-size:14px;color:var(--dim)}
+.vol .mid svg{flex:none;width:20px;height:20px}
 #remoteHint{margin-top:14px}
 
 /* écrire sur la TV : le champ prend toute la page, le mot en très grand */
@@ -199,7 +214,7 @@ select option{background:var(--bg);color:var(--txt)}
 .sheet{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;align-items:flex-start;padding:84px var(--side) 0}
 .panel{width:100%}
 .panel h3{font-weight:200;font-size:40px;letter-spacing:-.035em}
-.panel input[type=password]{height:92px;font-size:44px;letter-spacing:.5em;margin-bottom:20px}
+.panel input{height:92px;font-size:44px;letter-spacing:.5em;margin-bottom:20px}
 .btn{height:56px;text-align:left;font-size:21px;font-weight:500}
 .btn.ghost{color:var(--dim);font-weight:400}
 

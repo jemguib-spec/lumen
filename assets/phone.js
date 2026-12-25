@@ -161,7 +161,7 @@ const hmac = (key, msg) => hex(hmacRaw(utf8(key), msg));
 // ---- Chiffrement des secrets (jeton Home Assistant, clés, code PIN, texte) : même calcul que
 // Seal.java. Clé tirée de celle du QR code ; flux HMAC-SHA256(clé, nonce ‖ n° de bloc).
 // Le résultat est ensuite signé comme le reste : impossible à modifier ou à rejouer.
-const SEALED = ['/api/ha', '/api/tmdb', '/api/pexels', '/api/pin', '/api/text'];
+const SEALED = ['/api/ha', '/api/tmdb', '/api/pexels', '/api/pin', '/api/text', '/api/tvlink/code'];
 function seal(text) {
   const key = hmacRaw(utf8(signKey), utf8('lumen-chiffrement'));
   const nonce = new Uint8Array(16); crypto.getRandomValues(nonce);
@@ -433,6 +433,9 @@ function wsPing() {
 }
 const wsReady = () => ws && ws.readyState === 1;
 function keyError(j) {
+  if (j.tvlink) { askTv(); return; }
+  if (j.tvdown) { toast(t('La TV ne répond pas à cette touche. Si ça continue, redémarre-la.')); return; }
+  if (j.home) { toast(t('Ouvre d’abord ton appli de télé')); return; }
   toast(j.sleep === false && j.service ? t('Veille : Android 9 minimum sur la TV')
     : j.service && !j.dpad ? t('Flèches hors de Lumen : Android 13 minimum sur la TV') : NEED_SERVICE);
 }
@@ -533,7 +536,55 @@ function renderShortcuts() {
   });
 }
 
+// ---- Chiffres et couleurs : le pavé laisse sa place, le choix est gardé d'une visite à l'autre
+function digits(on) {
+  $('remote').classList.toggle('digits', on);
+  $('numBtn').setAttribute('aria-pressed', on);
+  try { localStorage.setItem('lumen-digits', on ? '1' : ''); } catch (e) { }
+}
+$('numBtn').addEventListener('click', () => { if (navigator.vibrate) navigator.vibrate(8); digits(!$('remote').classList.contains('digits')); });
+try { if (localStorage.getItem('lumen-digits')) digits(true); } catch (e) { }
+
+// ---- Chaînes, chiffres, couleurs : la TV demande une fois un code, affiché à l'écran
+let tvStep = 0, tvBusy = false; // 0 : expliquer ; 1 : taper le code
+function tvShow(step, msg) {
+  tvStep = step;
+  $('tvMsg').textContent = msg;
+  $('tvIn').hidden = !step;
+  $('tvGo').textContent = step ? t('Valider') : t('Afficher le code');
+  if (step) { $('tvIn').value = ''; $('tvIn').focus(); }
+}
+function askTv() {
+  if (!$('tvSheet').hidden) return;
+  tvShow(0, t('Pour ces touches, la TV demande un code, une seule fois. Il va s’afficher sur la TV.'));
+  $('tvSheet').hidden = false;
+}
+$('tvCancel').addEventListener('click', () => { $('tvSheet').hidden = true; });
+$('tvForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (tvBusy) return;
+  const code = $('tvIn').value.trim();
+  if (tvStep && !/^[0-9a-fA-F]{6}$/.test(code)) { $('tvMsg').textContent = t('6 caractères : des chiffres et des lettres de A à F.'); return; }
+  tvBusy = true;
+  $('tvGo').disabled = true;
+  if (!tvStep) $('tvMsg').textContent = t('Regarde la TV…');
+  try {
+    const r = await api(tvStep ? '/api/tvlink/code' : '/api/tvlink/start', tvStep ? {method: 'POST', headers: {'Content-Type': 'text/plain'}, body: code} : {method: 'POST'});
+    const j = await r.json();
+    if (j.ok && tvStep) { $('tvSheet').hidden = true; toast(t('C’est relié : chaînes, chiffres et couleurs marchent')); load(); }
+    else if (j.ok) tvShow(1, t('Recopie le code affiché sur la TV.'));
+    else if (j.badcode) tvShow(1, t('Ce n’est pas le bon code. Vérifie-le sur la TV.'));
+    else tvShow(0, tvStep ? t('La TV a refermé le code. Demande-en un autre.') : t('La TV n’a pas répondu. Redémarre-la, puis réessaie.'));
+  } catch (x) { $('tvSheet').hidden = true; }
+  tvBusy = false;
+  $('tvGo').disabled = false;
+});
+
 function renderRemote() {
+  // sans le service de Google (Fire TV…), ces touches n'arriveraient nulle part : on ne les montre pas
+  const noTv = !(S.tv || {}).tvKeys;
+  $('remote').classList.toggle('notv', noTv);
+  if (noTv) $('remote').classList.remove('digits');
   const tv = S.tv || {}, h = $('remoteHint');
   let msg = '';
   if (!tv.home && !tv.remote) msg = t('Pour piloter les autres applis : sur la TV, Réglages › Téléphone › Télécommande dans les autres applis.');

@@ -40,13 +40,29 @@ final class PhoneGate {
 
     /** Touches acceptées depuis le téléphone (liste fermée). */
     static final List<String> KEYS = Collections.unmodifiableList(Arrays.asList(
-            "up", "down", "left", "right", "ok", "back", "home", "volup", "voldown", "mute", "play", "sleep"));
+            "up", "down", "left", "right", "ok", "back", "home", "volup", "voldown", "mute", "play", "sleep",
+            "chup", "chdown", "n0", "n1", "n2", "n3", "n4", "n5", "n6", "n7", "n8", "n9", "red", "green", "yellow", "blue", "guide", "info"));
+
+    /** Touches de télévision : code Android (KeyEvent.KEYCODE_…), ou -1 pour les autres touches. */
+    static int tvCode(String k) {
+        switch (k) {
+            case "chup": return 166;
+            case "chdown": return 167;
+            case "red": return 183;
+            case "green": return 184;
+            case "yellow": return 185;
+            case "blue": return 186;
+            case "guide": return 172;
+            case "info": return 165;
+            default: return k.length() == 2 && k.charAt(0) == 'n' ? 7 + k.charAt(1) - '0' : -1;
+        }
+    }
 
     /** Actions permises en « télécommande seulement ». */
     static final Set<String> REMOTE_ONLY = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
             "/api/state", "/api/icon", "/api/key", "/api/text", "/api/ping", "/api/launch", "/api/bye", "/api/name",
             "/api/closeapp", "/api/next", "/api/veille", "/api/ambiance", "/api/timer", "/api/pin", "/api/pickthumb",
-            "/api/duo", "/api/duo/start", "/api/duo/vote", "/api/duo/stop", "/api/duo/poster")));
+            "/api/tvlink/start", "/api/tvlink/code", "/api/duo", "/api/duo/start", "/api/duo/vote", "/api/duo/stop", "/api/duo/poster")));
 
     /** Images demandées par la page via <img> (pas d'en-tête possible) : lecture seule, sans signature ni limite. */
     static final Set<String> IMAGES = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
@@ -59,7 +75,7 @@ final class PhoneGate {
 
     /** Écritures dont le contenu est un secret : chiffré par la page (Seal), jamais accepté en clair. */
     static final Set<String> SEALED = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
-            "/api/ha", "/api/tmdb", "/api/pexels", "/api/pin", "/api/text")));
+            "/api/ha", "/api/tmdb", "/api/pexels", "/api/pin", "/api/text", "/api/tvlink/code")));
 
     static boolean post(HttpRequest r) { return "POST".equals(r.method); }
 

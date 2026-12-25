@@ -37,16 +37,42 @@
       <button class="k right" data-k="right" aria-label="Droite"></button>
       <button class="k down" data-k="down" aria-label="Bas"></button>
     </div>
+    <div class="nums" id="nums">
+      <button data-k="n1">1</button>
+      <button data-k="n2">2</button>
+      <button data-k="n3">3</button>
+      <button data-k="red" class="c red" aria-label="Rouge"></button>
+      <button data-k="n4">4</button>
+      <button data-k="n5">5</button>
+      <button data-k="n6">6</button>
+      <button data-k="green" class="c green" aria-label="Vert"></button>
+      <button data-k="n7">7</button>
+      <button data-k="n8">8</button>
+      <button data-k="n9">9</button>
+      <button data-k="yellow" class="c yellow" aria-label="Jaune"></button>
+      <button data-k="guide" class="w">Guide</button>
+      <button data-k="n0">0</button>
+      <button data-k="info" class="w">Info</button>
+      <button data-k="blue" class="c blue" aria-label="Bleu"></button>
+    </div>
     <div class="keys">
       <button class="kb" data-k="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span>Retour</span></button>
       <button class="kb" data-k="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5"/><path d="M6.5 10v9h11v-9"/></svg><span>Accueil</span></button>
       <button class="kb" data-k="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6.5v11l7.5-5.5z" class="f"/><path d="M16 6.5v11M20 6.5v11"/></svg><span>Lecture</span></button>
       <button class="kb" id="typeBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5h18v11H3z"/><path d="M7 10.5h.01M10.3 10.5h.01M13.7 10.5h.01M17 10.5h.01M8 14h8"/></svg><span>Écrire</span></button>
+      <button class="kb tvk" id="numBtn" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5.5h.01M12 5.5h.01M18 5.5h.01M6 12h.01M12 12h.01M18 12h.01M6 18.5h.01M12 18.5h.01M18 18.5h.01" class="d"/></svg><span>Chiffres</span></button>
     </div>
-    <div class="vol" role="group" aria-label="Volume">
-      <button data-k="voldown" aria-label="Baisser le volume"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button>
-      <button data-k="mute" aria-label="Couper le son" class="mid"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/></svg><span>Volume</span></button>
-      <button data-k="volup" aria-label="Monter le volume"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button>
+    <div class="vols">
+      <div class="vol" role="group" aria-label="Volume">
+        <button data-k="voldown" aria-label="Baisser le volume"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button>
+        <button data-k="mute" aria-label="Couper le son" class="mid"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/></svg><span>Volume</span></button>
+        <button data-k="volup" aria-label="Monter le volume"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button>
+      </div>
+      <div class="vol tvk" role="group" aria-label="Chaîne">
+        <button data-k="chdown" aria-label="Chaîne précédente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button>
+        <div class="mid"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5h17v11h-17zM8.5 3.5l3.5 4 3.5-4"/></svg><span>Chaîne</span></div>
+        <button data-k="chup" aria-label="Chaîne suivante"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button>
+      </div>
     </div>
     <p class="note small" id="remoteHint" hidden></p>
   </div>
@@ -232,6 +258,16 @@
     <p class="note" id="pinMsg">Nécessaire pour cette action.</p>
     <input type="password" id="pinIn" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" aria-label="Code PIN">
     <div class="pair"><button type="button" class="btn ghost" id="pinCancel">Annuler</button><button class="btn">Valider</button></div>
+  </form>
+</div>
+
+<!-- Touches de télévision : liaison avec la TV, une seule fois -->
+<div class="sheet" id="tvSheet" hidden>
+  <form class="panel" id="tvForm" autocomplete="off">
+    <h3>Chaînes et chiffres</h3>
+    <p class="note" id="tvMsg"></p>
+    <input type="text" id="tvIn" maxlength="6" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Code affiché par la TV" hidden>
+    <div class="pair"><button type="button" class="btn ghost" id="tvCancel">Annuler</button><button class="btn" id="tvGo"></button></div>
   </form>
 </div>
 
