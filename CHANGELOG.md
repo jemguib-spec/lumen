@@ -2,6 +2,15 @@
 
 Chaque version a sa section « ## version ». `tools/publish.sh` publie le texte de la section dans la GitHub Release et dans `dist/latest.json` : c'est ce que la TV affiche dans Réglages › Système › Nouveautés.
 
+## 4.55.0
+
+**Des icônes propres.**
+
+- **Plus de logos qui bavent** : quand l'icône s'ouvre sur ta vidéo en cours, seul le fond de la carte s'agrandit. Netflix et Crunchyroll sont nets.
+- **HDMI, AV et les autres entrées** ont de nouvelles icônes, dessinées pour Lumen, sans carré gris.
+- **Applis sans grande image** : la carte prend la couleur de l'icône, et le logo se pose directement dessus.
+- **Reflet au sol** : des coins lisses.
+
 ## 4.54.0
 
 **Des paysages bien plus vrais.**

@@ -1500,5 +1500,29 @@ public class LumenTests {
         int[] m = LogoCut.matte(flat, w, h);
         check("icônes : le logo se détache d'une bannière unie", m != null && (m[45 * w + 80] >>> 24) > 200 && (m[45 * w + 80] & 0xFFFFFF) == 0xFFFFFF && (m[10 * w + 10] >>> 24) < 20);
         check("icônes : une bannière trop chargée garde le nom de l'appli", LogoCut.matte(photo, w, h) == null);
+        // un logo qui touche le bord droit (Netflix, Crunchyroll) ne doit pas s'étirer avec la carte ouverte
+        int[] touch = new int[w * h], shade = new int[w * h];
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+            touch[y * w + x] = x > 20 && y > 30 && y < 60 ? 0xFFE50914 : 0xFFFFFFFF;
+            shade[y * w + x] = 0xFF000000 | y << 8;
+        }
+        int[] cut = LogoCut.matte(touch, w, h);
+        check("icônes : au repos aussi, le logo collé au bord est net", cut != null && (cut[45 * w + 10] >>> 24) < 20 && (cut[45 * w + 100] >>> 24) > 200);
+        LogoCut.clearEdge(touch, w, h);
+        LogoCut.clearEdge(shade, w, h);
+        LogoCut.clearEdge(photo, w, h);
+        boolean clean = true, kept = true, calm = true;
+        for (int y = 0; y < h; y++) {
+            clean &= touch[y * w + w - 1] == 0xFFFFFFFF;
+            kept &= shade[y * w + w - 1] == (0xFF000000 | y << 8);
+            if (y > 0) calm &= Math.abs((photo[y * w + w - 1] & 255) - (photo[(y - 1) * w + w - 1] & 255)) < 12;
+        }
+        check("icônes : un logo collé au bord ne bave pas", clean && touch[45 * w + w - 12] == 0xFFE50914);
+        check("icônes : le dégradé d'une bannière se prolonge tel quel, une photo en couleur calme", kept && calm);
+        int[] square = new int[64 * 64];
+        java.util.Arrays.fill(square, 0xFF2040A0);
+        for (int y = 24; y < 40; y++) for (int x = 24; x < 40; x++) square[y * 64 + x] = 0xFFFFFFFF;
+        square[0] = square[63] = 0; // coins arrondis
+        check("icônes : le carré uni d'une icône est reconnu, pas un logo sur du transparent", LogoCut.plate(square, 64, 64) == 0xFF2040A0 && LogoCut.plate(new int[64 * 64], 64, 64) == 0);
     }
 }
