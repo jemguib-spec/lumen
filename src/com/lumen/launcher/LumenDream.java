@@ -61,4 +61,6 @@ public class LumenDream extends DreamService implements Wall.Listener {
     @Override public void onWallShown(WallItem item, Bitmap backdrop) {
         ambient.setCaption(item);
     }
+
+    @Override public void onLight(Bitmap backdrop) { }
 }

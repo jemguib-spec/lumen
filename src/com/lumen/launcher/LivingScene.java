@@ -12,6 +12,7 @@ import android.graphics.RadialGradient;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
+import android.os.Build;
 import android.os.SystemClock;
 import android.view.View;
 
@@ -22,6 +23,8 @@ import java.util.Random;
  * étoiles, vraie lune, fenêtres allumées le soir ; la météo et la date y ajoutent leur part (voir
  * Mood). Les images viennent de SceneArt ; ici, on ne fait que les poser au bon endroit, 20 fois par
  * seconde (30 quand quelque chose va vite), sans rien allouer. S'arrête dès que le fond est caché.
+ * La lumière du jour avance de deux façons : le soleil, la lune, les étoiles et les fenêtres à chaque
+ * light(), les images par glide(), quelques secondes de fondu toutes les quelques minutes.
  */
 final class LivingScene extends View {
     /** Pause globale (Lumen en arrière-plan, appli ouverte…). */
@@ -33,8 +36,17 @@ final class LivingScene extends View {
     private static final float[] SCROLL = {1f, 1.9f, 2.9f, 5.2f, 8f};
     private static final int STRIPS = 80;
 
-    private final SceneArt a;
-    private final boolean animated, night, dusk;
+    /** Durée du passage d'une lumière à la suivante. */
+    static final long GLIDE_MS = 4000;
+
+    private SceneArt a;
+    /** Les images de la lumière précédente, le temps du fondu. */
+    private SceneArt was;
+    private long glideAt;
+    private float glide = 1;
+    private Light l;
+    private final boolean animated;
+    private boolean night;
     private final long t0 = SystemClock.uptimeMillis();
     private final Paint img = new Paint(Paint.FILTER_BITMAP_FLAG);
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -57,13 +69,11 @@ final class LivingScene extends View {
         super(c);
         a = art;
         this.animated = animated;
-        night = art.night();
-        dusk = art.period.equals("soir") || art.period.equals("aube");
         // la pluie et la neige tombent dans une autre vue : ce calque évite de redessiner le paysage à chaque goutte
         setLayerType(LAYER_TYPE_HARDWARE, null);
         Random r = new Random(7);
         for (int i = 0; i < tw.length; i += 4) {
-            tw[i] = r.nextFloat(); tw[i + 1] = (float) Math.pow(r.nextFloat(), 1.4) * (night ? .42f : .18f);
+            tw[i] = r.nextFloat(); tw[i + 1] = (float) Math.pow(r.nextFloat(), 1.4) * .42f;
             tw[i + 2] = r.nextFloat() * 6.28f; tw[i + 3] = .9f + r.nextFloat() * r.nextFloat() * 1.5f;
         }
         for (int i = 0; i < glint.length; i += 4) {
@@ -75,8 +85,7 @@ final class LivingScene extends View {
             fly[i] = r.nextFloat(); fly[i + 1] = .60f + r.nextFloat() * .22f; fly[i + 2] = r.nextFloat() * 6.28f; fly[i + 3] = .5f + r.nextFloat() * .6f;
         }
         for (int i = 0; i < rings.length; i += 3) rings[i + 2] = -r.nextFloat() * 1.6f;
-        int glow = art.period.equals("aube") ? 0xFFDDB4 : art.period.equals("soir") ? 0xFFC080 : art.mood.event == Mood.HALLOWEEN && night ? 0xE0A060 : night ? 0xA9BFEA : 0xFFF8E4;
-        sun.setShader(halo(glow));
+        light(art.light);
         lamp.setShader(halo(0xFFB45E));
         gleam.setShader(halo(0xFFFFFF));
         shade.setShader(new LinearGradient(0, .62f * H, 0, H, 0x0004060C, 0x9004060C, Shader.TileMode.CLAMP));
@@ -88,6 +97,53 @@ final class LivingScene extends View {
     }
 
     SceneArt art() { return a; }
+
+    /** Avance le soleil, la lune, les étoiles et les fenêtres, sans toucher aux images. */
+    void light(Light now) {
+        l = now;
+        night = l.alt < -7; // plus aucune lueur du soleil : c'est la lune qui éclaire
+        int moon = a.mood.event == Mood.HALLOWEEN ? 0xE0A060 : 0xA9BFEA;
+        sun.setShader(halo((night ? moon : l.tint(moon, 0xFFFFA070, 0xFFFFD0A0, 0xFFFFB878, 0xFFFFF8E4)) & 0xFFFFFF));
+        if (!animated) invalidate();
+    }
+
+    /**
+     * Le même paysage, un peu plus tard : ses images prennent la place des précédentes en fondu, sans que
+     * les nuages ni l'eau ne sautent. Elles partent d'abord une à une vers la puce graphique : pas d'à-coup.
+     */
+    void glide(final SceneArt next) {
+        finishGlide();
+        final Bitmap[] b = {next.sky, next.clouds, next.water, next.moon};
+        final int n = b.length + next.layers.length;
+        final SceneArt from = a;
+        for (int i = 0; i < n; i++) {
+            final Bitmap one = i < b.length ? b[i] : next.layers[i - b.length];
+            if (one != null && animated && Build.VERSION.SDK_INT >= 24) postDelayed(new Runnable() {
+                @Override public void run() { if (a == next && !one.isRecycled()) one.prepareToDraw(); }
+            }, 100 * i);
+        }
+        was = from;
+        a = next;
+        glide = 0;
+        glideAt = SystemClock.uptimeMillis() + (animated ? 100 * n : 0);
+        if (!animated) finishGlide();
+        invalidate();
+    }
+
+    private void finishGlide() {
+        glide = 1;
+        if (was == null) return;
+        final SceneArt old = was;
+        was = null;
+        postDelayed(new Runnable() { @Override public void run() { old.recycle(); } }, 200); // l'image à l'écran s'en sert peut-être encore
+    }
+
+    /** Libère toutes les images. */
+    void recycle() {
+        if (was != null) was.recycle();
+        was = null;
+        a.recycle();
+    }
 
     /** Reprend l'animation après une pause. */
     void resume() { if (animated && isShown()) again(SLOW_MS); }
@@ -101,6 +157,10 @@ final class LivingScene extends View {
         int w = getWidth(), h = getHeight();
         if (w == 0 || h == 0 || a.sky.isRecycled()) return;
         t = animated ? (SystemClock.uptimeMillis() - t0) / 1000f : 0;
+        if (was != null) {
+            glide = Light.ease(0, 1, (SystemClock.uptimeMillis() - glideAt) / (float) GLIDE_MS);
+            if (glide >= 1) finishGlide();
+        }
         float s = Math.max(w / W, h / H);
         c.save();
         c.translate((w - W * s) / 2, (h - H * s) / 2);
@@ -109,6 +169,20 @@ final class LivingScene extends View {
         scene(c);
         c.restore();
         if (animated && !paused && isShown()) again(fast ? FAST_MS : SLOW_MS);
+    }
+
+    /** Pose l'image du moment dans dst ; pendant un fondu, l'ancienne est dessous et la nouvelle vient. */
+    private void both(Canvas c, Bitmap old, android.graphics.ColorFilter oldTone, Bitmap now, android.graphics.ColorFilter tone, float alpha) {
+        if (was != null && old != null) {
+            img.setColorFilter(oldTone);
+            img.setAlpha((int) (255 * (alpha >= 1 ? 1 : alpha * (1 - glide)))); // un calque plein reste plein : rien ne transparaît
+            c.drawBitmap(old, null, dst, img);
+            alpha *= glide;
+        }
+        if (now == null || alpha <= .004f) return;
+        img.setColorFilter(tone);
+        img.setAlpha((int) (255 * alpha));
+        c.drawBitmap(now, null, dst, img);
     }
 
     private void scene(Canvas c) {
@@ -124,35 +198,42 @@ final class LivingScene extends View {
         if (a.front == 0 && a.water != null) water(c);
         if (a.waterY > 0) mist(c, 0);
         flock(c);
-        if (a.mood.event == Mood.LUCIOLES && (night || a.period.equals("soir")) && a.mood.falling == Mood.DRY) fireflies(c);
+        if (a.mood.event == Mood.LUCIOLES && l.alt < 1 && a.mood.falling == Mood.DRY) fireflies(c);
     }
 
     // ------------------------------------------------------------------ ciel
 
     private void sky(Canvas c) {
-        img.setAlpha(255);
-        img.setColorFilter(a.skyTone);
         dst.set(0, 0, W, a.sky.getHeight() / a.k);
-        c.drawBitmap(a.sky, null, dst, img);
+        both(c, was == null ? null : was.sky, was == null ? null : was.skyTone, a.sky, a.skyTone, 1);
         float open = 1 - a.mood.overcast;
 
         // soleil ou lune : un halo qui respire à peine
         float breathe = (float) Math.sin(t * .3f);
+        float dark = l.dark();
+        if (dark > 0) stars(c, open * dark);
         if (night) {
             float m = a.moonLight() * open;
-            spot(c, sun, a.moonX() * W, a.moonY() * H, (a.mood.event == Mood.HALLOWEEN ? 420 : 330) + 8 * breathe, (.06f + .30f * m));
-            stars(c, open);
+            spot(c, sun, a.moonX(l) * W, a.moonY(l) * H, (a.mood.event == Mood.HALLOWEEN ? 420 : 330) + 8 * breathe, (.06f + .30f * m) * dark);
             if (a.moon != null) {
-                float r = a.moonRadius();
+                float r = a.moonRadius(), x = a.moonX(l) * W, y = a.moonY(l) * H;
                 img.setColorFilter(null);
-                img.setAlpha((int) (255 * Math.min(1, open * 1.3f)));
-                dst.set(a.moonX() * W - r, a.moonY() * H - r, a.moonX() * W + r, a.moonY() * H + r);
+                img.setAlpha((int) (255 * Math.min(1, open * 1.3f) * Math.min(1, dark * 2)));
+                dst.set(x - r, y - r, x + r, y + r);
                 c.drawBitmap(a.moon, null, dst, img);
             }
             shooting(c, open);
         } else {
-            spot(c, sun, a.sunX * W, a.sunY * H, 430 + 14 * breathe, (.20f + .04f * breathe) * open);
-            if (dusk) stars(c, open * .4f);
+            float x = a.sunX(l) * W, y = a.sunY(l) * H, low = l.disc() * open;
+            spot(c, sun, x, y, 430 + 14 * breathe, (.20f + .04f * breathe) * open * Light.ease(-4, 0, l.alt));
+            spot(c, sun, x, y, 170, .75f * l.blaze() * open);
+            spot(c, gleam, x, y, 78, l.blaze() * (1 - l.disc()) * open);
+            if (low > .01f) { // le soleil : plus rouge et un peu écrasé au ras de l'horizon
+                float up = Light.ease(-1, 5, l.alt), r = 31 - 4 * up;
+                p.setColor((int) (255 * low) << 24 | SceneArt.mix(0xFFD79A, 0xFFF6E0, up) & 0xFFFFFF);
+                dst.set(x - r, y - r * (.95f + .05f * up), x + r, y + r * (.95f + .05f * up));
+                c.drawOval(dst, p);
+            }
         }
         if (a.mood.event == Mood.REVEILLON || a.mood.event == Mood.QUATORZE_JUILLET) fireworks(c);
 
@@ -160,10 +241,8 @@ final class LivingScene extends View {
         if (a.clouds != null) {
             // la nappe éclairée par le soleil du moment : un lent va-et-vient, pour que la lumière reste du bon côté
             float x = -.05f * W * (1 + (float) Math.sin(t * .012f * v));
-            img.setColorFilter(a.skyTone);
-            img.setAlpha((int) (255 * a.veil()));
             dst.set(x, 0, x + 1.1f * W, a.cloudBase * H);
-            c.drawBitmap(a.clouds, null, dst, img);
+            both(c, was == null ? null : was.clouds, was == null ? null : was.skyTone, a.clouds, a.skyTone, a.veil());
         }
         if (a.cover != null) {
             sheet(c, a.cover, a.cloudTone, 5f * v, 300, 2700, -40, 640, Math.min(1, a.mood.overcast * 1.05f));
@@ -196,15 +275,14 @@ final class LivingScene extends View {
     }
 
     private void stars(Canvas c, float open) {
-        float vis = open * (night ? 1 : .55f) * (1 - .35f * a.mood.clouds);
+        float vis = open * (1 - .35f * a.mood.clouds);
         if (vis <= .05f) return;
-        int n = night ? tw.length : tw.length / 4;
-        for (int i = 0; i < n; i += 4) {
+        for (int i = 0; i < tw.length; i += 4) {
             float q = .5f + .5f * (float) Math.sin(t * (.7f + tw[i + 3] * .5f) + tw[i + 2]);
             p.setColor((int) (vis * (70 + 185 * q)) << 24 | 0xF2F5FF);
             c.drawCircle(tw[i] * W, tw[i + 1] * H, tw[i + 3], p);
         }
-        if (night && a.mood.star) { // l'étoile de Noël : simplement plus vive, avec une fine croix de lumière
+        if (a.mood.star) { // l'étoile de Noël : simplement plus vive, avec une fine croix de lumière
             float x = .30f * W, y = .135f * H, q = .82f + .18f * (float) Math.sin(t * .9f);
             spot(c, gleam, x, y, 58, .34f * q * open);
             p.setColor((int) (150 * q * open) << 24 | 0xFFF6E2);
@@ -282,20 +360,18 @@ final class LivingScene extends View {
     // ------------------------------------------------------------------ relief, brume
 
     private void layer(Canvas c, int i) {
-        Bitmap b = a.layers[i];
+        Bitmap b = a.layers[i], old = was == null ? null : was.layers[i];
+        android.graphics.ColorFilter tone = a.tones[i], oldTone = was == null ? null : was.tones[i];
         float y = a.tops[i], h = b.getHeight() / a.k;
-        img.setAlpha(255);
-        img.setColorFilter(a.tones[i]);
         float off = a.scrolls ? (t * SCROLL[Math.min(i, SCROLL.length - 1)]) % W : 0;
         dst.set(-off, y, W - off + (off > 0 ? 1 : 0), y + h);
-        c.drawBitmap(b, null, dst, img);
-        if (off > 0) { dst.set(W - off, y, 2 * W - off, y + h); c.drawBitmap(b, null, dst, img); }
+        both(c, old, oldTone, b, tone, 1);
+        if (off > 0) { dst.set(W - off, y, 2 * W - off, y + h); both(c, old, oldTone, b, tone, 1); }
     }
 
     /** Nappes de brume entre deux plans : c'est elles qui donnent la profondeur. */
     private void mist(Canvas c, int i) {
-        boolean dawn = a.period.equals("aube");
-        float base = (dawn ? .42f : a.period.equals("jour") ? .20f : .28f) + .5f * a.mood.fog + (a.scrolls ? .2f : 0);
+        float base = l.pick(.28f, .36f, .42f, .28f, .20f) + .5f * a.mood.fog + (a.scrolls ? .2f : 0);
         float v = (3 + i * 2.4f) * (.7f + 2 * a.mood.wind), sway = 6 * (float) Math.sin(t * .11f + i * 2);
         float y = a.waterY > 0 ? a.waterY * H - 96 : a.tops[Math.min(i + 1, a.layers.length - 1)] + (a.scrolls ? 60 : 90) + i * 40;
         sheet(c, a.mist, a.mistTone, v, i * 700, 2400 - i * 300, y + sway, 190 + 40 * i, base);
@@ -311,9 +387,17 @@ final class LivingScene extends View {
     // ------------------------------------------------------------------ eau
 
     private void water(Canvas c) {
+        if (was != null && was.water != null) waves(c, was, 1);
+        waves(c, a, glide);
+        surface(c);
+    }
+
+    /** L'image de l'eau en bandes qui ondulent, avec la transparence alpha. */
+    private void waves(Canvas c, SceneArt a, float alpha) {
+        if (alpha <= .004f) return;
         float y0 = a.waterY * H, h = H - y0;
         int bw = a.water.getWidth(), bh = a.water.getHeight();
-        img.setAlpha(255);
+        img.setAlpha((int) (255 * alpha));
         img.setColorFilter(a.sea ? a.tones[Math.max(0, a.layers.length - 1)] : null); // le reflet du lac a déjà ses couleurs
         float gust = .6f + 1.6f * a.mood.wind;
         float prev = 0;
@@ -328,10 +412,17 @@ final class LivingScene extends View {
             c.drawBitmap(a.water, src, dst, img);
             prev = next;
         }
-        float open = 1 - a.mood.overcast;
-        float sx = (night ? a.moonX() : a.sunX) * W, power = night ? a.moonLight() * .7f : dusk ? .8f : .35f;
+    }
+
+    /** Ce qui brille et bouge à la surface. */
+    private void surface(Canvas c) {
+        float y0 = a.waterY * H, h = H - y0, open = 1 - a.mood.overcast;
+        // la lune la nuit ; sinon le soleil, bas puis au-dessus de l'image. La lumière s'éteint le temps de passer de l'un à l'autre
+        boolean noon = l.alt > 11;
+        float sx = (night ? a.moonX(l) : noon ? a.noonX() : a.sunX(l)) * W;
+        float power = night ? a.moonLight() * .7f * Light.ease(-7, -11, l.alt) : l.pick(0, .12f, .8f, .8f, .35f) * Light.ease(-6, -1, l.alt) * Light.ease(0, 2, Math.abs(l.alt - 11));
         p.setStrokeCap(Paint.Cap.ROUND);
-        int rgb = night ? (a.mood.event == Mood.HALLOWEEN ? 0xFFCB8A : 0xDCE6FF) : a.period.equals("jour") ? 0xFFFFFF : 0xFFE0BC;
+        int rgb = night ? (a.mood.event == Mood.HALLOWEEN ? 0xFFCB8A : 0xDCE6FF) : l.tint(0xFFDCE6FF, 0xFFFFD0B0, 0xFFFFE0BC, 0xFFFFE0BC, 0xFFFFFFFF) & 0xFFFFFF;
         if (!a.sea) { // la traînée de la lune ou du soleil sur le lac
             c.save();
             c.clipRect(0, y0, W, H);
@@ -359,7 +450,7 @@ final class LivingScene extends View {
             }
             p.setStyle(Paint.Style.FILL);
         }
-        if (!a.sea && a.dim()) reflections(c, y0);
+        if (!a.sea && l.lamps() > 0) reflections(c, y0);
         c.drawRect(0, y0, W, H, shade); // le bas s'assombrit : les mots de l'accueil s'y posent
     }
 
@@ -371,9 +462,9 @@ final class LivingScene extends View {
         for (int i = 0; i + 3 < a.windows.length; i += 4) {
             if (a.mood.event == Mood.HALLOWEEN && i != 4) continue;
             float q = .8f + .2f * (float) Math.sin(t * 1.7f + i);
-            stretch(c, lamp, a.windows[i] * W + 1.5f * (float) Math.sin(t * 1.2f + i), y0 + 26, 7, 52, (night ? .5f : .28f) * q);
+            stretch(c, lamp, a.windows[i] * W + 1.5f * (float) Math.sin(t * 1.2f + i), y0 + 26, 7, 52, .5f * lit(i / 4) * q);
         }
-        if (noel && a.tree.length == 3) stretch(c, lamp, a.tree[0] * W + 2 * (float) Math.sin(t * 1.1f), y0 + 34, 17, 92, night ? .42f : .24f);
+        if (noel && a.tree.length == 3) stretch(c, lamp, a.tree[0] * W + 2 * (float) Math.sin(t * 1.1f), y0 + 34, 17, 92, .42f * l.lamps());
         c.restore();
     }
 
@@ -381,26 +472,33 @@ final class LivingScene extends View {
 
     // ------------------------------------------------------------------ présence humaine
 
+    /** Force de la fenêtre n : le soir elles s'allument l'une après l'autre, le matin elles s'éteignent de même. */
+    private float lit(int n) {
+        float late = (n * 5 % 7) / 7f;
+        return Math.max(Light.ease(late * .75f, late * .75f + .25f, l.lamps()), a.mood.overcast > .6f ? .5f : 0);
+    }
+
     private void lights(Canvas c) {
         boolean noel = a.mood.event == Mood.NOEL || a.mood.event == Mood.REVEILLON;
-        boolean on = a.dim() || a.mood.overcast > .6f;
-        float power = night ? 1 : a.period.equals("soir") ? .8f : .5f;
-        if (on) for (int i = 0; i + 3 < a.windows.length; i += 4) {
+        float power = Math.max(l.lamps(), a.mood.overcast > .6f ? .5f : 0);
+        if (power > 0) for (int i = 0; i + 3 < a.windows.length; i += 4) {
             // Halloween : une seule fenêtre veille, et sa flamme tremble
             if (a.mood.event == Mood.HALLOWEEN && i != 4) continue;
             float q = a.mood.event == Mood.HALLOWEEN ? .75f + .25f * (float) (Math.sin(t * 7) * Math.sin(t * 3.1f)) : .94f + .06f * (float) Math.sin(t * .5f + i);
+            float on = lit(i / 4);
+            if (on <= .01f) continue;
             float x = a.windows[i] * W, y = a.windows[i + 1] * H, hw = Math.max(1, a.windows[i + 2] * W / 2), hh = Math.max(1.2f, a.windows[i + 3] * H / 2);
-            spot(c, lamp, x, y, 26, .42f * q * power);
-            p.setColor((int) (245 * q * Math.max(.7f, power)) << 24 | 0xFFD08A);
+            spot(c, lamp, x, y, 26, .42f * q * on);
+            p.setColor((int) (245 * q * on) << 24 | 0xFFD08A);
             c.drawRect(x - hw, y - hh, x + hw, y + hh, p);
         }
         if (a.waterY > 0 && (a.mood.winter || a.mood.autumn)) smoke(c);
-        if (noel && a.tree.length == 3) christmasTree(c, on ? Math.max(.75f, power) : .55f);
-        if (a.beacon.length == 2 && on) { // le phare : un éclat toutes les six secondes
+        if (noel && a.tree.length == 3) christmasTree(c, .55f + .45f * power);
+        if (a.beacon.length == 2 && power > .05f) { // le phare : un éclat toutes les six secondes
             float q = (t % 6) / 6, f = (float) Math.exp(-Math.pow((q - .5f) * 9, 2));
             float x = a.beacon[0] * W, y = a.beacon[1] * H;
             spot(c, lamp, x, y, 60 + 150 * f, (.22f + .5f * f) * power);
-            p.setColor((int) (150 + 105 * f) << 24 | 0xFFF0CC);
+            p.setColor((int) ((150 + 105 * f) * Math.min(1, power * 2)) << 24 | 0xFFF0CC);
             c.drawCircle(x, y, 2 + 1.4f * f, p);
         }
     }
@@ -412,7 +510,7 @@ final class LivingScene extends View {
             for (int k = 0; k < 9; k++) {
                 float q = (t * .045f + k / 9f + i * .37f) % 1;
                 float dx = 120 * a.mood.wind * q * q + (3 + 9 * q) * (float) Math.sin(q * 7 + t * .25f + i * 2);
-                spot(c, gleam, x + dx, y - 74 * q, 4 + 17 * q, (night ? .05f : .13f) * (float) Math.sin(Math.PI * Math.min(1, q + .12f)));
+                spot(c, gleam, x + dx, y - 74 * q, 4 + 17 * q, l.pick(.05f, .09f, .13f, .13f, .13f) * (float) Math.sin(Math.PI * Math.min(1, q + .12f)));
             }
         }
     }
@@ -420,7 +518,7 @@ final class LivingScene extends View {
     /** Le sapin du village : de petites lumières chaudes, qui respirent. Pas de couleurs, pas de guirlande. */
     private void christmasTree(Canvas c, float power) {
         float x = a.tree[0] * W, foot = a.tree[1] * H, h = a.tree[2] * H;
-        p.setColor(0xFF000000 | SceneArt.mix(0x101A18, a.air() & 0xFFFFFF, night ? .08f : .28f));
+        p.setColor(0xFF000000 | SceneArt.mix(0x101A18, a.air() & 0xFFFFFF, l.pick(.08f, .18f, .28f, .28f, .28f)));
         wing.rewind();
         for (int k = 0; k < 4; k++) {
             float top = foot - h + k * h * .2f, bot = foot - h + (k + 1.7f) * h * .235f, half = h * (.09f + .065f * k);
@@ -443,14 +541,14 @@ final class LivingScene extends View {
 
     /** Un vol au loin, rare : des oiseaux à l'aube, le jour et le soir ; à Halloween, des chauves-souris qui passent devant la lune. */
     private void flock(Canvas c) {
-        boolean bats = a.mood.event == Mood.HALLOWEEN && a.dim();
-        if (night && !bats || a.mood.overcast > .8f) return;
+        boolean bats = a.mood.event == Mood.HALLOWEEN && l.alt < 2;
+        if (l.alt < -4 && !bats || a.mood.overcast > .8f) return;
         float dur = bats ? 13 : 46, q = (t - flockAt) / dur;
         if (q > 1) { flockAt = t + (bats ? 14 + rnd.nextFloat() * 20 : 60 + rnd.nextFloat() * 90); return; }
-        if (q < 0) { flockY = bats ? a.moonY() + .01f + rnd.nextFloat() * .04f : .12f + rnd.nextFloat() * .14f; flockDir = rnd.nextBoolean() ? 1 : -1; return; }
+        if (q < 0) { flockY = bats ? a.moonY(l) + .01f + rnd.nextFloat() * .04f : .12f + rnd.nextFloat() * .14f; flockDir = rnd.nextBoolean() ? 1 : -1; return; }
         fast = true;
         float x0 = flockDir > 0 ? -160 + q * (W + 320) : W + 160 - q * (W + 320), y0 = flockY * H - (bats ? 60 : 36) * q;
-        p.setColor(bats ? 0xE60A0A12 : (a.period.equals("jour") ? 0x9A22303C : 0xB41C1826));
+        p.setColor(bats ? 0xE60A0A12 : (l.alt > 8 ? 0x9A22303C : 0xB41C1826));
         p.setStyle(bats ? Paint.Style.FILL : Paint.Style.STROKE);
         p.setStrokeWidth(1.7f);
         int n = bats ? 9 : 11;

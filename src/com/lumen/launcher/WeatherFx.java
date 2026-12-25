@@ -21,20 +21,26 @@ final class WeatherFx extends View {
     private final float[][] lines = new float[DEPTHS][MAX / DEPTHS * 4];
     private final Random rnd = new Random(5);
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final int kind, count, rainTint, snowTint;
+    private final int kind, count;
+    private int rainTint, snowTint;
     private final float wind;
     private int w, h;
     private float unit = 1, t;
     private long last;
 
-    WeatherFx(Context c, Mood mood, String period) {
+    WeatherFx(Context c, Mood mood, Light light) {
         super(c);
         kind = mood.falling;
         wind = mood.wind;
-        rainTint = period.equals("nuit") ? 0x8FA3C8 : 0xDCE4F0;
-        snowTint = period.equals("nuit") ? 0xC6D3EE : period.equals("soir") ? 0xFFE6DE : 0xFFFFFF;
+        light(light);
         count = kind == Mood.RAIN || kind == Mood.STORM ? MAX : kind == Mood.DRIZZLE ? 120 : kind == Mood.SNOW ? 180 : kind == Mood.FLURRY ? 66 : 0;
         last = SystemClock.uptimeMillis();
+    }
+
+    /** La pluie et la neige prennent la lumière du moment. */
+    void light(Light l) {
+        rainTint = l.tint(0xFF8FA3C8, 0xFFB0BEDC, 0xFFDCE4F0, 0xFFDCE4F0, 0xFFDCE4F0) & 0xFFFFFF;
+        snowTint = l.tint(0xFFC6D3EE, 0xFFDCE2F4, 0xFFFFFFFF, 0xFFFFE6DE, 0xFFFFFFFF) & 0xFFFFFF;
     }
 
     /** Une seule relance en attente, même après plusieurs reprises. */

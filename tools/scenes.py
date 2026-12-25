@@ -1,13 +1,15 @@
 """
-Paysages Lumen : 4 scènes (crêtes, lac, horizon, vallée) x 4 moments, rendues ici en calques puis
-animées sur la TV par LivingScene.java. Rien n'est photographié : le relief est calculé (terrain.py).
+Paysages Lumen : 4 scènes (crêtes, lac, horizon, vallée) x 5 lumières, rendues ici en calques puis
+animées sur la TV par LivingScene.java, qui glisse d'une lumière à l'autre avec le vrai soleil
+(Light.java). Rien n'est photographié : le relief est calculé (terrain.py).
 
     pip install numpy scipy numba pillow
     python3 tools/scenes.py [scène…]      # sans argument : tout, plus les nuages et la brume
 
 Écrit assets/paysages/<scène>/ :
-  <moment>_ciel.jpg, <moment>_0.webp (lointain) … <moment>_n.webp (proche), neige_<k>.webp (manteau
-  d'hiver, à teinter), plan.txt (positions que LivingScene doit connaître : soleil, lune, eau, fenêtres…)
+  <moment>_0.webp (lointain) … <moment>_n.webp (proche), <moment>_nuages.webp, neige_<k>.webp (manteau
+  d'hiver, à teinter), plan.txt (ce que la TV doit connaître : soleil, lune, eau, fenêtres, couleurs du ciel)
+Le ciel lui-même est peint sur la TV : le soleil s'y déplace.
 """
 import os, sys
 os.environ.setdefault('NUMBA_NUM_THREADS', '4')
@@ -21,7 +23,7 @@ W, H = 1920, 1080
 S = int(os.environ.get('FINESSE', 2))     # rendu en double, réduit ensuite : bords nets sans escalier (1 pour un essai rapide)
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'paysages')
 CACHE = os.environ.get('LUMEN_RELIEF', '/tmp/lumen-relief')
-PERIODS = ['aube', 'jour', 'soir', 'nuit']
+PERIODS = ['aube', 'jour', 'soir', 'nuit', 'bleue']     # bleue : l'heure bleue, avant l'aube et après le soir
 
 
 def rgb(*c): return np.array(c, np.float32) / 255
@@ -41,21 +43,30 @@ P = {
     'nuit': dict(sky=[(0, rgb(5, 9, 24)), (.3, rgb(14, 24, 52)), (.52, rgb(36, 56, 94)), (1, rgb(42, 62, 100))],
                  sun=(.72, .19), glow=rgb(150, 178, 230), glowk=.20, light=(.62, .16, .55), sunc=rgb(150, 180, 235) * .52,
                  amb=rgb(40, 58, 104) * .42, haze=rgb(34, 52, 90), sky_haze=.3, dark=rgb(3, 6, 14)),
+    # le soleil est sous l'horizon : plus d'ombres, tout vient du ciel. Sert matin et soir, donc aucun côté n'est plus clair
+    'bleue': dict(sky=[(0, rgb(14, 26, 62)), (.22, rgb(34, 56, 104)), (.40, rgb(86, 104, 148)), (.52, rgb(176, 146, 152)), (1, rgb(196, 156, 150))],
+                  sun=(.5, .70), glow=rgb(255, 176, 124), glowk=.62, light=(.05, .10, 1.), sunc=rgb(118, 134, 190) * .42,
+                  amb=rgb(84, 106, 164) * .56, haze=rgb(92, 104, 144), sky_haze=.4, dark=rgb(10, 15, 27)),
 }
 
 
 # chaque paysage a son ciel : place du soleil ou de la lune, d'où vient la lumière, et parfois ses teintes
+# derrière une montagne, l'horizon est caché : la lueur de l'heure bleue doit monter plus haut pour se voir
+HAUT = dict(sky=[(0, rgb(16, 30, 70)), (.14, rgb(38, 62, 114)), (.29, rgb(98, 116, 160)), (.41, rgb(190, 158, 162)), (1, rgb(204, 164, 156))])
 OWN = {
-    'cretes': dict(aube=dict(sun=(-.04, .40), light=(-.80, -.24, .30), sunc=rgb(255, 166, 128) * 1.75, glowk=.65),     # les sommets s'allument face au levant
+    'cretes': dict(bleue=HAUT,
+                   aube=dict(sun=(-.04, .40), light=(-.80, -.24, .30), sunc=rgb(255, 166, 128) * 1.75, glowk=.65),     # les sommets s'allument face au levant
                    jour=dict(sun=(.92, -.08), light=(.66, -.10, .52)),
                    soir=dict(sun=(.70, .40), light=(.52, .60, .24)),
                    nuit=dict(sun=(.74, .17), light=(.60, -.10, .50))),
-    'lac': dict(aube=dict(sun=(.60, .47), light=(.80, .22, .27), sky=[(0, rgb(44, 70, 118)), (.22, rgb(98, 124, 164)), (.40, rgb(206, 176, 176)), (.54, rgb(252, 208, 170)), (1, rgb(252, 214, 184))], haze=rgb(200, 182, 188)),
+    'lac': dict(bleue=HAUT,
+                aube=dict(sun=(.60, .47), light=(.80, .22, .27), sky=[(0, rgb(44, 70, 118)), (.22, rgb(98, 124, 164)), (.40, rgb(206, 176, 176)), (.54, rgb(252, 208, 170)), (1, rgb(252, 214, 184))], haze=rgb(200, 182, 188)),
                 jour=dict(sun=(.12, -.06), light=(-.66, -.10, .55)),
                 soir=dict(sun=(1.03, .42), light=(.80, -.26, .27), sunc=rgb(255, 138, 92) * 1.8, sky=[(0, rgb(36, 42, 88)), (.2, rgb(82, 70, 122)), (.38, rgb(188, 112, 128)), (.54, rgb(250, 168, 128)), (1, rgb(250, 180, 140))], haze=rgb(188, 124, 128)),
                 nuit=dict(sun=(.44, .15), light=(-.55, -.10, .52))),
     'horizon': dict(aube=dict(sun=(.60, .525), light=(.30, .70, .22)), soir=dict(sun=(.38, .515), light=(-.40, .72, .20)), nuit=dict(sun=(.55, .20), light=(.3, .3, .55))),
-    'vallee': dict(aube=dict(sun=(.34, .40), light=(-.50, .52, .30), glowk=.7),
+    'vallee': dict(bleue=dict(light=(.42, .34, .46), sunc=rgb(118, 134, 190) * .7),
+                   aube=dict(sun=(.34, .40), light=(-.50, .52, .30), glowk=.7),
                    jour=dict(sun=(.80, -.04), light=(.62, .20, .52)),
                    soir=dict(sun=(.70, .43), light=(.60, .52, .24), glow=rgb(255, 196, 116)),
                    nuit=dict(sun=(.64, .15), light=(.45, .30, .55))),
@@ -80,19 +91,6 @@ def sun_glow(p, w, h, wide):
     return np.exp(-(d / wide) ** 1.25)[..., None]
 
 
-def make_sky(p, name, disc=False):
-    v = np.mgrid[0:H, 0:W][0] / H
-    img = ramp(p['sky'], v)
-    k = 0 if name == 'nuit' else p['glowk']            # la nuit, le halo suit la vraie lune (LivingScene)
-    g = sun_glow(p, W, H, .42) * k + sun_glow(p, W, H, .10) * k * .75
-    img = img + (p['glow'] - img) * g.clip(0, 1)
-    if name == 'nuit': img = img + milky_way()
-    if disc and k:                                     # le soleil lui-même, posé sur l'horizon
-        y, x = np.mgrid[0:H, 0:W].astype(np.float32); d = np.hypot(x - p['sun'][0] * W, (y - p['sun'][1] * H) * 1.04)
-        img = img + (np.minimum(p['glow'] * 1.25, 1) * np.array([1, .97, .88]) - img) * smooth(33, 30, d)[..., None]
-    return img
-
-
 def milky_way():
     """La Voie lactée, à peine : un voile en travers du ciel, creusé de poussières sombres."""
     y, x = np.mgrid[0:H, 0:W].astype(np.float32) / H; r = np.random.default_rng(77)
@@ -108,6 +106,7 @@ def milky_way():
 CLOUD = {  # lumière reçue, ombre propre
     'aube': (rgb(255, 206, 178), rgb(126, 112, 150)), 'jour': (rgb(255, 255, 255), rgb(150, 172, 200)),
     'soir': (rgb(255, 168, 112), rgb(104, 68, 108)), 'nuit': (rgb(86, 106, 150), rgb(20, 28, 52)),
+    'bleue': (rgb(150, 146, 184), rgb(48, 58, 98)),
 }
 # hauteur de l'horizon des nuages, taille, étirement, seuil, douceur, sens des traînées
 KINDS = {'cretes': (.50, .17, 1.5, .10, .62, .5), 'lac': (.56, .30, 2.2, .04, .60, -.35), 'horizon': (.60, .11, 3.4, .06, .70, .25), 'vallee': (.52, .13, 4.5, .06, .80, -.6)}
@@ -132,7 +131,7 @@ def clouds(p, scene, q, seed):
     lod = 1 / (hy + .02 - v)                                      # au loin, les détails se fondent
     D = at(px, py); shade = sum(at(px + dx * k * 9, py + dy * k * 9) for k in range(1, 9)) / 8
     T = np.exp(-shade * 2.3 - D * .5); g = np.exp(-((np.hypot((u + .5 - p['sun'][0]) * 1.78, (v - p['sun'][1]) * 1.3)) / .42) ** 1.3)
-    lit, dark = CLOUD[q]; near = g * (0 if q in ('nuit', 'jour') else 1)
+    lit, dark = CLOUD[q]; near = g * (1 if q in ('aube', 'soir') else 0)
     c = dark + (lit - dark) * (T * 1.45 + .06).clip(0, 1)[..., None]
     c = c + (p['glow'] * 1.05 - c) * (near * T * .9).clip(0, 1)[..., None]
     c = c + (ramp(p['sky'], v) - c) * smooth(12, 34, lod)[..., None] * .75
@@ -310,6 +309,7 @@ def air(p, img, dist, alt, reach, low, lowk, even=False):
     g = lowk * np.exp(-(alt.clip(0) / low) ** 1.4) * smooth(.12, .7, dist / reach)
     f = (1 - (1 - f) * (1 - g))[..., None]
     if even: return img * (1 - f) + p['haze'] * f
+    if p['sun'][1] > .6: return img * (1 - f) + p['haze'] * f          # soleil couché : l'air n'a pas de côté
     c = p['haze'] + (p['glow'] - p['haze']) * sun_glow(p, ww, hh, .34) * min(1, p['glowk'] * 1.1)
     return img * (1 - f) + c * f
 
@@ -341,7 +341,7 @@ def ebb(c, *m, frm=.62, k=.80):
     return (c * f[..., None], *[x * f for x in m])
 
 
-def write(name, period, sky, lay, plan):
+def write(name, period, lay, plan):
     """lay : liste de (couleur, alpha, neige ou None, automne ou None), du lointain au proche."""
     d = f'{OUT}/{name}'; os.makedirs(d, exist_ok=True)
     # ce qu'un calque plus proche (ou l'eau) cache partout n'est pas gardé : autant de mémoire en moins sur la TV
@@ -354,7 +354,7 @@ def write(name, period, sky, lay, plan):
         a = np.repeat(alphas[k].min(1)[:, None], W, 1) if plan.get('defile') else alphas[k]
         if k < len(lay) - front: hid = 1 - (1 - hid) * (1 - a)
     rows = np.nonzero((1 - hid).max(1) > .01)[0]
-    save_jpg(sky[:min(H, int(rows[-1]) + 13)], f'{d}/{period}_ciel.jpg', len(period))
+    plan['ciel'] = min(H, int(rows[-1]) + 13)            # au-dessous, le relief cache toujours le ciel
     tops = []
     for k, (c, a, s, o) in enumerate(lay):
         top = save_layer(c, a, f'{d}/{period}_{k}.webp', end=ends[k]); tops.append(top)
@@ -367,7 +367,11 @@ def write(name, period, sky, lay, plan):
 def write_plan(name, plan):
     lines = [f"{k}={' '.join(str(round(float(x), 4)) for x in (v if isinstance(v, (list, tuple)) else [v]))}" for k, v in plan.items()]
     lines.append(f'nuages={KINDS[name][0] * .985:.4f}')
-    for q in PERIODS: lines.append('astre_%s=%s %s' % (q, *pal(name, q)['sun']))
+    n8 = lambda c: ' '.join(str(int(round(float(v) * 255))) for v in c)
+    for q in PERIODS:
+        p = pal(name, q); lines.append('astre_%s=%s %s' % (q, *p['sun']))
+        lines.append(f'ciel_{q}=' + ' '.join(f'{y} {n8(c)}' for y, c in p['sky']))        # couleurs de haut en bas
+        lines.append(f"halo_{q}={n8(p['glow'])} {0 if q == 'nuit' else p['glowk']}")       # la nuit, le halo suit la vraie lune
     open(f'{OUT}/{name}/plan.txt', 'w').write('\n'.join(lines) + '\n')
 
 
@@ -400,7 +404,7 @@ def cretes(periods):
         p = pal('cretes', q); plan = {}; L = layers_of(g, p, cam, cuts, p['dark']); near = [*ebb(L[1][0], *m[1], frm=.60), L[1][1]]; c, wi, au, a = near
         for k, (x, y, w) in enumerate(VILLAGE): cabin(c, a, wi, au, p, x, y, w, plan, k)
         plan['sapin'] = SAPIN
-        write('cretes', q, make_sky(p, q), [(L[0][0], L[0][1], *m[0]), (c, a, wi, au), bank(p, prof, clump, .20, 21, 0.)], plan)
+        write('cretes', q, [(L[0][0], L[0][1], *m[0]), (c, a, wi, au), bank(p, prof, clump, .20, 21, 0.)], plan)
         clouds(p, 'cretes', q, 5)
     write_plan('cretes', plan)
 
@@ -426,7 +430,7 @@ def lac(periods):
         a[cut] = 0; wi[cut] = 0; au[cut] = 0; L[0][1][cut] = 0
         n = bank(p, left, (np.where(u < .33, .9 * smooth(.33, .1, u), 0), .55), .30, 41, 0.)
         n[1][:, u > .335] *= n[1][:, u > .335] > 0
-        write('lac', q, make_sky(p, q), [(L[0][0], L[0][1], *m[0]), (c, a, wi, au), n], plan)
+        write('lac', q, [(L[0][0], L[0][1], *m[0]), (c, a, wi, au), n], plan)
         clouds(p, 'lac', q, 8)
     write_plan('lac', plan)
 
@@ -446,7 +450,7 @@ def sea(p, name, wy):
     c = ramp(p['sky'], up); fres = (.62 - .42 * t + sl * .10).clip(.08, .8)[..., None]
     out = c * fres * .88 + p['dark'] * .55 * (1 - fres)
     dx = (x / ww - p['sun'][0]); wid = .035 + .16 * t
-    gl = np.exp(-(dx / wid) ** 2) * smooth(.16, .75, sl + .28) * p['glowk'] * (1.25 - .75 * t)
+    gl = np.exp(-(dx / wid) ** 2) * smooth(.16, .75, sl + .28) * (0 if name == 'bleue' else p['glowk']) * (1.25 - .75 * t)
     if name == 'jour': gl *= .35
     out = out + p['glow'] * gl[..., None] * .9
     out *= (1 - .62 * smooth(.35, 1, t))[..., None]
@@ -474,7 +478,7 @@ def horizon(periods):
                 a[Y - h - 5 * S:Y - h, int(X * W * S - 2 * S):int(X * W * S + 2 * S)] = 1; c[Y - h - 5 * S:Y - h, int(X * W * S - 2 * S):int(X * W * S + 2 * S)] = p['dark']
                 plan['phare'] = [X, (Y - h - 2.5 * S) / H / S]
             lay.append((c, a, w, o))
-        write('horizon', q, make_sky(p, q, True), lay, plan); clouds(p, 'horizon', q, 3)
+        write('horizon', q, lay, plan); clouds(p, 'horizon', q, 3)
         s = down(sea(p, q, wy)); Image.fromarray((s.clip(0, 1) * 255).astype(np.uint8)).save(f'{OUT}/horizon/{q}_eau.webp', quality=80, method=6)
     write_plan('horizon', plan)
 
@@ -523,7 +527,7 @@ def vallee(periods):
         lay.append(cloud(low[1], 135., .505, 430, 1500, 2600., True))
         prof = .925 + .030 * np.cos(np.arange(W * S) / (W * S) * 2 * np.pi)
         lay.append(bank(p, prof, (np.full(W * S, .75), .7), .13, 51, 0.))
-        write('vallee', q, make_sky(p, q), lay, plan); clouds(p, 'vallee', q, 6)
+        write('vallee', q, lay, plan); clouds(p, 'vallee', q, 6)
     write_plan('vallee', plan)
 
 
@@ -536,6 +540,7 @@ def sheet(seed, w, h, fx, sq):
 
 
 def ciel(_):
+    save_jpg(milky_way()[:620], f'{OUT}/voie.jpg', 4, 84)          # ajoutée au ciel quand il fait vraiment nuit
     def put(l, a, name, q=70):
         px = np.dstack([l, l, l, a]).clip(0, 1); Image.fromarray((px * 255).astype(np.uint8), 'RGBA').save(f'{OUT}/{name}.webp', quality=q, method=6, alpha_quality=80)
     w, h = 1280, 480; v = np.linspace(0, 1, h)[:, None]

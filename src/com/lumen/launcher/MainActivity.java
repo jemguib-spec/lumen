@@ -451,6 +451,11 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         setCaption(item.title, item.credit);
     }
 
+    @Override public void onLight(Bitmap backdrop) {
+        Glass.setSource(backdrop);
+        if (!immersive.keepOver()) backdropChanged();
+    }
+
     /** Le fond visible a changé (diaporama, fond immersif) : couleurs accordées, verre, voile du bas. */
     void backdropChanged() {
         Bitmap b = Glass.backdrop();
