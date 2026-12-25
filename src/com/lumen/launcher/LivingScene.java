@@ -238,9 +238,9 @@ final class LivingScene extends View {
     private void camera() {
         if (!animated) return;
         double s = (SystemClock.uptimeMillis() - t0) / 1000.0, turn = 2 * Math.PI;
-        zoom = 1.08f + .09f * (float) (1 - Math.cos(turn * s / 2 / ((STAY_MS + TRIP_MS) / 1000.0)));
-        side = (float) (.78 * Math.sin(turn * s / 170) + .22 * Math.sin(turn * s / 71));
-        bob = 7 * (float) Math.sin(turn * s / 53);
+        zoom = 1.12f + .07f * (float) (1 - Math.cos(turn * s / 2 / ((STAY_MS + TRIP_MS) / 1000.0)));
+        side = (float) (.78 * Math.sin(turn * s / 125) + .22 * Math.sin(turn * s / 57));
+        bob = 7 * (float) Math.sin(turn * s / 47);
     }
 
     /** Le repère d'un plan : 0 = à l'infini, 1 = tout près. À refermer par c.restore(). */
