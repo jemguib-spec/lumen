@@ -1080,6 +1080,7 @@ function renderSettings() {
 }
 function renderWalls() {
   const g = $('wallGrid'); clear(g);
+  if (WALLS && WALLS.film) { $('wallNote').textContent = t('Un seul paysage sans fin : tu suis les oiseaux, il n’y a rien à choisir.'); return; }
   if (!WALLS || !WALLS.walls.length) { $('wallNote').textContent = t('Aucune photo pour l’instant : envoie-les depuis Mes photos et vidéos.'); return; }
   $('wallNote').textContent = WALLS.source + t(' · touche un fond pour le retirer de la rotation (ou le remettre).');
   WALLS.walls.forEach(x => {

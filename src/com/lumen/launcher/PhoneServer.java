@@ -1277,7 +1277,7 @@ final class PhoneServer {
                     case "sounds": pr.setSounds(b); break;
                     case "soundTheme": pr.setSoundTheme(v); break;
                     case "soundVolume": pr.setSoundVolume(v); break;
-                    case "living": pr.setLivingScenes(b); wall = true; break;
+                    case "living": pr.setLivingScenes(b); if (b) FilmView.retry(ctx); wall = true; break;
                     case "weatherFx": pr.setWeatherFx(b); break;
                     case "haButton": pr.setHaButton(b); break;
                     case "soundButton": pr.setSoundButton(b); break;
@@ -1310,7 +1310,7 @@ final class PhoneServer {
             j.put("id", w.id).put("title", w.title).put("video", w.kind == WallItem.VIDEO_FILE).put("hidden", hidden.contains(w.id));
             a.put(j);
         }
-        return new JSONObject().put("source", Prefs.SRC_NAMES[host.prefs().source()]).put("walls", a);
+        return new JSONObject().put("source", Prefs.SRC_NAMES[host.prefs().source()]).put("film", host.prefs().source() == Prefs.SRC_LUMEN && Library.flies(ctx, host.prefs())).put("walls", a);
     }
 
     /** Aperçu d'un fond (image embarquée, téléchargée ou vidéo), petite taille. */

@@ -47,6 +47,14 @@ final class Library {
         out.add(clouds(p));
     }
 
+    /** Le vol : tous les paysages d'un seul tenant, à suivre derrière les oiseaux (voir FilmView). */
+    static final String FILM = "lumen:vol";
+
+    private static WallItem film(String p) { return new WallItem(WallItem.SCENE, FILM, "paysages/lac/" + p, "Le vol · " + periodName(p), ""); }
+
+    /** Les paysages Lumen sont-ils le vol, sur cette TV et avec ces réglages ? Sinon, les paysages peints. */
+    static boolean flies(Context c, Prefs prefs) { return prefs.livingScenes() && FilmView.possible(c); }
+
     /** Liste des fonds, déjà filtrée des fonds masqués. Peut être vide (aucune photo envoyée). */
     static List<WallItem> build(Context c, Prefs prefs, Online online) {
         return build(c, prefs, online, prefs.source());
@@ -70,6 +78,7 @@ final class Library {
         String now = period();
         boolean follow = prefs.followTime();
         if (src == Prefs.SRC_LUMEN) {
+            if (flies(c, prefs)) { out.add(film(now)); return out; }
             for (String p : PERIODS) if (!follow || p.equals(now)) scenes(out, p);
         } else out.addAll(online.items(Online.MINE));
         Set<String> hidden = prefs.hiddenWalls();
@@ -88,8 +97,9 @@ final class Library {
     }
 
     /** Fonds de secours quand aucune photo n'a été envoyée : paysages Lumen du moment. */
-    static List<WallItem> fallback(Context c) {
+    static List<WallItem> fallback(Context c, Prefs prefs) {
         List<WallItem> out = new ArrayList<>();
+        if (flies(c, prefs)) { out.add(film(period())); return out; }
         scenes(out, period());
         Collections.shuffle(out);
         return out;

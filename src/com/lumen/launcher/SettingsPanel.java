@@ -389,7 +389,7 @@ final class SettingsPanel {
                 col.addView(rubric(a, card, L.t("Paysages Lumen"), new MainActivity.Value() {
                     @Override public String get() { return a.prefs.livingScenes() ? "Animés" : "Fixes"; }
                 }, PAYSAGES), a.rowLp());
-                col.addView(a.listRow(L.t("Choisir les fonds"), new MainActivity.Value() {
+                if (!a.wall.flying()) col.addView(a.listRow(L.t("Choisir les fonds"), new MainActivity.Value() {
                     @Override public String get() { return "Galerie"; }
                 }, new View.OnClickListener() {
                     @Override public void onClick(View v) {
@@ -412,7 +412,12 @@ final class SettingsPanel {
                 col.addView(toggle(a, L.t("Paysages Lumen animés"), new GlassUi.Bool() {
                     @Override public boolean get() { return a.prefs.livingScenes(); }
                 }, new Runnable() {
-                    @Override public void run() { a.prefs.setLivingScenes(!a.prefs.livingScenes()); a.wall.restart(); }
+                    @Override public void run() {
+                        boolean on = !a.prefs.livingScenes();
+                        a.prefs.setLivingScenes(on);
+                        if (on) FilmView.retry(a); // une TV qui avait renoncé au vol a droit à un nouvel essai
+                        a.wall.restart();
+                    }
                 }), a.rowLp());
                 if (a.weather.hasCity()) {
                     col.addView(toggle(a, L.t("Météo dans le paysage"), new GlassUi.Bool() {
@@ -432,7 +437,7 @@ final class SettingsPanel {
                 }, new Runnable() {
                     @Override public void run() { a.prefs.setSeasonal(!a.prefs.seasonal()); a.updateWeatherFx(); }
                 }), a.rowLp());
-                hint(a, col, L.t("La lumière suit le soleil de ta ville, du matin au soir ; animés, les nuages et l'eau bougent."));
+                hint(a, col, L.t("La lumière suit le soleil de ta ville, du matin au soir ; animés, tu suis les oiseaux d'un paysage à l'autre."));
                 break;
             }
             case FOND_AVANCE: {
@@ -444,7 +449,7 @@ final class SettingsPanel {
                 col.addView(a.listRow(L.t("Fond suivant"), null, new View.OnClickListener() {
                     @Override public void onClick(View v) { a.wall.next(); a.showNotice("Fond suivant"); }
                 }), a.rowLp());
-                col.addView(a.listRow(L.t("Masquer ce fond"), null, new View.OnClickListener() {
+                if (!a.wall.flying()) col.addView(a.listRow(L.t("Masquer ce fond"), null, new View.OnClickListener() {
                     @Override public void onClick(View v) {
                         WallItem c = a.wall.current();
                         if (c == null) return;

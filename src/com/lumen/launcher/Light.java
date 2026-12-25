@@ -25,24 +25,38 @@ final class Light {
     final float course;
     /** Hauteur où commence le plein jour, ce jour-là. */
     private final float high;
+    /** Hauteur du soleil à midi, ce jour-là. */
+    final float noon;
 
     private Light(int from, int to, float mix, float alt, boolean rising, float course, float high) {
         this.from = mix >= 1 ? to : from;
         this.to = mix <= 0 ? from : to;
         this.mix = this.from == this.to ? 0 : mix;
-        this.alt = alt; this.rising = rising; this.course = course; this.high = high;
+        this.alt = alt; this.rising = rising; this.course = course; this.high = high; noon = high >= DAY ? 30 : high / .75f;
     }
 
     /** La lumière qu'il fait à cet instant, là où est la TV. */
     static Light at(Calendar now) { return at(now, Sky.lat(), Sky.lon()); }
 
-    static Light at(Calendar now, double lat, double lon) {
+    /** Place du soleil : déclinaison, et écart à midi (0 à midi, négatif le matin), en degrés. */
+    private static double[] sun(Calendar now, double lon) {
         double ut = now.getTimeInMillis() / 3_600_000.0, days = ut / 24 - 10957.5; // depuis le 1er janvier 2000 à midi
         double g = Math.toRadians(357.529 + .98560028 * days), l = Math.toRadians(280.459 + .98564736 * days + 1.915 * Math.sin(g) + .020 * Math.sin(2 * g));
-        double tilt = Math.toRadians(23.436), dec = Math.asin(Math.sin(tilt) * Math.sin(l)), ra = Math.atan2(Math.cos(tilt) * Math.sin(l), Math.cos(l));
+        double tilt = Math.toRadians(23.436), ra = Math.atan2(Math.cos(tilt) * Math.sin(l), Math.cos(l));
         double sidereal = 18.697374558 + 24.06570982441908 * days;
-        double turn = Math.IEEEremainder(sidereal * 15 + lon - Math.toDegrees(ra), 360); // -180 à 180 : 0 à midi, négatif le matin
-        double p = Math.toRadians(lat);
+        return new double[]{Math.toDegrees(Math.asin(Math.sin(tilt) * Math.sin(l))), Math.IEEEremainder(sidereal * 15 + lon - Math.toDegrees(ra), 360)};
+    }
+
+    /** Direction du soleil : degrés depuis le sud, positifs vers l'ouest. */
+    static float azimuth(Calendar now, double lat, double lon) {
+        double[] s = sun(now, lon);
+        double p = Math.toRadians(lat), d = Math.toRadians(s[0]), h = Math.toRadians(s[1]);
+        return (float) Math.toDegrees(Math.atan2(Math.sin(h), Math.cos(h) * Math.sin(p) - Math.tan(d) * Math.cos(p)));
+    }
+
+    static Light at(Calendar now, double lat, double lon) {
+        double[] s = sun(now, lon);
+        double dec = Math.toRadians(s[0]), turn = s[1], p = Math.toRadians(lat);
         double alt = Math.toDegrees(Math.asin(Math.sin(p) * Math.sin(dec) + Math.cos(p) * Math.cos(dec) * Math.cos(Math.toRadians(turn))));
         double noon = 90 - Math.abs(lat - Math.toDegrees(dec));
         double after = turn < 0 ? turn + 180 : turn - 180; // écart à minuit
