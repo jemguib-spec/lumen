@@ -57,7 +57,7 @@ final class Veille {
     List<View> homeParts() {
         List<View> out = new ArrayList<>();
         out.add(a.captionBox);
-        out.addAll(a.line.parts());
+        out.addAll(a.rows.parts());
         return out;
     }
 

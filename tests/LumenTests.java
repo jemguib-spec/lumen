@@ -1120,10 +1120,13 @@ public class LumenTests {
         java.util.Set<String> backupBools = new java.util.HashSet<>(java.util.Arrays.asList(Backup.BOOLS));
         for (String k : HomeButtons.prefKeys()) if (!Profiles.personal(k) || !backupBools.contains(k)) btnOk = false;
         check("boutons de l'accueil : un nom et un réglage par bouton, propres au profil et sauvegardés", btnOk && btnKeys.size() == HomeButtons.IDS.length);
-        check("boutons de l'accueil : Maison et Sons gardent leur ancien réglage, masqués par défaut",
+        check("boutons de l'accueil : Maison et Sons gardent leur ancien réglage ; par défaut, l'essentiel",
                 HomeButtons.prefKey(HomeButtons.HOUSE).equals("ha_button") && HomeButtons.prefKey(HomeButtons.SOUNDS).equals("sound_button")
-                && !HomeButtons.byDefault(HomeButtons.HOUSE) && !HomeButtons.byDefault(HomeButtons.SOUNDS)
-                && HomeButtons.byDefault(HomeButtons.TV) && HomeButtons.byDefault(HomeButtons.PROFILES) && HomeButtons.byDefault(HomeButtons.SETTINGS));
+                && HomeButtons.byDefault(HomeButtons.HOUSE) && !HomeButtons.byDefault(HomeButtons.SOUNDS)
+                && !HomeButtons.byDefault(HomeButtons.TV) && !HomeButtons.byDefault(HomeButtons.APPS) && HomeButtons.byDefault(HomeButtons.SEARCH) && HomeButtons.byDefault(HomeButtons.PROFILES) && HomeButtons.byDefault(HomeButtons.SETTINGS));
+        filmTests();
+        doorTests();
+        logoTests();
         check("boutons de l'accueil : affiché seulement s'il est activé et utile", HomeButtons.shown(true, true) && !HomeButtons.shown(false, true) && !HomeButtons.shown(true, false));
         check("boutons de l'accueil : ordre à l'écran", HomeButtons.index(HomeButtons.NOTIFS) == 0 && HomeButtons.index(HomeButtons.SETTINGS) == HomeButtons.IDS.length - 1 && HomeButtons.index("x") == -1);
         check("recherche : « boutons » mène à la page des boutons de l'accueil", !SettingsIndex.search("boutons", 6).isEmpty() && SettingsIndex.search("boutons", 6).get(0).page == SettingsIndex.BOUTONS);
@@ -1429,5 +1432,73 @@ public class LumenTests {
 
         System.out.println(ok + " tests réussis, " + ko + " échec(s)");
         if (ko > 0) System.exit(1);
+    }
+
+    private static HomeAssistant.Entity ha(String id, String name, String state, int level, String area, String kind) {
+        HomeAssistant.Entity e = new HomeAssistant.Entity(id, name, state, level, 0, area, level >= 0 && id.startsWith("light."), kind.equals("groupe"));
+        if (!kind.equals("groupe")) e.kind = kind;
+        return e;
+    }
+
+    private static String all(java.util.List<String[]> reqs) {
+        StringBuilder b = new StringBuilder();
+        for (String[] r : reqs) b.append(r[0]).append(r[1]).append('\n');
+        return b.toString();
+    }
+
+    private static void filmTests() {
+        java.util.List<HomeAssistant.Entity> l = new java.util.ArrayList<>();
+        l.add(ha("light.salon", "Salon", "on", 80, "Salon", "groupe"));
+        l.add(ha("light.lampe", "Lampe", "on", 60, "Salon", ""));
+        l.add(ha("light.guirlande", "Guirlande", "on", -1, "Salon", ""));
+        l.add(ha("light.veilleuse", "Veilleuse", "on", 5, "Salon", ""));
+        l.add(ha("light.plafond", "Plafond", "off", 0, "Salon", ""));
+        l.add(ha("light.bebe", "Chambre bébé", "on", 20, "Chambre", ""));
+        l.add(ha("cover.volet", "Baie", "open", 100, "Salon", "shutter"));
+        l.add(ha("cover.volet_ferme", "Volet nord", "closed", 0, "Salon", ""));
+        l.add(ha("cover.volet_sud", "Volet sud", "open", 100, "Salon", ""));
+        l.add(ha("cover.garage", "Porte de garage", "open", 100, "Salon", "garage"));
+        l.add(ha("cover.portail", "Portail", "open", 100, "Salon", ""));
+        l.add(ha("cover.chambre", "Volet chambre", "open", 100, "Chambre", "shutter"));
+        check("soirée film : le salon deviné, une pièce choisie respectée, une pièce disparue ne touche à rien",
+                FilmPlan.room(l, "").equals("Salon") && FilmPlan.room(l, "Chambre").equals("Chambre") && FilmPlan.room(l, "Grenier").isEmpty() && FilmPlan.room(null, "").isEmpty());
+        String d = all(FilmPlan.dim(l, "Salon"));
+        check("soirée film : les ampoules allumées baissent, celles sans variateur s'éteignent", d.contains("turn_on{\"entity_id\":\"light.lampe\",\"brightness_pct\":10}")
+                && d.contains("turn_off{\"entity_id\":\"light.guirlande\"}"));
+        check("soirée film : jamais une lumière éteinte, déjà basse, d'une autre pièce, ni un groupe qui rallumerait les siennes",
+                !d.contains("plafond") && !d.contains("veilleuse") && !d.contains("bebe") && !d.contains("light.salon"));
+        String c = all(FilmPlan.close(l, "Salon"));
+        check("soirée film : les volets ouverts de la pièce se ferment, jamais un garage ni un portail", c.contains("cover.volet\"") && c.contains("cover.volet_sud")
+                && !c.contains("garage") && !c.contains("portail") && !c.contains("chambre") && !c.contains("volet_ferme"));
+        String u = all(FilmPlan.undim(l, "Salon"));
+        check("soirée film : la lumière revient comme avant", u.contains("light.lampe\",\"brightness_pct\":60") && u.contains("turn_on{\"entity_id\":\"light.guirlande\"}") && !u.contains("plafond"));
+        check("soirée film : sans pièce connue, rien n'est envoyé", FilmPlan.dim(l, "").isEmpty() && FilmPlan.close(l, "").isEmpty() && FilmPlan.undim(l, "").isEmpty());
+    }
+
+    private static void doorTests() {
+        java.util.List<String[]> cams = new java.util.ArrayList<>();
+        cams.add(new String[]{"camera.chambre_bebe", "Chambre bébé"});
+        check("sonnette : jamais une caméra au hasard", AlertPolicy.camera("", "event.sonnette", "Sonnette", cams).isEmpty());
+        cams.add(new String[]{"camera.jardin", "Jardin"});
+        cams.add(new String[]{"camera.entree", "Porte d'entrée"});
+        check("sonnette : la caméra de la porte est trouvée", AlertPolicy.camera("", "binary_sensor.carillon", "Carillon", cams).equals("camera.entree"));
+        cams.add(new String[]{"camera.g4_doorbell", "G4 Doorbell"});
+        check("sonnette : la caméra du même appareil passe devant", AlertPolicy.camera("", "event.g4_doorbell_sonnerie", "G4 Doorbell", cams).equals("camera.g4_doorbell"));
+        check("sonnette : la caméra choisie passe avant tout, un identifiant douteux est refusé", AlertPolicy.camera("camera.jardin", "event.sonnette", "", cams).equals("camera.jardin")
+                && AlertPolicy.camera("camera.x/../../api", "event.sonnette", "", cams).isEmpty() && !AlertPolicy.validCamera("light.salon"));
+    }
+
+    private static void logoTests() {
+        int w = 160, h = 90;
+        int[] flat = new int[w * h], photo = new int[w * h];
+        java.util.Random r = new java.util.Random(4);
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+            boolean logo = x > 50 && x < 110 && y > 35 && y < 55;
+            flat[y * w + x] = logo ? 0xFFE50914 : 0xFF101010;
+            photo[y * w + x] = 0xFF000000 | r.nextInt(0x1000000);
+        }
+        int[] m = LogoCut.matte(flat, w, h);
+        check("icônes : le logo se détache d'une bannière unie", m != null && (m[45 * w + 80] >>> 24) > 200 && (m[45 * w + 80] & 0xFFFFFF) == 0xFFFFFF && (m[10 * w + 10] >>> 24) < 20);
+        check("icônes : une bannière trop chargée garde le nom de l'appli", LogoCut.matte(photo, w, h) == null);
     }
 }

@@ -54,18 +54,18 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
     LinearLayout captionBox, clockBox;
     TextView captionTitle, captionCredit, notice;
     /** L'accueil : les mots, la ligne, les rangées, et ce qu'elles contiennent. */
-    LineHome line;
-    final LineRows lineRows = new LineRows(this);
+    HomeRows rows;
+    final HomeContent content = new HomeContent(this);
     FrameLayout wallLayer;
     View appsTint;
     Cinema cinema;
-    Tile soundButton, bellButton;
+    RoundButton soundButton, bellButton;
     /** Résumé de la maison sous la date (« 20,5° · 24 lumières »). */
     TextView houseSummaryText;
     /** Notifications des applis affichées sur l'accueil (voir NotifyService). */
     final NotifyUi notify = new NotifyUi(this);
 
-    /** Mots de la rangée Lumen, par identifiant (HomeButtons). */
+    /** Boutons ronds du haut, par identifiant (HomeButtons). */
     final java.util.Map<String, Tile> buttons = new java.util.HashMap<>();
     /** La TV a des entrées (HDMI, chaînes) : relu au retour sur l'accueil (appel système, pas à chaque image). */
     private boolean hasInputs;
@@ -76,14 +76,15 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
             case HomeButtons.NOTIFS: return notify.pending() > 0;
             case HomeButtons.INPUTS: return hasInputs;
             case HomeButtons.PROFILES: return prefs.hasProfiles();
+            case HomeButtons.HOUSE: return prefs.haConfigured() && !prefs.isKidProfile();
             case HomeButtons.MATCH: return !prefs.tmdbKey().isEmpty();
             default: return true;
         }
     }
 
     /**
-     * Affiche ou masque chaque mot de la rangée Lumen : activé dans Réglages › Accueil et applis ›
-     * Boutons de l'accueil, et utile en ce moment (notifications, Entrées, Profils).
+     * Affiche ou masque chaque bouton rond : activé dans Réglages › Accueil et applis ›
+     * Boutons de l'accueil, et utile en ce moment (notifications, Entrées, Maison, Profils).
      */
     void updateButtons() {
         for (String id : HomeButtons.IDS) {
@@ -92,7 +93,7 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
             boolean show = HomeButtons.shown(prefs.button(id), useful(id));
             t.setVisibility(show ? View.VISIBLE : View.GONE);
         }
-        if (line != null) line.lumenChanged();
+        if (rows != null) rows.lumenChanged();
     }
 
     /** Entrées de la TV relues (une source HDMI a pu apparaître), puis boutons mis à jour. */
@@ -109,6 +110,7 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         if (soundButton == null) return;
         boolean on = prefs.sounds();
         soundButton.rename(on ? L.t("Sons activés") : L.t("Sons coupés"));
+        soundButton.setGlyph(on ? Glyph.SOUND : Glyph.SOUND_OFF);
         updateButtons();
     }
 
@@ -117,7 +119,7 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         prefs.setSounds(!prefs.sounds());
         Sounds.get(this).apply(prefs);
         updateSoundButton();
-        if (prefs.sounds()) { Sounds.get(this).tock(); showNotice(L.t("Sons activés · jeu et volume dans Réglages › Sons")); }
+        if (prefs.sounds()) { Sounds.get(this).tock(); showNotice(L.t("Sons activés · jeu et volume dans Réglages › Système › Sons")); }
         else showNotice(L.t("Sons coupés"));
     }
 
@@ -303,7 +305,7 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         if (overlay == null && getCurrentFocus() == null) {
             if (appsOpen) focusFirstApp(); else focusFirst();
         }
-        line.settle(); // l'ouverture d'une appli avait allumé toute la ligne
+        rows.settle(); // l'icône s'était approchée à l'ouverture d'une appli
     }
 
     /**
@@ -317,6 +319,7 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         if (level == TRIM_MEMORY_RUNNING_LOW || level == TRIM_MEMORY_RUNNING_CRITICAL || level >= TRIM_MEMORY_BACKGROUND) {
             Tmdb.trimMemory();
             WatchNext.trimMemory();
+            IconArt.trimMemory();
         }
     }
 
@@ -425,6 +428,7 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         @Override public void onReceive(Context c, Intent i) {
             repo.reload();
             repo.warmUp();
+            IconArt.forget(); // une appli mise à jour a pu changer de bannière
             if (Intent.ACTION_PACKAGE_ADDED.equals(i.getAction())
                     && !i.getBooleanExtra(Intent.EXTRA_REPLACING, false) && i.getData() != null) {
                 AppRepo.App a = repo.findByPackage(i.getData().getSchemeSpecificPart());
@@ -456,7 +460,7 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
             b.getPixels(px, 0, b.getWidth(), 0, 0, b.getWidth(), b.getHeight());
         }
         Palette.tint(px);
-        line.tint();
+        rows.tint();
         refreshGlass(root);
         if (appsBg != null && b != null) appsBg.setImageBitmap(b);
         adaptScrim();
@@ -581,14 +585,14 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
     }
 
 
-    /** Les favoris sur la ligne ; la sélection va sur focusKey, ou reste où elle est. */
+    /** Les favoris de l'accueil ; la sélection va sur focusKey, ou reste où elle est. */
     void buildRow(String focusKey) {
         dirtyRow = false;
-        lineRows.apps(visibleFavorites(), focusKey);
+        content.apps(visibleFavorites(), focusKey);
     }
 
     /** Retour aux applis : celle qu'on ouvre d'habitude à cette heure-ci, sinon la première. */
-    private void focusFirst() { line.home(usualNow()); }
+    private void focusFirst() { rows.home(usualNow()); }
 
     /** Le favori le plus ouvert à cette heure-ci (habitudes locales), pour le sélectionner d'emblée. */
     private String usualNow() {
@@ -599,7 +603,7 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
 
     /**
      * Effet de profondeur : le fond glisse de quelques pixels à l'opposé de la sélection, comme un
-     * paysage vu à travers une vitre. x : place du mot dans sa rangée, de -0,5 à 0,5.
+     * paysage vu à travers une vitre. x : place de l'icône dans sa rangée, de -0,5 à 0,5.
      */
     void parallax(float x) {
         if (ambientOn) return;
@@ -640,7 +644,7 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
             }
             refreshGreeting();
             refreshHouse();
-            lineRows.screen();
+            content.screen();
             if (status != null) status.start();
             if (prefs.veilleSource() >= 0) for (String t : Library.themesFor(Library.veilleSource(prefs))) online.refreshIfNeeded(t, false);
             if (CrashLog.safeModeJustStarted) {
@@ -700,9 +704,9 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
 
     void showNotice(String s) { showNotice(s, 2200); }
 
-    /** Message bref : sur la ligne quand on est sur l'accueil, en haut à droite ailleurs ; holdMs = temps de lecture avant qu'il s'efface. */
+    /** Message bref : au-dessus des icônes quand on est sur l'accueil, en haut à droite ailleurs ; holdMs = temps de lecture avant qu'il s'efface. */
     void showNotice(String s, final long holdMs) {
-        if (overlay == null && !appsOpen && !ambientOn && !idle && ambiance == null) { line.say(s, holdMs); return; }
+        if (overlay == null && !appsOpen && !ambientOn && !idle && ambiance == null) { rows.say(s, holdMs); return; }
         notice.setText(s);
         notice.animate().cancel();
         notice.setTranslationY(-u(12));
@@ -716,7 +720,7 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
     void startMoving(Tile t) {
         movingTile = t;
         t.setMoving(true);
-        line.setMoving(true);
+        rows.setMoving(true);
         t.requestFocus();
     }
 
@@ -724,7 +728,7 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         if (movingTile == null) return;
         movingTile.setMoving(false);
         movingTile = null;
-        line.setMoving(false);
+        rows.setMoving(false);
     }
 
     /** Déplace le favori dans l'ordre global (il peut changer de ligne). */
@@ -742,7 +746,7 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         all.set(b, key);
         prefs.setFavorites(all);
         buildRow(key);
-        Tile t = line.appTile(key);
+        Tile t = rows.appTile(key);
         if (t != null) { movingTile = t; t.setMoving(true); }
     }
 
@@ -751,6 +755,10 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
         int code = e.getKeyCode();
         boolean down = e.getAction() == KeyEvent.ACTION_DOWN;
+        if (code == KeyEvent.KEYCODE_BACK && DoorCamera.showing()) {
+            if (!down) DoorCamera.close();
+            return true;
+        }
         if (code == KeyEvent.KEYCODE_BACK && notify.visible()) {
             if (!down) notify.hideCard();
             return true; // Retour efface d'abord la notification affichée
@@ -784,8 +792,8 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
                 case KeyEvent.KEYCODE_ENTER: stopMoving(); return true;
             }
         }
-        // l'accueil : ◀ ▶ passe d'un mot à l'autre, ▲ ▼ d'une rangée à l'autre (voir LineHome)
-        if (overlay == null && down && !appsOpen && line.key(code, e.getRepeatCount() > 0)) return true;
+        // l'accueil : ◀ ▶ passe d'une icône à l'autre, ▲ ▼ d'une rangée à l'autre (voir HomeRows)
+        if (overlay == null && down && !appsOpen && rows.key(code, e.getRepeatCount() > 0)) return true;
         if (overlay == null && down && e.getRepeatCount() == 0) {
             View f = getCurrentFocus();
             // Geste haut depuis la première ligne des applis → accueil
@@ -903,9 +911,9 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
     };
 
     /** Une scène vient d'être lancée depuis un autre écran : la rangée Maison le dit. */
-    void markScenes() { lineRows.house(HaStates.cached()); }
+    void markScenes() { content.house(HaStates.cached()); }
 
-    /** Lance une scène de la rangée Maison ; ses effets se voient sur la ligne peu après. */
+    /** Lance une scène de la rangée Maison ; ses effets se voient dans la rangée peu après. */
     void runScene(String id) {
         if (cinema == null) cinema = new Cinema(this, prefs);
         cinema.run(id);
@@ -916,11 +924,11 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
     }
 
     /**
-     * Bascule un appareil de la maison. La ligne répond tout de suite (allumée ou éteinte), puis suit
-     * l'état relu ; si Home Assistant ne répond pas, on le dit et la ligne revient à l'état vrai.
+     * Bascule un appareil de la maison. L'icône répond tout de suite (allumée ou éteinte), puis suit
+     * l'état relu ; si Home Assistant ne répond pas, on le dit et l'icône revient à l'état vrai.
      */
-    void toggleHouse(final HomeAssistant.Entity e, LineHome.Word w) {
-        if (w.level >= 0) { w.level = w.level > 0 ? 0f : 1f; line.settle(); }
+    void toggleHouse(final HomeAssistant.Entity e, HomeRows.Word w) {
+        if (w.level >= 0) { w.level = w.level > 0 ? 0f : 1f; w.state = w.level > 0 ? L.t("Allumé") : L.t("Éteint"); rows.settle(); }
         prefs.setHaLastScene(""); // un appareil a changé : la scène n'est plus tout à fait en place
         final String url = prefs.haUrl(), token = prefs.haToken();
         h.removeCallbacks(houseTick);
@@ -951,7 +959,7 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         h.removeCallbacks(houseTick);
         if (!prefs.haConfigured() || prefs.isKidProfile()) {
             houseSummaryText.setVisibility(View.GONE);
-            lineRows.house(null);
+            content.house(null);
             return;
         }
         if (!resumedNow) return;
@@ -962,7 +970,7 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
                 final double temp = all == null ? Double.NaN : HomeAssistant.roomTemp(all);
                 h.post(new Runnable() {
                     @Override public void run() {
-                        lineRows.house(all);
+                        content.house(all);
                         if (all == null) return;
                         StringBuilder b = new StringBuilder();
                         if (!Double.isNaN(temp)) b.append(HomeAssistant.number(temp, "°", L.french()).replace(" °", "°")).append("  ·  ");
@@ -978,14 +986,14 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
 
     private final Runnable houseTick = new Runnable() { @Override public void run() { refreshHouse(); } };
 
-    /** Bandeau d'accueil (salutation, météo si une ville est réglée) : sur la ligne, quand le mot choisi n'a rien à dire. */
+    /** Bandeau d'accueil (salutation, météo si une ville est réglée) : au-dessus des icônes, quand celle qu'on a choisie n'a rien à dire. */
     void refreshGreeting() {
-        if (!prefs.greeting()) { line.setGreeting(""); return; }
+        if (!prefs.greeting()) { rows.setGreeting(""); return; }
         weather.current(new Weather.Callback() {
             @Override public void onWeather(String w) {
                 java.util.Calendar now = java.util.Calendar.getInstance();
                 String time = prefs.showClock() ? "" : android.text.format.DateFormat.format("H:mm", now).toString();
-                line.setGreeting(Greeting.line(now.get(java.util.Calendar.HOUR_OF_DAY), time, w, null));
+                rows.setGreeting(Greeting.line(now.get(java.util.Calendar.HOUR_OF_DAY), time, w, null));
             }
         });
     }
@@ -1178,7 +1186,7 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         ambiance = null;
         if (appsOpen) appsLayer.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
         if (!appsOpen) homeLayer.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
-        if (appsOpen) focusFirstApp(); else line.refocus();
+        if (appsOpen) focusFirstApp(); else rows.refocus();
         wake();
     }
 
@@ -1260,7 +1268,7 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         focusFirstApp();
     }
 
-    private void closeApps(boolean animate) {
+    void closeApps(boolean animate) {
         if (!appsOpen) return;
         appsOpen = false;
         appsPage.reset();
@@ -1281,7 +1289,7 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
                 }).start();
         if (dirtyRow) buildRow(null);
         if (focusBeforeApps != null && focusBeforeApps.isAttachedToWindow()) focusBeforeApps.requestFocus();
-        else line.refocus();
+        else rows.refocus();
         // la page qui s'efface ne peut plus prendre la sélection (un ▼ rapide y retombait, puis plus rien
         // n'était sélectionné quand elle disparaissait)
         appsLayer.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
@@ -1400,7 +1408,7 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         // reconstruction des rangées aussi, tant qu'il est encore à l'écran (Réglages, Maison…)
         if (focusBeforeOverlay != null && focusBeforeOverlay.isAttachedToWindow() && !isInside(focusBeforeOverlay, o))
             focusBeforeOverlay.requestFocus();
-        else if (!rebuilt) { if (appsOpen) focusFirstApp(); else line.refocus(); }
+        else if (!rebuilt) { if (appsOpen) focusFirstApp(); else rows.refocus(); }
         if (animate) {
             o.animate().alpha(0f).setDuration(Motion.FAST).withEndAction(new Runnable() {
                 @Override public void run() { root.removeView(o); }

@@ -515,7 +515,7 @@ def vallee(periods):
             c = air(p, col, dist, alt, reach, 1., 0., True); a = (dist > 0).astype(np.float32)
             a = gaussian_filter(a, 1.6 * S)                                             # un bord de nuage n'est jamais net
             c = np.where((dist > 0)[..., None], c, c * 0 + col[dist > 0].mean(0))
-            if dark: c = c * (1 - .90 * smooth(.60, .95, HH))[..., None]
+            if dark: c = c * ((.80 if q == 'jour' else 1) * (1 - .92 * smooth(.54, .90, HH)))[..., None]       # les noms de l'accueil se lisent dessus
             return c, a, None, None
         lay.append(peaks(far, .50, .455, 1500, 2700, 2900.))
         lay.append(cloud(low[0], 185., .445, 900, 2600, 2600., False))

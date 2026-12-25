@@ -14,10 +14,10 @@ import android.widget.TextView;
 
 /**
  * Un mot qu'on choisit : le nom de l'appli (du film, de la pièce…) en grand, sans vignette ni cadre.
- * Estompé au repos, plein quand il est sélectionné. Sur l'accueil, l'éclairage vient de LineHome ;
+ * Estompé au repos, plein quand il est sélectionné. Sur l'accueil, l'éclairage vient de HomeRows ;
  * dans les pages, le mot s'allume lui-même et un trait de lumière se pose dessous.
  */
-final class Tile extends FrameLayout {
+class Tile extends FrameLayout {
     /** Opacité d'un mot au repos dans une page. */
     static final float REST = 0.66f;
 
@@ -28,13 +28,13 @@ final class Tile extends FrameLayout {
     private float rest = REST;
     /** Appelé quand le mot reçoit la sélection. */
     Runnable onFocus;
-    private Lit lit;            // null sur l'accueil : la ligne y est commune à tous les mots
+    private Lit lit;            // null pour les icônes : elles s'éclairent elles-mêmes (IconTile, RoundButton)
 
     static float dp(Context c, float v) {
         return TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, c.getResources().getDisplayMetrics());
     }
 
-    private Tile(Context c, String title) {
+    Tile(Context c, String title) {
         super(c);
         this.title = title;
         setContentDescription(title); // lecteur d'écran : le nom, pas « bouton sans nom »
@@ -48,13 +48,16 @@ final class Tile extends FrameLayout {
             @Override public void onFocusChange(View v, boolean f) {
                 Sounds s = f ? Sounds.peek() : null;
                 if (s != null) s.tick();
-                if (lit == null) return;
+                if (lit == null) { focused(f); return; }
                 setLit(f ? 1f : rest, true);
                 lit.on(f);
                 if (f && onFocus != null) onFocus.run();
             }
         });
     }
+
+    /** Icônes : la sélection arrive ou s'en va. */
+    void focused(boolean on) { }
 
     private void word(float px, int maxWidth) {
         label = new TextView(getContext());
@@ -67,15 +70,6 @@ final class Tile extends FrameLayout {
         label.setMaxWidth(maxWidth);
         label.setIncludeFontPadding(false);
         face = label;
-    }
-
-    /** Mot de l'accueil « La ligne ». L'éclairage vient de LineHome (setLit). */
-    static Tile line(Context c, String title, float px, int maxWidth) {
-        Tile t = new Tile(c, title);
-        t.word(px, maxWidth);
-        t.label.setLetterSpacing(-0.039f);
-        t.addView(t.label, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
-        return t;
     }
 
     /** Mot d'une page (toutes les applis) : il s'allume seul, avec son trait dessous. */
@@ -104,7 +98,7 @@ final class Tile extends FrameLayout {
         addView(lit, new LayoutParams(lineWidth, Lit.thick(a), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
     }
 
-    /** Change le nom d'un mot de la ligne. false s'il était déjà bon. */
+    /** Change le nom affiché. false s'il était déjà bon. */
     boolean rename(String newTitle) {
         if (newTitle.equals(title)) return false;
         title = newTitle;
@@ -125,7 +119,7 @@ final class Tile extends FrameLayout {
         if (!isFocused()) setLit(rest, true);
     }
 
-    /** Déplacement d'un favori : le mot se soulève au-dessus de la ligne. */
+    /** Déplacement d'un favori : il se soulève au-dessus des autres. */
     void setMoving(boolean moving) {
         animate().translationY(moving ? -dp(getContext(), 10) : 0).setDuration(Motion.FAST).start();
     }

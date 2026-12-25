@@ -354,7 +354,7 @@ final class Onboarding {
     // ------------------------------------------------------------------ 3. boutons
 
     private static View buttons(final MainActivity a, LinearLayout col) {
-        title(a, col, L.t("Boutons de l'accueil"), L.t("Les mots au-dessus de tes applis (▲) : garde ceux qui te servent."));
+        title(a, col, L.t("Boutons de l'accueil"), L.t("Les boutons ronds en haut de l'écran (▲) : garde ceux qui te servent."));
         View first = null;
         for (int i = 0; i < HomeButtons.IDS.length; i++) {
             final String id = HomeButtons.IDS[i];

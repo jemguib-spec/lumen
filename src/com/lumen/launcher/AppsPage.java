@@ -33,7 +33,7 @@ final class AppsPage {
     private Lit searchLine;
     /** Un mot est tapé : il est écrit en grand, à la place du titre. */
     private boolean searching;
-    private static final int SIDE = 112, COLS = 4, GAP = 32, SEARCH_REST = 38, SEARCH_BIG = 132;
+    private static final int SIDE = 112, COLS = 6, GAP = 30, SEARCH_REST = 38, SEARCH_BIG = 132;
 
     AppsPage(MainActivity a) { this.a = a; }
 
@@ -408,6 +408,7 @@ final class AppsPage {
         if (e.page == SettingsIndex.HOME) { HomePanel.open(a); return; }
         if (e.page == SettingsIndex.RECO) { RecoPanel.open(a); return; }
         if (e.page == SettingsIndex.MATCH) { SwipePanel.open(a); return; }
+        if (e.page == SettingsIndex.FILM) { if (a.prefs.haConfigured()) { a.closeApps(true); MovieNight.start(a); return; } SettingsPanel.reopenPage = SettingsIndex.MAISON; SettingsPanel.openSettings(a); return; }
         SettingsPanel.reopenPage = e.page;
         SettingsPanel.openSettings(a);
     }
@@ -572,31 +573,32 @@ final class AppsPage {
     private TextView sectionLabel(String s) {
         TextView t = a.text(24, "sans-serif", Palette.TEXT_2);
         t.setText(s);
-        t.setPadding(a.u(SIDE), a.u(46), a.u(SIDE), a.u(6));
+        t.setPadding(a.u(SIDE), a.u(14), a.u(SIDE), a.u(44));
         return t;
     }
 
-    /** Une catégorie : son nom, puis ses applis sur quatre colonnes. */
+    /** Une catégorie : son nom, puis ses applis en rangées de six. */
     private void addAppRow(String name, List<AppRepo.App> list, String focusKey, Tile[] focus, boolean[] first) {
         if (list.isEmpty()) return;
         sections.addView(sectionLabel(name));
         addApps(list, focusKey, focus, first);
     }
 
-    /** Applis posées en mots, quatre par rangée. Renvoie le premier mot posé. */
+    /** Icônes d'applis, six par rangée. Renvoie la première. */
     private Tile addApps(List<AppRepo.App> list, String focusKey, Tile[] focus, boolean[] first) {
-        int w = (a.u(1920) - 2 * a.u(SIDE) - (COLS - 1) * a.u(GAP)) / COLS;
         LinearLayout row = null;
         Tile head = null;
         for (int i = 0; i < list.size(); i++) {
             if (i % COLS == 0) {
                 row = new LinearLayout(a);
-                row.setPadding(a.u(SIDE), 0, a.u(SIDE), 0);
+                row.setPadding(a.u(SIDE), 0, 0, a.u(GAP));
+                row.setClipChildren(false); // l'icône choisie dépasse de sa rangée
+                row.setClipToPadding(false);
                 sections.addView(row);
             }
-            Tile t = word(list.get(i), w, first);
+            Tile t = icon(list.get(i), first);
             if (head == null) head = t;
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(w, a.u(92 * a.textScale));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(a.u(IconTile.W), a.u(IconTile.H));
             if (i % COLS < COLS - 1) lp.rightMargin = a.u(GAP);
             row.addView(t, lp);
             if (focus[0] == null && list.get(i).key.equals(focusKey)) focus[0] = t;
@@ -604,9 +606,9 @@ final class AppsPage {
         return head;
     }
 
-    private Tile word(final AppRepo.App app, int w, boolean[] first) {
-        final Tile t = Tile.word(a, app.label, 46 * a.unit * a.textScale, w);
-        t.tag = app;
+    private Tile icon(final AppRepo.App app, boolean[] first) {
+        final IconTile t = new IconTile.App(a, app, false);
+        t.selfLit = true;
         if (first[0]) { t.setTag("first"); first[0] = false; }
         t.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { a.launchAnimated(app, t); } });
         t.setOnLongClickListener(new View.OnLongClickListener() {
@@ -617,7 +619,7 @@ final class AppsPage {
 
     /**
      * Rangées de la page : ▲ ▼ va toujours à la rangée voisine, même plus courte (Android, seul,
-     * sauterait une catégorie d'une appli quand on descend par la quatrième colonne).
+     * sauterait une catégorie d'une appli quand on descend par la dernière colonne).
      */
     private static final class Grid extends LinearLayout {
         Grid(Context c) { super(c); }

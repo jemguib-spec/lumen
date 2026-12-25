@@ -222,6 +222,10 @@ public class RemoteService extends AccessibilityService {
     private String pendingKey;
 
     @Override protected boolean onKeyEvent(KeyEvent ev) {
+        if (ev.getKeyCode() == KeyEvent.KEYCODE_BACK && DoorCamera.showing()) { // Retour ferme d'abord la caméra de la porte
+            if (ev.getAction() == KeyEvent.ACTION_UP) DoorCamera.close();
+            return true;
+        }
         try { return onRemoteButton(ev); } catch (Throwable t) { return false; }
     }
 
@@ -328,6 +332,30 @@ public class RemoteService extends AccessibilityService {
         } catch (Exception e) {
             return false;
         }
+    }
+
+    /** Pose une carte en haut à droite, par-dessus l'appli à l'écran ; false si le service n'est pas actif. */
+    static boolean addPanel(android.view.View v, int right, int top) {
+        RemoteService s = instance;
+        if (s == null) return false;
+        try {
+            android.view.WindowManager.LayoutParams lp = new android.view.WindowManager.LayoutParams(-2, -2, 2032 /* TYPE_ACCESSIBILITY_OVERLAY */,
+                    android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                            | android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | android.view.WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED, android.graphics.PixelFormat.TRANSLUCENT);
+            lp.gravity = android.view.Gravity.TOP | android.view.Gravity.END;
+            lp.x = right;
+            lp.y = top;
+            ((android.view.WindowManager) s.getSystemService(WINDOW_SERVICE)).addView(v, lp);
+            return true;
+        } catch (Throwable e) {
+            return false;
+        }
+    }
+
+    static void removePanel(android.view.View v) {
+        RemoteService s = instance;
+        if (s == null) return;
+        try { ((android.view.WindowManager) s.getSystemService(WINDOW_SERVICE)).removeViewImmediate(v); } catch (Throwable ignored) { }
     }
 
     /**

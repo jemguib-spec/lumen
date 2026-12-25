@@ -27,11 +27,11 @@ final class TopShelf {
 
     /** Relit les « en cours » (au retour sur l'accueil : on vient peut-être de regarder un épisode). */
     void reload() {
-        if (!a.prefs.topShelf() || !WatchNext.granted(a)) { data = new HashMap<>(); a.lineRows.resume(); return; }
+        if (!a.prefs.topShelf() || !WatchNext.granted(a)) { data = new HashMap<>(); a.content.resume(); return; }
         io.execute(new Runnable() {
             @Override public void run() {
                 data = WatchNext.load(a);
-                a.h.post(new Runnable() { @Override public void run() { a.lineRows.resume(); a.refreshGreeting(); } });
+                a.h.post(new Runnable() { @Override public void run() { a.content.resume(); a.refreshGreeting(); } });
             }
         });
     }

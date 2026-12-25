@@ -73,7 +73,6 @@ Ambiances	Ambiences
 Animaux	Animals
 Appli, film, réglage, lumière…	App, film, setting, light…
 Applis masquées	Hidden apps
-Applis	Apps
 Applis selon l'heure	Apps by time of day
 Appui long sur une appli : déplacer, favoris, masquer, infos	Long-press an app: move, favourites, hide, info
 Aquarium	Aquarium
@@ -186,7 +185,6 @@ Espace pour les vidéos	Space for videos
 Espace utilisé par Lumen	Space used by Lumen
 Estomper l'interface au repos	Fade the interface when idle
 Ex. Paris	e.g. London
-Facultatif : Réglages › Mode veille › Économiseur d'écran de la TV.	Optional: Settings › Sleep mode › TV screen saver.
 Facultatif. Sans lui, « Reprendre » ne connaît que les applis ouvertes depuis Lumen.	Optional. Without it, “Resume” only knows apps opened from Lumen.
 Favoris	Favourites
 Favoris mis à jour	Favourites updated
@@ -243,7 +241,6 @@ La coller depuis le téléphone	Paste it from the phone
 La touche Accueil ouvre encore « 	The Home key still opens “
 Lancer le mode veille	Start sleep mode
 Langue	Language
-Le mode veille avec tes images : Réglages › Mode veille › Lancer le mode veille.	Sleep mode with your pictures: Settings › Sleep mode › Start sleep mode.
 Le mode veille de Lumen s'affiche par-dessus n'importe quelle appli.	Lumen's sleep mode shows over any app.
 Le plus simple : utiliser la clé partagée du projet Lumen. Ou ta propre clé gratuite (themoviedb.org › Compte › Paramètres › API), saisie ici ou collée depuis le téléphone.	Simplest: use the Lumen project's shared key. Or your own free key (themoviedb.org › Account › Settings › API), entered here or pasted from the phone.
 Le projet ne fournit pas de clé pour l'instant : « À l'affiche » reste fermé sans clé personnelle.	The project provides no key for now: “Now showing” stays off without a personal key.
@@ -388,7 +385,6 @@ Rien de nouveau pour l'instant	Nothing new for now
 Rien de proche pour l'instant	Nothing similar for now
 Rien ne correspond à « 	Nothing matches “
 Rien à reprendre pour l'instant.\nOuvre une appli depuis Lumen : elle apparaîtra ici, la plus récente en premier.	Nothing to resume for now.\nOpen an app from Lumen: it will appear here, most recent first.
-Rubriques	Sections
 Réessayer	Try again
 Réessayer le téléchargement	Retry the download
 Réglages	Settings
@@ -398,7 +394,6 @@ Saisissez-le une seconde fois	Enter it a second time
 Sans ordinateur : l'appli « Send Files to TV » permet d'installer Lumen, mais pas de désactiver l'accueil Google.	Without a computer: the “Send Files to TV” app can install Lumen, but cannot disable the Google home.
 Sauvegarde des réglages	Settings backup
 Service indisponible pour l'instant	Service unavailable for now
-Services	Services
 Seul le nom de la ville est envoyé à Open-Meteo, service météo gratuit et sans compte.	Only the city name is sent to Open-Meteo, a free weather service with no account.
 Seuls serveurs que Lumen peut contacter (HTTPS)	Only servers Lumen may contact (HTTPS)
 Si un jour tu veux retrouver l'accueil Google, avec les « Android SDK Platform-Tools » (adb) :	If one day you want the Google home back, with the “Android SDK Platform-Tools” (adb):
@@ -473,8 +468,6 @@ Vérifier à nouveau	Check again
 Écran de nuit	Night screen
 Écriture impossible	Cannot write
 à l'instant	just now
-‹  Accueil et applis	‹  Home and apps
-‹  Fond d'écran	‹  Background
 ▲ ▼ change de rangée  ·  ◀ sur la première appli : les dernières ouvertes	▲ ▼ changes row  ·  ◀ on the first app: recently opened
 il y a %s min	%s min ago
 il y a %s h	%s h ago
@@ -545,10 +538,8 @@ Ouvrir une appli	Open an app
 Cette touche n'a pas encore de rôle dans Lumen. Veux-tu la relier à une fonction ?	This key has no role in Lumen yet. Do you want to link it to a function?
 Reliée à : 	Linked to: 
 Oublier cette touche	Forget this key
-À changer quand tu veux dans Réglages › Télécommande.	Change it any time in Settings › Remote.
  : oubliée	: forgotten
 Appli désinstallée	App uninstalled
-Cette appli n'est plus disponible · Réglages › Télécommande	This app is no longer available · Settings › Remote
 Home Assistant n'est pas relié	Home Assistant is not linked
 Télécommande	Remote
 Fonction de la touche	Key function
@@ -573,7 +564,6 @@ Volume	Volume
 Écouter	Listen
 Sons activés	Sounds on
 Sons coupés	Sounds off
-Sons activés · jeu et volume dans Réglages › Sons	Sounds on · sound set and volume in Settings › Sounds
 Couper ou remettre les sons	Turn sounds off or on
 # 4.27.0 : notifications, paramètres de la TV, bouton Sons
  coupée	 muted
@@ -618,7 +608,6 @@ Wi-Fi, câble	Wi-Fi, cable
 Boutons de l'accueil	Home screen buttons
 Maison (Home Assistant)	Home (Home Assistant)
 Réglages toujours là : touche Menu, ou ▼ puis rechercher « réglages »	Settings still there: Menu key, or ▼ then search “settings”
-Réglages › Accueil et applis › Boutons de l'accueil : choisir les mots de la rangée du haut	Settings › Home and apps › Home buttons: choose the words of the top row
 dès deux profils	from two profiles
 quand une appli en envoie	when an app sends one
 si la TV en a	if the TV has any
@@ -637,7 +626,6 @@ OK : la météo et les prochains jours s'afficheront ici	OK: the weather and the
 Orage	Thunderstorm
 Peu nuageux	Mostly clear
 Soleil	Sun
-Ville de la météo : Réglages › Mode veille › Météo	Weather city: Settings › Sleep mode › Weather
 Éclaircies	Sunny spells
 Tape le nom d'une ville	Type a city name
 Valider	Confirm
@@ -685,7 +673,6 @@ Facultatif : sans prénom, le profil s'appelle « Principal ». Profils enfants 
 Facultatif. Les clés se tapent bien mieux sur le téléphone : scanne ce code, puis onglet « Régler ».	Optional. Keys are much easier to type on your phone: scan this code, then the “Settings” tab.
 Faire de Lumen l'accueil de la TV	Make Lumen the TV's home screen
 L'assistant reste dans Réglages › Système	The assistant stays in Settings › System
-Les mots au-dessus de tes applis (▲) : garde ceux qui te servent.	The words above your apps (▲): keep the ones you use.
 Me synchroniser avec une autre TV du foyer	Sync with another TV at home
 Même Wi-Fi que la TV. Accepte le téléphone quand la TV le demande, puis dans « Régler » :\n• TMDB pour « À l'affiche » (films et séries du moment)\n• Pexels pour plus de vidéos de fond\n• Home Assistant pour les lumières de la maison\n	Same Wi-Fi as the TV. Accept the phone when the TV asks, then in “Settings”:\n• TMDB for “Now showing” (current films and series)\n• Pexels for more background videos\n• Home Assistant for the lights at home\n
 Nombre maximal de profils atteint	Maximum number of profiles reached
@@ -864,7 +851,6 @@ Les paysages suivent le soleil de ta ville ; animés, les nuages et l'eau bougen
 Les épisodes en cours de l'appli sélectionnée s'affichent au-dessus.	Episodes in progress for the selected app show above.
 Mesures : démarrage, images par seconde et mémoire, en haut à gauche.	Metrics: start-up, frames per second and memory, top left.
 Mises à jour	Updates
-Veille et ambiances	Sleep and ambiences
 « Pour toi » reste sur la TV : TMDB ne sait jamais ce que tu regardes.	“For you” stays on the TV: TMDB never knows what you watch.
 ◀ ▶ changent le jeu ou le volume : tu l'entends aussitôt. Seuls les sons de Lumen changent.	◀ ▶ change the set or volume: you hear it right away. Only Lumen's sounds change.
  ? « Passer ».	? Press “Skip”.
@@ -1082,3 +1068,38 @@ sur tes applis	on your apps
 sur 	on 
 Vise le code avec ton téléphone	Point your phone at the code
 Il devient la télécommande, sans rien installer. Même Wi-Fi que la TV.	It becomes the remote, with nothing to install. Same Wi-Fi as the TV.
+Appli à ouvrir	App to open
+Aucune	None
+Aucune caméra trouvée dans Home Assistant	No camera found in Home Assistant
+Baisse la lumière et ouvre 	Dims the lights and opens 
+Baisse la lumière, ferme les volets et ouvre 	Dims the lights, closes the blinds and opens 
+Caméra injoignable	Camera unreachable
+Caméra quand on sonne	Camera when the doorbell rings
+Cette appli n'est plus disponible · Réglages › Système › Télécommande	This app is no longer available · Settings › System › Remote
+Choisis la caméra de la porte juste au-dessus	Choose the door camera just above
+Connexion à la caméra…	Connecting to the camera…
+Depuis le téléphone	From your phone
+Essai · Retour pour fermer	Test · Back to close
+Essayer la caméra	Try the camera
+Facultatif : Réglages › Fonds et veille › Mode veille › Économiseur d'écran de la TV.	Optional: Settings › Backgrounds and sleep mode › Sleep mode › TV screen saver.
+Fermer les volets	Close the blinds
+Fonds et veille	Backgrounds and sleep mode
+Home Assistant ne répond pas : lumières et volets inchangés	Home Assistant is not answering: lights and blinds unchanged
+La dernière utilisée	Last one used
+Le mode veille avec tes images : Réglages › Fonds et veille › Mode veille › Lancer le mode veille.	Sleep mode with your own pictures: Settings › Backgrounds and sleep mode › Sleep mode › Start sleep mode.
+Les boutons ronds en haut de l'écran (▲) : garde ceux qui te servent.	The round buttons at the top of the screen (▲): keep the ones you use.
+Lumières et volets	Lights and blinds
+Lumières, volets, sonnette et soirée film : relie d'abord ton Home Assistant.	Lights, blinds, doorbell and movie night: connect your Home Assistant first.
+Pièce de la TV	TV room
+Relier Home Assistant	Connect Home Assistant
+Réglages de la soirée film	Movie night settings
+Réglages › Accueil et applis › Boutons de l'accueil : choisir les boutons du haut	Settings › Home and apps › Home buttons: choose the buttons at the top
+Soirée film	Movie night
+Soirée film · la pièce se prépare	Movie night · getting the room ready
+Soirée film · la pièce se prépare, puis 	Movie night · getting the room ready, then 
+Sons activés · jeu et volume dans Réglages › Système › Sons	Sounds on · set and volume in Settings › System › Sounds
+Un appui sur « Soirée film », dans la rangée Maison : la lumière baisse dans cette pièce, les volets se ferment, l'appli s'ouvre. La lumière revient quand tu reviens sur l'accueil.	One press on “Movie night”, in the Home row: the lights dim in this room, the blinds close, the app opens. The lights come back when you return to the home screen.
+Ville de la météo : Réglages › Fonds et veille › Mode veille › Météo	Weather city: Settings › Backgrounds and sleep mode › Sleep mode › Weather
+une fois relié	once connected
+À changer quand tu veux dans Réglages › Système › Télécommande.	Change it anytime in Settings › System › Remote.
+‹  Avancé	‹  Advanced

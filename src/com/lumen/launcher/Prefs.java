@@ -316,7 +316,7 @@ final class Prefs {
     /** Adresse de Home Assistant ; rappelle au passage le certificat auto-signé accepté pour elle. */
     String haUrl() { String u = sp.getString("ha_url", ""); HomeAssistant.trust(u, sp.getString("ha_cert", "")); return u; }
     String haToken() { return secret("ha_token"); }
-    /** Bouton « Maison » sur l'accueil : masqué par défaut. */
+    /** Bouton « Maison » sur l'accueil : affiché dès que Home Assistant est relié. */
     boolean haButton() { return button(HomeButtons.HOUSE); }
     void setHaButton(boolean b) { setButton(HomeButtons.HOUSE, b); }
     /** Bouton rond de l'accueil activé (Réglages › Accueil et applis › Boutons de l'accueil). */
@@ -348,6 +348,18 @@ final class Prefs {
     String haFilmScene() { return sp.getString("ha_film", ""); }
     String haPauseScene() { return sp.getString("ha_pause", ""); }
     boolean haCinemaOnOpen() { return sp.getBoolean("ha_cine_open", false); }
+    /** Caméra quand on sonne : montrée ou non, et laquelle (« » = celle de la porte, devinée). */
+    boolean doorCamera() { return sp.getBoolean("door_cam", true); }
+    String doorCameraId() { return sp.getString("door_cam_id", ""); }
+    void setDoorCamera(boolean on, String id) { sp.edit().putBoolean("door_cam", on).putString("door_cam_id", id).apply(); }
+    /** Soirée film : pièce (« » = devinée), appli (« » = la dernière), volets. */
+    String filmRoom() { return sp.getString("film_room", ""); }
+    void setFilmRoom(String r) { sp.edit().putString("film_room", r).apply(); }
+    String filmApp() { return sp.getString("film_app", ""); }
+    void setFilmApp(String pkg) { sp.edit().putString("film_app", pkg).apply(); }
+    boolean filmCovers() { return sp.getBoolean("film_covers", true); }
+    void setFilmCovers(boolean b) { sp.edit().putBoolean("film_covers", b).apply(); }
+
     Set<String> haCinemaApps() {
         if (!sp.contains("ha_cine_apps")) return new HashSet<>(Arrays.asList(Cinema.DEFAULT_APPS));
         return set("ha_cine_apps");

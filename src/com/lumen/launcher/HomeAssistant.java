@@ -133,7 +133,7 @@ final class HomeAssistant {
         /** Capteur : valeur lue (NaN si ce n'est pas un nombre) et son unité (« °C », « % »…). */
         double value = Double.NaN;
         String unit = "";
-        /** Capteur : « temperature » ou « humidity ». */
+        /** Capteur : « temperature » ou « humidity » ; volet : « shutter », « garage »… (« » si inconnu). */
         String kind = "";
 
         Entity(String id, String name, String state, int brightness) { this(id, name, state, brightness, 0, "", brightness >= 0); }
@@ -488,6 +488,13 @@ final class HomeAssistant {
 
     /** Requête vers Home Assistant. Lève une exception claire en cas de refus. */
     static String request(String base, String token, String method, String path, String body) throws Exception {
+        return new String(send(base, token, method, path, body), "UTF-8");
+    }
+
+    /** Un fichier lu tel quel (image d'une caméra). */
+    static byte[] bytes(String base, String token, String path) throws Exception { return send(base, token, "GET", path, null); }
+
+    private static byte[] send(String base, String token, String method, String path, String body) throws Exception {
         String b = normalizeUrl(base);
         if (b == null || !validToken(token)) throw new IOException("Adresse ou jeton invalide");
         if (b.startsWith("https://")) return https(b + path, token, method, body);
@@ -572,7 +579,7 @@ final class HomeAssistant {
         return ctx.getSocketFactory();
     }
 
-    private static String https(String url, String token, String method, String body) throws IOException {
+    private static byte[] https(String url, String token, String method, String body) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         final String pin = PINS.get(normalizeUrl(url.substring(0, url.indexOf('/', 8))));
         if (pin != null && c instanceof javax.net.ssl.HttpsURLConnection) {
@@ -594,7 +601,7 @@ final class HomeAssistant {
         c.setReadTimeout(TIMEOUT_MS);
         c.setRequestMethod(method);
         c.setRequestProperty("Authorization", "Bearer " + token);
-        c.setRequestProperty("Accept", "application/json");
+        c.setRequestProperty("Accept", "application/json, image/*");
         if (body != null) {
             c.setDoOutput(true);
             c.setRequestProperty("Content-Type", "application/json");
@@ -602,7 +609,7 @@ final class HomeAssistant {
         }
         int code = c.getResponseCode();
         checkStatus(code);
-        try (InputStream in = c.getInputStream()) { return new String(readAll(in, MAX_BODY), "UTF-8"); }
+        try (InputStream in = c.getInputStream()) { return readAll(in, MAX_BODY); }
         finally { c.disconnect(); }
     }
 
@@ -610,7 +617,7 @@ final class HomeAssistant {
      * HTTP/1.1 minimal sur le réseau local (le HTTP en clair est désactivé pour le reste de Lumen) :
      * l'adresse résolue doit être privée, sinon rien n'est envoyé.
      */
-    private static String http(String host, int port, String path, String token, String method, String body) throws IOException {
+    private static byte[] http(String host, int port, String path, String token, String method, String body) throws IOException {
         InetAddress ip = InetAddress.getByName(host);
         if (!(ip instanceof Inet4Address) || !(ip.isSiteLocalAddress() || ip.isLinkLocalAddress()))
             throw new IOException("Adresse hors du réseau local");
@@ -622,19 +629,21 @@ final class HomeAssistant {
             h.append(method).append(' ').append(path).append(" HTTP/1.1\r\n")
                     .append("Host: ").append(host).append(port == 80 ? "" : ":" + port).append("\r\n")
                     .append("Authorization: Bearer ").append(token).append("\r\n")
-                    .append("Accept: application/json\r\nConnection: close\r\nUser-Agent: LumenTV\r\n");
+                    .append("Accept: application/json, image/*\r\nConnection: close\r\nUser-Agent: LumenTV\r\n");
             if (body != null) h.append("Content-Type: application/json\r\nContent-Length: ").append(data.length).append("\r\n");
             h.append("\r\n");
             OutputStream o = s.getOutputStream();
             o.write(h.toString().getBytes("UTF-8"));
             o.write(data);
             o.flush();
-            return parseHttpResponse(s.getInputStream());
+            return parseHttpBytes(s.getInputStream());
         }
     }
 
     /** Lit une réponse HTTP/1.1 (Content-Length, « chunked » ou jusqu'à la fermeture). */
-    static String parseHttpResponse(InputStream in) throws IOException {
+    static String parseHttpResponse(InputStream in) throws IOException { return new String(parseHttpBytes(in), "UTF-8"); }
+
+    static byte[] parseHttpBytes(InputStream in) throws IOException {
         String status = line(in);
         String[] sp = status.split(" ");
         if (sp.length < 2 || !sp[0].startsWith("HTTP/")) throw new IOException("Réponse inattendue");
@@ -673,7 +682,7 @@ final class HomeAssistant {
         } else {
             body = readAll(in, MAX_BODY);
         }
-        return new String(body, "UTF-8");
+        return body;
     }
 
     private static void checkStatus(int code) throws IOException {

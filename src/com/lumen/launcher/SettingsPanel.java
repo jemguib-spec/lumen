@@ -32,8 +32,8 @@ final class SettingsPanel {
                 a.clockBox.setVisibility(a.prefs.showClock() ? View.VISIBLE : View.GONE);
                 Sounds.get(a).apply(a.prefs);
                 a.updateSoundButton();
-                a.lineRows.screen(); // clé TMDB ajoutée ou retirée
-                a.line.settle(); // le halo de la ligne suit « Effets visuels »
+                a.content.screen(); // clé TMDB ajoutée ou retirée
+                a.rows.settle(); // le halo de la ligne suit « Effets visuels »
                 if (!a.prefs.immersive()) a.immersive.clear(true);
                 a.backdropChanged(); // « Couleurs accordées au fond » a pu changer
                 SyncLink.stopFinding(a); // plus de recherche des autres TV une fois les réglages fermés
@@ -199,17 +199,17 @@ final class SettingsPanel {
     static final int ROOT = 0, FOND = 1, ACCUEIL = 2, VEILLE = 3, AMBIANCES = 4, SYSTEME = 5,
             ABOUT = 6, LICENCES = 7, CREDITS = 8, LICENCE_INTER = 9, CITIES = 10, HIDDEN = 11, SCREENSAVER = 12, LICENCE_GPL = 13, INSTALL = 14,
             PAYSAGES = 15, FOND_AVANCE = 16, PROFILS = 17, REPRENDRE = 18, LISIBILITE = 19, DIAG = 20, AFFICHE = 21, TOUCHES = 22, TOUCHE = 23, SONS = 24,
-            NOTIFS = 25, NOTIF_APPS = 26, BOUTONS = 27, SYNC = 28, MAJ = 29, TELEPHONE = 30;
-    private static final String[] TITLES = {"Réglages", "Fond d'écran", "Accueil et applis", "Veille et ambiances", "Ambiances",
+            NOTIFS = 25, NOTIF_APPS = 26, BOUTONS = 27, SYNC = 28, MAJ = 29, TELEPHONE = 30, MAISON = 31, ACCUEIL_AVANCE = 32;
+    private static final String[] TITLES = {"Réglages", "Fonds et veille", "Accueil et applis", "Mode veille", "Ambiances",
             "Système", "À propos", "À propos et licences", "Crédits des fonds", "Police Inter", "Villes", "Applis masquées", "Économiseur d'écran", "Licence de Lumen", "Installation",
             "Paysages Lumen", "Avancé", "Profils", "Reprendre", "Langue et lisibilité", "Diagnostic", "À l'affiche", "Télécommande", "Fonction de la touche", "Sons",
-            "Notifications", "Applis qui notifient", "Boutons de l'accueil", "Autres TV", "Mises à jour", "Téléphone"};
-    // Ambiances sous la veille, Télécommande dans Système, Langue et lisibilité à la racine, À propos sous les licences
-    private static final int[] PARENT = {ROOT, ROOT, ROOT, ROOT, VEILLE, ROOT, LICENCES, SYSTEME, LICENCES, LICENCES, FOND, ACCUEIL, VEILLE, LICENCES, DIAG,
-            FOND, FOND, ROOT, ACCUEIL, ROOT, SYSTEME, ACCUEIL, SYSTEME, TOUCHES, ROOT,
-            ROOT, NOTIFS, ACCUEIL, SYSTEME, SYSTEME, ROOT};
+            "Notifications", "Applis qui notifient", "Boutons de l'accueil", "Autres TV", "Mises à jour", "Téléphone", "Maison", "Avancé"};
+    // fonds, veille et ambiances ensemble ; sons, langue et télécommande dans Système ; À propos sous les licences
+    private static final int[] PARENT = {ROOT, ROOT, ROOT, FOND, FOND, ROOT, LICENCES, SYSTEME, LICENCES, LICENCES, FOND_AVANCE, ACCUEIL_AVANCE, VEILLE, LICENCES, DIAG,
+            FOND, FOND, ROOT, ACCUEIL, SYSTEME, SYSTEME, ACCUEIL, SYSTEME, TOUCHES, SYSTEME,
+            ROOT, NOTIFS, ACCUEIL, SYSTEME, SYSTEME, ROOT, ROOT, ACCUEIL};
     /** Les rubriques, dans l'ordre de la colonne de gauche. */
-    private static final int[] RUBRICS_ROOT = {FOND, ACCUEIL, VEILLE, SONS, NOTIFS, PROFILS, TELEPHONE, LISIBILITE, SYSTEME};
+    private static final int[] RUBRICS_ROOT = {FOND, ACCUEIL, MAISON, NOTIFS, PROFILS, TELEPHONE, SYSTEME};
     private static boolean[] citiesChanged;
     private static int page = ROOT;
     private static LinearLayout openCard;
@@ -386,11 +386,6 @@ final class SettingsPanel {
                 }, new GlassUi.IntSetter() {
                     @Override public void set(int i) { a.prefs.setSource(i); applyWallChange(a); }
                 }), a.rowLp());
-                col.addView(toggle(a, L.t("Suivre l'heure de la journée"), new GlassUi.Bool() {
-                    @Override public boolean get() { return a.prefs.followTime(); }
-                }, new Runnable() {
-                    @Override public void run() { a.prefs.setFollowTime(!a.prefs.followTime()); applyWallChange(a); }
-                }), a.rowLp());
                 final String[] intervalNames = new String[Prefs.INTERVALS.length];
                 for (int i = 0; i < intervalNames.length; i++) {
                     int sec = Prefs.INTERVALS[i];
@@ -414,6 +409,12 @@ final class SettingsPanel {
                     }
                 }), a.rowLp());
                 col.addView(a.section(L.t("Plus")));
+                col.addView(rubric(a, card, L.t("Mode veille"), new MainActivity.Value() {
+                    @Override public String get() { int m = a.prefs.ambientMinutes(); return m <= 0 ? L.t("Jamais") : m + L.t(" min"); }
+                }, VEILLE), a.rowLp());
+                col.addView(rubric(a, card, L.t("Ambiances"), new MainActivity.Value() {
+                    @Override public String get() { return a.prefs.ambianceSound() ? L.t("Avec le son") : L.t("Sans le son"); }
+                }, AMBIANCES), a.rowLp());
                 col.addView(rubric(a, card, L.t("Avancé"), new MainActivity.Value() {
                     @Override public String get() { return (a.prefs.video4k() ? "4K" : "HD") + " · " + a.prefs.videoDiskGb() + " Go"; }
                 }, FOND_AVANCE), a.rowLp());
@@ -447,6 +448,11 @@ final class SettingsPanel {
                 break;
             }
             case FOND_AVANCE: {
+                col.addView(toggle(a, L.t("Suivre l'heure de la journée"), new GlassUi.Bool() {
+                    @Override public boolean get() { return a.prefs.followTime(); }
+                }, new Runnable() {
+                    @Override public void run() { a.prefs.setFollowTime(!a.prefs.followTime()); applyWallChange(a); }
+                }), a.rowLp());
                 col.addView(a.listRow(L.t("Fonds vidéo"), new MainActivity.Value() {
                     @Override public String get() { return "Aperçus"; }
                 }, new View.OnClickListener() {
@@ -524,6 +530,23 @@ final class SettingsPanel {
                 break;
             }
             case ACCUEIL: {
+                col.addView(rubric(a, card, L.t("Boutons de l'accueil"), new MainActivity.Value() {
+                    @Override public String get() {
+                        int n = 0;
+                        for (String id : HomeButtons.IDS) if (a.prefs.button(id)) n++;
+                        return n + L.t(" sur ") + HomeButtons.IDS.length;
+                    }
+                }, BOUTONS), a.rowLp());
+                col.addView(rubric(a, card, L.t("Reprendre"), new MainActivity.Value() {
+                    @Override public String get() { return a.prefs.topShelf() ? "Activé" : "Désactivé"; }
+                }, REPRENDRE), a.rowLp());
+                col.addView(rubric(a, card, L.t("À l'affiche"), new MainActivity.Value() {
+                    @Override public String get() { return a.prefs.tmdbKey().isEmpty() ? "Désactivé" : a.prefs.tmdbOwnKey().isEmpty() ? "Clé partagée" : "Ma clé"; }
+                }, AFFICHE), a.rowLp());
+                col.addView(rubric(a, card, L.t("Avancé"), null, ACCUEIL_AVANCE), a.rowLp());
+                break;
+            }
+            case ACCUEIL_AVANCE: {
                 col.addView(toggle(a, L.t("Bandeau d'accueil"), new GlassUi.Bool() {
                     @Override public boolean get() { return a.prefs.greeting(); }
                 }, new Runnable() {
@@ -554,21 +577,6 @@ final class SettingsPanel {
                         a.prefs.setTintUi(on);
                     }
                 }), a.rowLp());
-                col.addView(a.section(L.t("Rubriques")));
-                col.addView(rubric(a, card, L.t("Boutons de l'accueil"), new MainActivity.Value() {
-                    @Override public String get() {
-                        int n = 0;
-                        for (String id : HomeButtons.IDS) if (a.prefs.button(id)) n++;
-                        return n + L.t(" sur ") + HomeButtons.IDS.length;
-                    }
-                }, BOUTONS), a.rowLp());
-                col.addView(rubric(a, card, L.t("Reprendre"), new MainActivity.Value() {
-                    @Override public String get() { return a.prefs.topShelf() ? "Activé" : "Désactivé"; }
-                }, REPRENDRE), a.rowLp());
-                col.addView(a.section(L.t("Services")));
-                col.addView(rubric(a, card, L.t("À l'affiche"), new MainActivity.Value() {
-                    @Override public String get() { return a.prefs.tmdbKey().isEmpty() ? "Désactivé" : a.prefs.tmdbOwnKey().isEmpty() ? "Clé partagée" : "Ma clé"; }
-                }, AFFICHE), a.rowLp());
                 col.addView(a.listRow(L.t("Applis masquées"), new MainActivity.Value() {
                     @Override public String get() { int n = a.prefs.hiddenApps().size(); return n == 0 ? "Aucune" : String.valueOf(n); }
                 }, new View.OnClickListener() {
@@ -722,6 +730,77 @@ final class SettingsPanel {
                 hint(a, col, L.t("Chaque bouton rond s'affiche ou se masque, pour ce profil. Réglages masqués : touche Menu."));
                 break;
             }
+            case MAISON: {
+                if (!a.prefs.haConfigured()) {
+                    col.addView(a.listRow(L.t("Relier Home Assistant"), new MainActivity.Value() {
+                        @Override public String get() { return L.t("Depuis le téléphone"); }
+                    }, new View.OnClickListener() {
+                        @Override public void onClick(View v) { PhonePanel.openPhonePanel(a); }
+                    }), a.rowLp());
+                    hint(a, col, L.t("Lumières, volets, sonnette et soirée film : relie d'abord ton Home Assistant."));
+                    break;
+                }
+                final java.util.List<String[]> cams = DoorCamera.cameras();
+                final String[] camNames = new String[cams.size() + 2];
+                camNames[0] = L.t("Automatique");
+                camNames[1] = L.t("Jamais");
+          for (int i = 0; i < cams.size(); i++) camNames[i + 2] = cams.get(i)[1];
+                col.addView(a.ui.choiceRow(L.t("Caméra quand on sonne"), camNames, new GlassUi.IntValue() {
+                    @Override public int get() {
+                        if (!a.prefs.doorCamera()) return 1;
+                  for (int i = 0; i < cams.size(); i++) if (cams.get(i)[0].equals(a.prefs.doorCameraId())) return i + 2;
+                        return 0;
+                    }
+                }, new GlassUi.IntSetter() {
+                    @Override public void set(int i) { a.prefs.setDoorCamera(i != 1, i < 2 ? "" : cams.get(i - 2)[0]); }
+                }), a.rowLp());
+                col.addView(a.listRow(L.t("Essayer la caméra"), null, new View.OnClickListener() {
+                    @Override public void onClick(View v) {
+                        String cam = DoorCamera.forBell(a.prefs, "event.sonnette", "");
+                        if (!DoorCamera.show(a, L.t("On sonne à la porte"), L.t("Essai · Retour pour fermer"), cam))
+                            a.showNotice(cams.isEmpty() ? L.t("Aucune caméra trouvée dans Home Assistant") : L.t("Choisis la caméra de la porte juste au-dessus"), 4000);
+                    }
+                }), a.rowLp());
+                col.addView(toggle(a, L.t("Alertes de la maison"), new GlassUi.Bool() {
+                    @Override public boolean get() { return a.prefs.haAlerts(); }
+                }, new Runnable() {
+                    @Override public void run() { a.prefs.setHaAlerts(!a.prefs.haAlerts()); }
+                }), a.rowLp());
+                col.addView(a.section(L.t("Soirée film")));
+                final java.util.List<String> rooms = FilmPlan.rooms(HaStates.cached());
+                String guess = FilmPlan.room(HaStates.cached(), "");
+                final String[] roomNames = new String[rooms.size() + 1];
+                roomNames[0] = guess.isEmpty() ? L.t("Aucune") : L.t("Automatique") + " (" + guess + ")";
+                for (int i = 0; i < rooms.size(); i++) roomNames[i + 1] = rooms.get(i);
+                col.addView(a.ui.choiceRow(L.t("Pièce de la TV"), roomNames, new GlassUi.IntValue() {
+                    @Override public int get() { return rooms.indexOf(a.prefs.filmRoom()) + 1; }
+                }, new GlassUi.IntSetter() {
+                    @Override public void set(int i) { a.prefs.setFilmRoom(i == 0 ? "" : rooms.get(i - 1)); a.markScenes(); }
+                }), a.rowLp());
+                final java.util.List<AppRepo.App> apps = MovieNight.apps(a);
+                final String[] appNames = new String[apps.size() + 1];
+                appNames[0] = L.t("La dernière utilisée");
+                for (int i = 0; i < apps.size(); i++) appNames[i + 1] = apps.get(i).label;
+                col.addView(a.ui.choiceRow(L.t("Appli à ouvrir"), appNames, new GlassUi.IntValue() {
+                    @Override public int get() {
+                        for (int i = 0; i < apps.size(); i++) if (apps.get(i).pkg.equals(a.prefs.filmApp())) return i + 1;
+                        return 0;
+                    }
+                }, new GlassUi.IntSetter() {
+                    @Override public void set(int i) { a.prefs.setFilmApp(i == 0 ? "" : apps.get(i - 1).pkg); a.markScenes(); }
+                }), a.rowLp());
+                col.addView(toggle(a, L.t("Fermer les volets"), new GlassUi.Bool() {
+                    @Override public boolean get() { return a.prefs.filmCovers(); }
+                }, new Runnable() {
+                    @Override public void run() { a.prefs.setFilmCovers(!a.prefs.filmCovers()); a.markScenes(); }
+                }), a.rowLp());
+                hint(a, col, L.t("Un appui sur « Soirée film », dans la rangée Maison : la lumière baisse dans cette pièce, les volets se ferment, l'appli s'ouvre. La lumière revient quand tu reviens sur l'accueil."));
+                // caméras pas encore lues (Lumen vient de démarrer) : la page se complète dès qu'elles arrivent
+                if (cams.isEmpty()) DoorCamera.refresh(a, new Runnable() {
+                    @Override public void run() { if (!DoorCamera.cameras().isEmpty() && page == MAISON && openCard == card && card.isAttachedToWindow()) fill(a, card, MAISON, inside); }
+                });
+                break;
+            }
             case NOTIFS: {
                 col.addView(toggle(a, L.t("Afficher les notifications sur l'accueil"), new GlassUi.Bool() {
                     @Override public boolean get() { return a.prefs.notifyOn(); }
@@ -745,11 +824,6 @@ final class SettingsPanel {
                     @Override public int get() { return NotifyPolicy.secondsIndex(a.prefs.notifySeconds()); }
                 }, new GlassUi.IntSetter() {
                     @Override public void set(int i) { a.prefs.setNotifySeconds(NotifyPolicy.SECONDS[i]); }
-                }), a.rowLp());
-                if (a.prefs.haConfigured()) col.addView(toggle(a, L.t("Alertes de la maison"), new GlassUi.Bool() {
-                    @Override public boolean get() { return a.prefs.haAlerts(); }
-                }, new Runnable() {
-                    @Override public void run() { a.prefs.setHaAlerts(!a.prefs.haAlerts()); }
                 }), a.rowLp());
                 col.addView(rubric(a, card, L.t("Applis qui notifient"), new MainActivity.Value() {
                     @Override public String get() { int n = a.prefs.notifyMuted().size(); return n == 0 ? L.t("Toutes") : n + (n > 1 ? L.t(" coupées") : L.t(" coupée")); }
@@ -824,9 +898,6 @@ final class SettingsPanel {
                         page(a, card, SCREENSAVER); // Google TV cache ce choix : marche à suivre
                     }
                 }), a.rowLp());
-                col.addView(rubric(a, card, L.t("Ambiances"), new MainActivity.Value() {
-                    @Override public String get() { return a.prefs.ambianceSound() ? L.t("Avec le son") : L.t("Sans le son"); }
-                }, AMBIANCES), a.rowLp());
                 break;
             }
             case AMBIANCES: {
@@ -856,6 +927,20 @@ final class SettingsPanel {
                 }, new View.OnClickListener() {
                     @Override public void onClick(View v) { StoragePanel.open(a); }
                 }), a.rowLp());
+                col.addView(rubric(a, card, L.t("Langue et lisibilité"), new MainActivity.Value() {
+                    @Override public String get() { return Lang.NAMES[Math.max(0, java.util.Arrays.asList(Lang.CODES).indexOf(a.prefs.lang()))]; }
+                }, LISIBILITE), a.rowLp());
+                col.addView(rubric(a, card, L.t("Sons"), new MainActivity.Value() {
+                    @Override public String get() { return a.prefs.sounds() ? L.t("Activé") : L.t("Désactivé"); }
+                }, SONS), a.rowLp());
+                col.addView(rubric(a, card, L.t("Télécommande"), new MainActivity.Value() {
+                    @Override public String get() { int n = linkedKeys(a); return n == 0 ? "" : n + (n > 1 ? L.t(" touches reliées") : L.t(" touche reliée")); }
+                }, TOUCHES), a.rowLp());
+                col.addView(a.listRow(L.t("Paramètres de la TV"), new MainActivity.Value() {
+                    @Override public String get() { return "›"; }
+                }, new View.OnClickListener() {
+                    @Override public void onClick(View v) { a.closeOverlay(false); TvQuickPanel.openLocked(a); }
+                }), a.rowLp());
                 col.addView(a.section(L.t("Sécurité")));
                 col.addView(a.listRow(L.t("Code PIN"), new MainActivity.Value() {
                     @Override public String get() { return a.prefs.hasPin() ? "Activé · OK pour le retirer" : "Désactivé"; }
@@ -882,9 +967,6 @@ final class SettingsPanel {
                     @Override public String get() { return a.pair.paired() ? L.t("Reliée à « ") + a.pair.peerName() + L.t(" »") : L.t("Relier deux TV"); }
                 }, SYNC), a.rowLp());
                 col.addView(a.section(L.t("Plus")));
-                col.addView(rubric(a, card, L.t("Télécommande"), new MainActivity.Value() {
-                    @Override public String get() { int n = linkedKeys(a); return n == 0 ? "" : n + (n > 1 ? L.t(" touches reliées") : L.t(" touche reliée")); }
-                }, TOUCHES), a.rowLp());
                 col.addView(rubric(a, card, L.t("Diagnostic"), new MainActivity.Value() {
                     @Override public String get() { int n = CrashLog.count(a); return n == 0 ? "Aucune erreur" : n + (n > 1 ? " erreurs" : " erreur"); }
                 }, DIAG), a.rowLp());
@@ -1029,7 +1111,7 @@ final class SettingsPanel {
         inside = true;
         openCard = card;
         citiesChanged = changed;
-        LinearLayout back = a.listRow(L.t("‹  Fond d'écran"), null, new View.OnClickListener() {
+        LinearLayout back = a.listRow(L.t("‹  Avancé"), null, new View.OnClickListener() {
             @Override public void onClick(View v) { back(a); }
         });
         col.addView(back, a.rowLp());
@@ -1056,7 +1138,7 @@ final class SettingsPanel {
         page = HIDDEN;
         inside = true;
         openCard = card;
-        LinearLayout back = a.listRow(L.t("‹  Accueil et applis"), null, new View.OnClickListener() {
+        LinearLayout back = a.listRow(L.t("‹  Avancé"), null, new View.OnClickListener() {
             @Override public void onClick(View v) { back(a); }
         });
         col.addView(back, a.rowLp());

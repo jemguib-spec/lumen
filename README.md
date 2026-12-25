@@ -2,11 +2,11 @@
 
 Écran d'accueil (launcher) pour Android TV / Google TV : minimaliste, en verre dépoli, sans publicité, sans compte, sans télémétrie.
 
-![L'accueil de Lumen : les applis en grands mots sur une ligne de lumière, devant un paysage animé](docs/captures/accueil.jpg)
+![L'accueil de Lumen : les applis en icônes de verre mat, devant un paysage animé](docs/captures/accueil.jpg)
 
 *Captures prises sur un émulateur Android TV (1080p) avec Lumen 4.26.3, refaites automatiquement par la CI (`tools/captures.sh`).*
 
-Lumen remplace l'accueil de la TV : tes applis en grands mots, posés sur une ligne de lumière devant un fond vivant (paysages qui suivent le soleil et la météo, photos, vidéos), et autour, tout ce qu'on attend d'un salon tranquille : ambiances avec minuterie de sommeil, mode veille, lumières de la maison, télécommande sur le téléphone, profils et code PIN. Tout se règle à la télécommande, en français ou en anglais.
+Lumen remplace l'accueil de la TV : tes applis en icônes de verre mat, une seule en couleur, devant un fond vivant (paysages qui suivent le soleil et la météo, photos, vidéos), et autour, tout ce qu'on attend d'un salon tranquille : ambiances avec minuterie de sommeil, mode veille, lumières de la maison, télécommande sur le téléphone, profils et code PIN. Tout se règle à la télécommande, en français ou en anglais.
 
 Installation et utilisation détaillée : [INSTALLATION.md](INSTALLATION.md) · Sécurité et organisation du code : [SECURITE.md](SECURITE.md)
 
@@ -14,16 +14,16 @@ Installation et utilisation détaillée : [INSTALLATION.md](INSTALLATION.md) · 
 
 ## L'accueil
 
-<img src="docs/captures/accueil-selection.jpg" width="49%" alt="Rangée Reprendre : le fond est celui de l'épisode choisi, la ligne montre son avancement">
+<img src="docs/captures/accueil-selection.jpg" width="49%" alt="Rangée Reprendre : chaque épisode avec son image et son avancement">
 
-- **La ligne** : les favoris en grands mots, ◀ ▶ les fait glisser. ▲ ▼ change de rangée : Lumen (Rechercher, Ambiances, Réglages…), Applis, Reprendre, À l'affiche, Maison. La ligne souligne le mot choisi, ou montre l'avancement d'un épisode et l'intensité d'une lumière.
-- **La rangée Lumen** (▲ depuis les applis, rappelée en haut à gauche) : Rechercher, Ambiances, Entrées (si la TV a des entrées HDMI ou des chaînes), Maison, Profils, Toutes les applications, Paramètres de la TV, Réglages. Le nombre de notifications s'y ajoute quand il y en a ; Sons (coupés d'un appui) est masqué par défaut. Chaque mot s'affiche ou se masque dans Réglages › Accueil et applis › Boutons de l'accueil. À droite, l'horloge et la date, dans la langue de Lumen.
-- **Notifications** : quand une appli annonce une nouvelle sortie, un épisode ou un message, une petite carte de verre l'affiche à gauche, puis la notification reste dans le **volet** : ▲ depuis la rangée Lumen (ou OK sur les notifications) le fait descendre, avec la météo à gauche (température, ciel, trois jours suivants, soleil) puis toutes les notifications côte à côte ; OK en ouvre une dans son appli (accès aux notifications à autoriser une fois).
+- **Les icônes** : les favoris en verre fumé, logo en blanc ; celle que tu choisis avec ◀ ▶ prend ses couleurs, et s'ouvre sur la vidéo en cours de l'appli. ▲ ▼ change de rangée : boutons du haut, Applis, Reprendre, À l'affiche, Maison.
+- **Les boutons du haut** (▲ depuis les applis) : Rechercher, Ambiances, Maison, Réglages, plus la cloche et Profils quand ils servent. Entrées, Toutes les applications, Paramètres de la TV, Ciné-Match et Sons s'activent dans Réglages › Accueil et applis › Boutons de l'accueil.
+- **Notifications** : quand une appli annonce une nouvelle sortie, un épisode ou un message, une petite carte de verre l'affiche à gauche, puis la notification reste dans le **volet** : ▲ depuis les boutons du haut (ou OK sur les notifications) le fait descendre, avec la météo à gauche (température, ciel, trois jours suivants, soleil) puis toutes les notifications côte à côte ; OK en ouvre une dans son appli (accès aux notifications à autoriser une fois).
 - **Paramètres de la TV** en un appui : réseau, Bluetooth, son, image, entrées, puis tous les paramètres d'Android.
-- **Bandeau d'accueil** au-dessus des mots : salutation selon l'heure et météo de ta ville, ou l'épisode en cours de l'appli choisie.
+- **Bandeau d'accueil** au-dessus des icônes : salutation selon l'heure et météo de ta ville, ou le dernier épisode en cours.
 - **État de la TV** sous l'horloge, seulement quand il y a quelque chose à dire : pas de réseau, pile de la télécommande faible, mise à jour prête.
 - **Applis selon l'heure** : l'appli que tu ouvres d'habitude à ce moment est déjà sélectionnée (calcul fait sur la TV, rien n'est envoyé).
-- **Reprendre** (▼ depuis les applis) : les épisodes en cours que tes applis partagent avec la TV, avec leur image en fond et leur avancement sur la ligne. ◀ depuis la première appli : les dernières applis utilisées.
+- **Reprendre** (▼ depuis les applis) : les épisodes en cours que tes applis partagent avec la TV, avec leur image et leur avancement. ◀ depuis la première appli : les dernières applis utilisées.
 - **À l'affiche** (une rangée de plus, clé TMDB facultative) : films et séries du moment, filtrés sur tes applis, avec « Regarder sur… », bande-annonce et titres similaires.
 - **Appui long sur OK** : déplacer, ajouter ou retirer des favoris, masquer, verrouiller par code, fermer, infos, désinstaller.
 - Accueil presque vide (premier lancement) : une ligne explique comment ajouter ses applis.
@@ -39,9 +39,9 @@ Installation et utilisation détaillée : [INSTALLATION.md](INSTALLATION.md) · 
 
 ## Fonds d'écran
 
-<img src="docs/captures/fond.jpg" width="49%" alt="Réglages › Fond d'écran"> <img src="docs/captures/galerie.jpg" width="49%" alt="Galerie des fonds : chaque image se coche ou se décoche">
+<img src="docs/captures/fond.jpg" width="49%" alt="Réglages › Fonds et veille"> <img src="docs/captures/galerie.jpg" width="49%" alt="Galerie des fonds : chaque image se coche ou se décoche">
 
-Réglages › Fond d'écran, au choix :
+Réglages › Fonds et veille, au choix :
 
 | Source | Ce que c'est |
 |---|---|
@@ -64,7 +64,7 @@ Bouton ✦ de l'accueil : de vraies vidéos en plein écran avec leur son — **
 
 ## Mode veille
 
-<img src="docs/captures/veille-reglages.jpg" width="49%" alt="Réglages › Mode veille"> <img src="docs/captures/mode-veille.jpg" width="49%" alt="Le mode veille : l'heure en grand sur la ligne du soleil">
+<img src="docs/captures/mode-veille.jpg" width="49%" alt="Le mode veille : l'heure en grand sur la ligne du soleil">
 
 - Après 1 à 10 minutes sans activité (ou jamais) : le fond en plein écran et l'heure en très grand, posée sur **une ligne** qui avance du lever au coucher du soleil, puis du coucher au lever. Dessous, la date, la météo, le prochain lever ou coucher et la phase de la Lune. L'ensemble bouge de quelques pixels chaque minute pour protéger l'écran.
 - **Écran de nuit** (de 22 h, 23 h ou minuit jusqu'à 7 h) : presque noir, une grande horloge très douce.
@@ -80,7 +80,7 @@ Réglages › Téléphone affiche un **QR code** : scanné sur le même Wi-Fi, i
 
 <img src="docs/captures/maison.jpg" width="49%" alt="Maison : chaque appareil sur sa ligne, dans la couleur de la lumière">
 
-Bouton Maison de l'accueil, une fois Home Assistant relié depuis le téléphone : lumières, prises, scènes, volets et lecteurs chacun sur sa ligne. La ligne d'une lumière allumée prend sa vraie couleur, aussi loin que son intensité ; OK maintenu puis ◀ ▶ règle l'intensité ou la position ; un onglet par pièce. Les scènes favorites se lancent depuis l'accueil, et le mode **Cinéma** tamise les lumières quand un film démarre. Serrures et alarmes ne sont jamais pilotables depuis la TV.
+Bouton Maison de l'accueil, une fois Home Assistant relié depuis le téléphone : lumières, prises, scènes, volets et lecteurs chacun sur sa ligne. La ligne d'une lumière allumée prend sa vraie couleur, aussi loin que son intensité ; OK maintenu puis ◀ ▶ règle l'intensité ou la position ; un onglet par pièce. **Soirée film** (rangée Maison) baisse la lumière de la pièce de la TV, ferme ses volets et ouvre ton appli ; la lumière revient au retour. Quand on **sonne**, l'image de la caméra de la porte s'affiche, même pendant un film. Les scènes favorites se lancent depuis l'accueil, et le mode **Cinéma** tamise les lumières quand un film démarre. Serrures et alarmes ne sont jamais pilotables depuis la TV.
 
 ## Profils, enfants et code PIN
 
@@ -99,22 +99,19 @@ Tout est synchronisé : profils, favoris, applis masquées et verrouillées, fon
 ## Tous les réglages
 
 <img src="docs/captures/reglages.jpg" width="49%" alt="Les réglages : les rubriques"> <img src="docs/captures/accueil-et-applis.jpg" width="49%" alt="Réglages › Accueil et applis">
-<img src="docs/captures/systeme.jpg" width="49%" alt="Réglages › Système : mises à jour, code PIN, sauvegarde, diagnostic">
+<img src="docs/captures/reglages-maison.jpg" width="49%" alt="Réglages › Maison : caméra quand on sonne, soirée film">
 
 Bouton Réglages ou touche Menu. Les réglages à deux états ont un interrupteur ; ceux à plusieurs valeurs se changent avec ◀ ▶ sans quitter la ligne.
 
 | Rubrique | Ce qu'on y règle |
 |---|---|
-| **Fond d'écran** | Source, suivre l'heure de la journée, rythme de changement, Paysages Lumen (animés, météo, décors de saison), galerie, fonds vidéo, fond suivant, masquer un fond ; Avancé : 4K/HD, place pour les vidéos, thème et villes des vidéos, clé Pexels |
-| **Accueil et applis** | Bandeau d'accueil, horloge, estomper l'interface au repos, applis selon l'heure ; Boutons de l'accueil (un interrupteur par mot de la rangée Lumen : Notifications, Rechercher, Ambiances, Entrées, Maison, Profils, Toutes les applications, Paramètres de la TV, Sons, Réglages) ; Reprendre (affiches, fond de l'épisode en cours) ; Lisibilité (langue, taille du texte, contraste renforcé) ; À l'affiche (clé TMDB, plateformes, tri, historique) ; applis masquées |
-| **Mode veille** | Délai, images, écran de nuit, lancer le mode veille, ville pour la météo, économiseur d'écran de la TV |
-| **Ambiances** | Ouvrir, choisir les vidéos, son de la vidéo |
-| **Sons** | Sons de l'interface, jeu de sons (Cristal, Bois, Gouttes, Ouate), volume propre à Lumen, écouter |
-| **Notifications** | Afficher les notifications sur l'accueil, accès aux notifications, durée à l'écran (6, 10 ou 20 s), applis qui notifient (les couper une à une), dernières notifications, essayer |
+| **Fonds et veille** | Source, rythme de changement, Paysages Lumen (animés, météo, décors de saison), galerie ; Mode veille (délai, images, écran de nuit, ville de la météo, économiseur d'écran de la TV) ; Ambiances (vidéos, son) ; Avancé : suivre l'heure de la journée, fonds vidéo, fonds masqués, 4K/HD, place pour les vidéos, thème et villes, clé Pexels |
+| **Accueil et applis** | Boutons de l'accueil ; Reprendre (affiches, fond de l'épisode en cours) ; À l'affiche (clé TMDB, historique) ; Avancé : bandeau d'accueil, horloge, estomper l'interface au repos, applis selon l'heure, effets visuels, applis masquées |
+| **Maison** | Caméra quand on sonne, alertes de la maison, soirée film (pièce, appli, volets) |
+| **Notifications** | Afficher les notifications sur l'accueil, accès aux notifications, durée à l'écran, applis qui notifient |
 | **Profils** | Ajouter, renommer, image du profil, supprimer, profil enfant, profil au démarrage |
 | **Téléphone** | QR code, accès du téléphone (complet ou télécommande seulement), télécommande dans les autres applis |
-| **Télécommande** | Relier les touches sans rôle (Guide, Info, couleurs, chiffres…) à une fonction ou à une appli |
-| **Système** | Mises à jour (automatiques, nouveautés), stockage, code PIN, sauvegarde des réglages, autres TV (relier deux TV pour qu'elles restent identiques), assistant de premier démarrage, assistant d'installation, diagnostic (mesures à l'écran, journal d'erreurs, redémarrer Lumen), à propos, licences |
+| **Système** | Mises à jour, stockage, langue et lisibilité, sons, télécommande, paramètres de la TV, code PIN, sauvegarde, autres TV, diagnostic (mesures à l'écran, journal d'erreurs, redémarrer Lumen, assistants), à propos, licences |
 
 ## Accessibilité
 
