@@ -45,8 +45,8 @@ Réglages › Fond d'écran, au choix :
 
 | Source | Ce que c'est |
 |---|---|
-| **Paysages Lumen** | Crêtes, horizon, lac, générés par Lumen. Aube, jour, soir, nuit suivent le vrai lever et coucher du soleil de ta ville ; nuages, brume, reflets, étoiles filantes ; pluie, neige, orage selon la météo réelle ; neige légère pour les fêtes. |
-| **Paysages animés** | Les mêmes en calques qui défilent lentement. |
+| **Paysages Lumen** | Haute vallée, lac, cap et son phare : un relief calculé par Lumen (`tools/scenes.py`). Aube, jour, soir, nuit suivent le vrai lever et coucher du soleil de ta ville ; vraie phase de la Lune ; brume, pluie, neige au sol, orage selon la météo réelle ; touches discrètes à Noël, au Nouvel An, à Halloween, le 14 juillet, mi-août et les soirs de juin. |
+| **Paysages animés** | Une mer de nuages qui défile lentement, avec la même météo et les mêmes saisons. |
 | **Espace, Nature, Animaux** | Photos primées de Wikimedia Commons et de la NASA, jusqu'en 4K, avec auteur et licence. |
 | **Vidéos 4K** | Vraies prises de vue (villes en drone, paysages, la Terre vue de l'ISS), à choisir sur aperçus : rien n'est téléchargé sans être coché. |
 | **Mélange de photos**, **Photo du jour** | Les photos mélangées, ou la photo du jour de Wikimedia Commons avec sa légende. |
@@ -56,7 +56,7 @@ Changement de fond toutes les 15 s à 5 min ou jamais, galerie pour cocher chaqu
 
 Les paysages Lumen sont générés par `tools/scenes.py` :
 
-![Les paysages Lumen : crêtes, horizon et lac, à l'aube, le jour, le soir et la nuit](docs/paysages.jpg)
+![Les paysages Lumen : haute vallée, lac, cap et mer de nuages, à l'aube, le jour, le soir et la nuit](docs/paysages.jpg)
 
 ## Ambiances et minuterie de sommeil
 
@@ -144,7 +144,7 @@ Sous Ubuntu/Debian :
 
 `tools/i18n_check.py` vérifie que chaque texte de l'interface a sa traduction (`assets/lang/en.tsv`).
 
-`tools/scenes.py` régénère les paysages de `assets/scenes` et `assets/anim` (Python, numpy, Pillow).
+`tools/scenes.py` régénère les paysages de `assets/paysages` (Python : numpy, scipy, numba, Pillow) ; `tools/apercu.sh` les dessine sur un ordinateur avec le vrai code de la TV, à l'heure, à la date et par le temps de son choix.
 
 Police : Inter (licence OFL, `assets/fonts/LICENCE-Inter.txt`).
 

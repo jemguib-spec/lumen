@@ -44,9 +44,6 @@ final class HomeBuilder {
         a.root.addView(a.wallLayer, MainActivity.match());
         a.wall = new Wall(a, a.prefs, a.online, a.wallLayer);
         a.wall.setListener(a);
-        a.fx = new WeatherFx(a, a.unit);
-        a.fx.setAlpha(0f);
-        a.root.addView(a.fx, MainActivity.match());
         a.immersive = new Immersive(a);
         a.root.addView(a.immersive.view, MainActivity.match());
 

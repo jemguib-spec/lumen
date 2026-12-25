@@ -62,5 +62,8 @@ adb logcat -d > "$OUT/logcat.txt"
 if grep -E "FATAL EXCEPTION|ANR in $PKG" "$OUT/logcat.txt" | grep -q "$PKG"; then
   echo "ÉCHEC : plantage ou ANR dans le journal"; grep -E -A 20 "FATAL EXCEPTION|ANR in $PKG" "$OUT/logcat.txt" | head -80; exit 1
 fi
+grep "paysage: " "$OUT/logcat.txt" || { echo "ÉCHEC : aucun paysage chargé"; exit 1; }
+if grep -q "paysage: .*illisible" "$OUT/logcat.txt"; then echo "ÉCHEC : un paysage n'a pas pu être chargé"; exit 1; fi
 adb shell dumpsys meminfo $PKG | sed -n '1,12p' > "$OUT/memoire.txt" || true
+cat "$OUT/memoire.txt"
 echo "Parcours terminé sans erreur : $(ls "$OUT"/*.png | wc -l) captures dans $OUT/"

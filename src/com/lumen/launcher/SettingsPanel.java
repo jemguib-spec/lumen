@@ -441,7 +441,7 @@ final class SettingsPanel {
                 col.addView(toggle(a, L.t("Décors de saison"), new GlassUi.Bool() {
                     @Override public boolean get() { return a.prefs.seasonal(); }
                 }, new Runnable() {
-                    @Override public void run() { a.prefs.setSeasonal(!a.prefs.seasonal()); }
+                    @Override public void run() { a.prefs.setSeasonal(!a.prefs.seasonal()); a.updateWeatherFx(); }
                 }), a.rowLp());
                 hint(a, col, L.t("Les paysages suivent le soleil de ta ville ; animés, les nuages et l'eau bougent."));
                 break;

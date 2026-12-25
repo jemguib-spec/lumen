@@ -23,11 +23,23 @@ final class Library {
         return p;
     }
 
+    private static final String[] SCENES = {"cretes", "horizon", "lac"};
+
     private static String sceneName(String s) {
         if (s.equals("cretes")) return "Crêtes";
         if (s.equals("horizon")) return "Horizon";
         if (s.equals("lac")) return "Lac";
         return s;
+    }
+
+    /** Un paysage Lumen. Les identifiants n'ont pas changé : un fond masqué avant reste masqué. */
+    private static WallItem scene(String s, String p) {
+        return new WallItem(WallItem.SCENE, "lumen:" + p + "_" + s, "paysages/" + s + "/" + p, sceneName(s) + " · " + periodName(p), "");
+    }
+
+    /** La mer de nuages qui défile (source « Paysages animés »). */
+    private static WallItem clouds(String p) {
+        return new WallItem(WallItem.SCENE, "anim:" + p, "paysages/vallee/" + p, "Mer de nuages · " + periodName(p), "");
     }
 
     /** Liste des fonds, déjà filtrée des fonds masqués. Peut être vide (photos pas encore téléchargées). */
@@ -54,24 +66,9 @@ final class Library {
         String now = period();
         boolean follow = prefs.followTime();
         if (src == Prefs.SRC_LUMEN) {
-            try {
-                String[] files = c.getAssets().list("scenes");
-                if (files != null) for (String f : files) {
-                    String base = f.replaceAll("\\.jpg$", "");
-                    int u = base.indexOf('_');
-                    if (u < 0) continue;
-                    String p = base.substring(0, u), s = base.substring(u + 1);
-                    if (follow && !p.equals(now)) continue;
-                    out.add(new WallItem(WallItem.IMAGE_ASSET, "lumen:" + base, "scenes/" + f,
-                            sceneName(s) + " · " + periodName(p), ""));
-                }
-            } catch (Exception ignored) { }
+            for (String p : PERIODS) if (!follow || p.equals(now)) for (String n : SCENES) out.add(scene(n, p));
         } else if (src == Prefs.SRC_ANIM) {
-            for (String p : PERIODS) {
-                if (follow && !p.equals(now)) continue;
-                out.add(new WallItem(WallItem.ANIM, "anim:" + p, "anim/" + p,
-                        "Crêtes animées · " + periodName(p), ""));
-            }
+            for (String p : PERIODS) if (!follow || p.equals(now)) out.add(clouds(p));
         } else if (src == Prefs.SRC_SPACE) {
             out.addAll(online.items(Online.SPACE));
         } else if (src == Prefs.SRC_NATURE) {
@@ -109,13 +106,9 @@ final class Library {
         List<WallItem> out = new ArrayList<>();
         int src = prefs.source();
         if (src == Prefs.SRC_LUMEN) {
-            String[] scenes = {"cretes", "horizon", "lac"};
-            for (String p : PERIODS) for (String s : scenes)
-                out.add(new WallItem(WallItem.IMAGE_ASSET, "lumen:" + p + "_" + s, "scenes/" + p + "_" + s + ".jpg",
-                        sceneName(s) + " · " + periodName(p), ""));
+            for (String p : PERIODS) for (String n : SCENES) out.add(scene(n, p));
         } else if (src == Prefs.SRC_ANIM) {
-            for (String p : PERIODS) out.add(new WallItem(WallItem.ANIM, "anim:" + p, "anim/" + p,
-                    "Crêtes animées · " + periodName(p), ""));
+            for (String p : PERIODS) out.add(clouds(p));
         } else if (src == Prefs.SRC_MINE) {
             out.addAll(online.items(Online.MINE));
         } else {
@@ -140,10 +133,7 @@ final class Library {
     /** Fonds de secours quand les photos ne sont pas encore là : paysages Lumen du moment. */
     static List<WallItem> fallback(Context c) {
         List<WallItem> out = new ArrayList<>();
-        String p = period();
-        String[] scenes = {"cretes", "horizon", "lac"};
-        for (String s : scenes) out.add(new WallItem(WallItem.IMAGE_ASSET, "lumen:" + p + "_" + s,
-                "scenes/" + p + "_" + s + ".jpg", sceneName(s) + " · " + periodName(p), ""));
+        for (String n : SCENES) out.add(scene(n, period()));
         Collections.shuffle(out);
         return out;
     }
