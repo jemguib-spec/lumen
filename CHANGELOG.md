@@ -2,6 +2,15 @@
 
 Chaque version a sa section « ## version ». `tools/publish.sh` publie le texte de la section dans la GitHub Release et dans `dist/latest.json` : c'est ce que la TV affiche dans Réglages › Système › Nouveautés.
 
+## Prochaine version
+
+**Télécommande du téléphone : un seul scan, et elle reste connectée.**
+
+- **Plus de déconnexion** pendant un film, téléphone verrouillé, TV en veille, Lumen redémarré ou Wi-Fi coupé un instant : le téléphone se reconnecte tout seul, sans rescanner le QR code.
+- **« Autoriser »** relie le téléphone pour 12 heures après le dernier usage ; **« Autoriser et se souvenir »**, pour 30 jours.
+- **Plus d'appui perdu** au réveil du téléphone : la page vérifie sa connexion et la rouvre aussitôt.
+- La page dit clairement si la TV est injoignable (elle réessaie seule) ou s'il faut vraiment rescanner.
+
 ## 4.50.2
 
 **Un message de moins en bas de l'écran.**

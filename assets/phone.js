@@ -43,11 +43,31 @@ const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('o
 const app = key => S.apps.find(a => a.key === key) || {key, label: key};
 const TITLES = {tv: 'TV', fav: t('Accueil'), vid: t('Vidéos'), mine: t('Envois'), opt: t('Plus')};
 
+// ---- État de la liaison, posé sur <body data-link> pour la mise en page :
+// « ok » connecté ; « retry » la TV ne répond pas, la page réessaie seule ; « lost » QR code à rescanner
+let link = '', retryTimer = null, retryN = 0, offlineSince = 0;
+function setLink(s) { link = s; document.body.dataset.link = s; }
+
+/** La TV a oublié ce téléphone (déconnexion demandée, refus, trop longtemps sans servir) : seul cas définitif. */
 function lost(msg) {
   alive = false;
-  clearInterval(poll);
+  clearInterval(poll); clearTimeout(retryTimer);
+  dropWs();
+  setLink('lost');
   $('dot').className = '';
   $('sub').textContent = msg || t('Déconnecté · rescanne le QR code sur la TV');
+}
+
+/** La TV ne répond pas (veille, Wi-Fi, redémarrage) : on réessaie jusqu'à ce qu'elle revienne. */
+function offline() {
+  if (!alive) return;
+  if (link !== 'retry') { offlineSince = Date.now(); retryN = 0; }
+  setLink('retry');
+  $('dot').className = '';
+  $('sub').textContent = Date.now() - offlineSince < 30000 ? t('TV injoignable · reconnexion automatique')
+    : t('TV injoignable · allume-la et ouvre Lumen, le téléphone se reconnecte tout seul');
+  clearTimeout(retryTimer);
+  if (!document.hidden) retryTimer = setTimeout(load, Math.min(5000, 700 * (++retryN)));
 }
 
 // ------------------------------------------------------------------ onglets
@@ -127,8 +147,10 @@ function seal(text) {
 
 let signKey = '';
 try { signKey = localStorage.getItem('lumen-k') || ''; } catch (e) { }
-let seqBase = Date.now() * 1000, seqN = 0;
-const nextSeq = () => seqBase + (++seqN);
+// numéros à usage unique, toujours croissants et calés sur l'heure : deux onglets restent d'accord.
+// Si la TV en est plus loin (horloge du téléphone reculée, Lumen redémarré), elle le dit (409).
+let lastSeq = 0;
+const nextSeq = () => (lastSeq = Math.max(lastSeq + 1, Date.now() * 1000));
 /** En-têtes de signature d'une requête (méthode, adresse, numéro, contenu). */
 function signHeaders(method, path, body) {
   // l'adresse exactement telle que le navigateur l'enverra (il ré-encode certains caractères)
@@ -159,33 +181,43 @@ function deviceId() {
 }
 
 let pendingShown = false;
-function showPending(on) {
-  if (on === pendingShown) return;
-  pendingShown = on;
-  $('dot').className = on ? 'busy' : 'on';
-  $('sub').textContent = on ? t('Accepte ce téléphone sur la TV (OK sur « Autoriser »)') : t('Connecté');
-  if (on) toast(t('Regarde la TV : accepte ce téléphone'));
+function showPending() {
+  if (pendingShown) return;
+  pendingShown = true;
+  $('dot').className = 'busy';
+  $('sub').textContent = t('Accepte ce téléphone sur la TV (OK sur « Autoriser »)');
+  toast(t('Regarde la TV : accepte ce téléphone'));
 }
 
-async function api(path, opts) {
+/** Requête signée. opts.wait : abandon après ce délai (une TV éteinte ne répond jamais, même pas une erreur). */
+async function api(path, opts, again) {
   if (!alive) throw new Error('auth');
+  const given = opts;
   const method = (opts && opts.method) || 'GET';
   if (method === 'POST' && opts && typeof opts.body === 'string' && SEALED.includes(path.split('?')[0])) {
     opts = Object.assign({}, opts, {body: seal(opts.body)});
   }
   const body = opts && opts.body !== undefined ? opts.body : null;
   const sh = signHeaders(method, path, body);
-  const r = await fetch(path, Object.assign({credentials: 'same-origin', cache: 'no-store'}, opts || {}, {headers: Object.assign({}, H, sh, (opts || {}).headers)}));
+  const init = Object.assign({credentials: 'same-origin', cache: 'no-store'}, opts || {}, {headers: Object.assign({}, H, sh, (opts || {}).headers)});
+  let stop = null;
+  if (init.wait && window.AbortController) { const c = new AbortController(); init.signal = c.signal; stop = setTimeout(() => c.abort(), init.wait); }
+  delete init.wait;
+  let r;
+  try { r = await fetch(path, init); }
+  catch (e) { offline(); throw e; }
+  finally { clearTimeout(stop); }
+  if (r.status === 409 && !again) { // numéro dépassé : on repart de celui de la TV
+    const j = await r.json().catch(() => ({}));
+    lastSeq = Math.max(lastSeq, Number(j.seq) || 0);
+    return api(path, given, true);
+  }
   if (r.status === 403) {
     const j = await r.clone().json().catch(() => ({}));
-    if (j.pending) { showPending(true); throw new Error('pending'); }
+    if (j.pending) { showPending(); throw new Error('pending'); }
     if (j.limited) { toast(t('Désactivé sur la TV : accès « télécommande seulement »')); throw new Error('limited'); }
   }
-  if (r.status === 401) {
-    const j = await r.clone().json().catch(() => ({}));
-    if (j.sig) { lost(t('Connexion à revalider · rescanne le QR code sur la TV')); throw new Error('auth'); }
-  }
-  if (r.status === 401 || r.status === 403) { lost(); throw new Error('auth'); }
+  if (r.status === 401) { lost(); throw new Error('auth'); }
   if (r.status === 429) { toast(t('Doucement…')); throw new Error('slow'); }
   return r;
 }
@@ -206,38 +238,68 @@ async function act(path, body, okMsg) {
   } catch (e) { return false; }
 }
 
+const sleep = ms => new Promise(res => setTimeout(res, ms));
+
 async function start() {
   // « #jeton.clé » : le jeton ouvre la session, la clé signe tout (elle ne quitte jamais le téléphone)
   const frag = location.hash.slice(1).split('.');
   const token = frag[0];
-  if (frag[1] && /^[A-Za-z0-9]{32}$/.test(frag[1])) { signKey = frag[1]; try { localStorage.setItem('lumen-k', signKey); } catch (e) { } }
   history.replaceState(null, '', location.pathname); // le jeton disparaît de l'adresse et de l'historique
   if (token) {
-    const r = await fetch('/api/session', {method: 'POST', credentials: 'same-origin',
-      headers: Object.assign({'X-Lumen-Token': token, 'X-Lumen-Device': encodeURIComponent(savedName()), 'X-Lumen-Id': deviceId()}, H)});
-    if (!r.ok) { lost(); return; }
+    let r = null;
+    for (let i = 0; i < 5 && !r; i++) { // le Wi-Fi peut hésiter au premier essai
+      try {
+        r = await fetch('/api/session', {method: 'POST', credentials: 'same-origin',
+          headers: Object.assign({'X-Lumen-Token': token, 'X-Lumen-Device': encodeURIComponent(savedName()), 'X-Lumen-Id': deviceId()}, H)});
+      } catch (e) { await sleep(800); }
+    }
+    // refusé : QR code déjà utilisé (page ouverte deux fois…). Si ce téléphone est encore relié, on continue ainsi.
+    if (r && r.ok && /^[A-Za-z0-9]{32}$/.test(frag[1] || '')) {
+      signKey = frag[1];
+      try { localStorage.setItem('lumen-k', signKey); } catch (e) { }
+    }
   }
-  // en attente d'acceptation sur la TV : on redemande toutes les 1,5 s
-  for (let i = 0; i < 45 && alive; i++) {
-    try { await api('/api/state'); break; }
-    catch (e) { if (e.message !== 'pending') break; await new Promise(res => setTimeout(res, 1500)); }
-  }
-  showPending(false);
-  await load();
-  openWs();
-  poll = setInterval(() => { if (!document.hidden && (tab === 'tv' || tab === 'opt')) load(); }, 5000);
+  if (!signKey) { lost(); return; }
+  load();
+  poll = setInterval(() => { if (!document.hidden && link === 'ok' && (tab === 'tv' || tab === 'opt')) load(); }, 5000);
   // signe de vie : sans lui pendant 45 s, la TV éteint sa pastille « téléphone connecté »
-  setInterval(() => { if (alive && !document.hidden) api('/api/ping', {method: 'POST'}).catch(() => {}); }, 15000);
-  document.addEventListener('visibilitychange', () => { if (alive && !document.hidden) load(); });
+  setInterval(() => {
+    if (!alive || document.hidden || link !== 'ok') return;
+    api('/api/ping', {method: 'POST', wait: 8000}).catch(() => {});
+    wsPing();
+  }, 15000);
 }
+// téléphone déverrouillé ou page rouverte : l'ancienne connexion est souvent morte sans le savoir
+document.addEventListener('visibilitychange', () => {
+  if (!alive) return;
+  if (document.hidden) { clearTimeout(retryTimer); return; }
+  dropWs(); wsNext = 0; retryN = 0;
+  load();
+});
+// nouveau QR code scanné dans l'onglet déjà ouvert : seul le « # » change, le navigateur ne recharge rien
+window.addEventListener('hashchange', () => { if (location.hash.length > 1) location.reload(); });
 
-async function load() {
-  try {
-    const r = await api('/api/state');
-    S = await r.json();
-    if (S.lang && S.lang !== DICT_LANG) await applyLang(S.lang);
-    render();
-  } catch (e) { if (!['auth', 'slow', 'pending', 'limited'].includes(e.message)) { $('dot').className = ''; $('sub').textContent = t('TV injoignable'); } }
+let loading = null;
+/** Relit l'état de la TV ; c'est aussi le test de la liaison. Un seul à la fois. */
+function load() {
+  if (!loading) loading = loadNow().then(() => { loading = null; });
+  return loading;
+}
+async function loadNow() {
+  clearTimeout(retryTimer);
+  let s;
+  try { s = await (await api('/api/state', {wait: 8000})).json(); }
+  catch (e) {
+    if (e.message === 'pending') retryTimer = setTimeout(load, 1500); // en attente d'acceptation sur la TV
+    else if (link !== 'retry' && !['auth', 'slow', 'limited'].includes(e.message)) offline(); // réponse coupée en route
+    return;
+  }
+  S = s;
+  setLink('ok');
+  pendingShown = false;
+  openWs();
+  if (S.lang && S.lang !== DICT_LANG) await applyLang(S.lang);
+  try { render(); } catch (e) { console.error(e); } // un affichage raté n'est pas une TV injoignable
 }
 
 // ------------------------------------------------------------------ rendu
@@ -312,22 +374,46 @@ let keyBusy = false;
 const NEED_SERVICE = t('Active « Lumen télécommande » sur la TV : Paramètres › Accessibilité');
 // ---- Connexion permanente avec la TV (WebSocket) : les appuis partent instantanément, sans
 // attendre la réponse du précédent. Si elle n'est pas disponible, on repasse par des requêtes.
-let ws = null, wsTry = 0;
-function openWs() {
-  if (!alive || ws) return;
-  try { ws = new WebSocket('ws://' + location.host + '/ws'); } catch (e) { ws = null; return; }
-  ws.onopen = () => { wsTry = 0; };
-  ws.onmessage = e => {
+let ws = null, wsTry = 0, wsNext = 0, wsSeen = 0, wsDead = null, lastKey = null;
+function openWs() { // appelée après une lecture d'état réussie : session, adresse et numéros sont alors à jour
+  if (!alive || ws || document.hidden || Date.now() < wsNext) return;
+  let w; try { w = new WebSocket('ws://' + location.host + '/ws'); } catch (e) { return; }
+  ws = w;
+  w.onopen = () => wsPing();
+  w.onmessage = e => {
+    wsSeen = Date.now(); wsTry = 0;
+    clearTimeout(wsDead); wsDead = null;
     if (e.data === 'p') return;
     let j; try { j = JSON.parse(e.data); } catch (x) { return; }
-    if (j.for === 'k') keyError(j);
+    if (j.for === 'seq') { // numéro dépassé : on repart de celui de la TV, et la touche qui vient d'être perdue repart
+      lastSeq = Math.max(lastSeq, j.seq);
+      if (lastKey && Date.now() - lastKey.at < 1500) ws.send(wsSigned('k ' + lastKey.k));
+      lastKey = null;
+    } else if (j.for === 'k') keyError(j);
     else if (j.for === 't' && !j.ok) toast(j.nofield ? t('Ouvre d’abord la recherche de l’appli sur la TV') : j.service === false ? NEED_SERVICE : t('Impossible'));
   };
-  ws.onclose = () => { ws = null; if (alive) setTimeout(openWs, Math.min(5000, 400 * (++wsTry))); };
-  ws.onerror = () => { try { ws.close(); } catch (x) { } };
+  w.onclose = () => wsLost();
+  w.onerror = () => wsLost();
 }
-setInterval(() => { if (ws && ws.readyState === 1 && !document.hidden) ws.send('p'); }, 20000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) openWs(); });
+/** Ferme la connexion permanente sans rien attendre d'elle. */
+function dropWs() {
+  clearTimeout(wsDead); wsDead = null;
+  const w = ws; ws = null;
+  if (w) { w.onopen = w.onmessage = w.onclose = w.onerror = null; try { w.close(); } catch (e) { } }
+}
+function wsLost() {
+  dropWs();
+  if (!alive) return;
+  const wait = Math.min(10000, 400 * (++wsTry));
+  wsNext = Date.now() + wait - 50;
+  if (!document.hidden) setTimeout(() => { if (alive && !ws) load(); }, wait);
+}
+/** Demande un signe de vie : sans réponse, la connexion est morte (le navigateur, lui, la croit ouverte). */
+function wsPing() {
+  if (!wsReady() || wsDead) return;
+  ws.send('p');
+  wsDead = setTimeout(wsLost, 4000);
+}
 const wsReady = () => ws && ws.readyState === 1;
 function keyError(j) {
   toast(j.sleep === false && j.service ? t('Veille : Android 9 minimum sur la TV')
@@ -336,7 +422,13 @@ function keyError(j) {
 
 function press(k, quiet) {
   if (navigator.vibrate) navigator.vibrate(quiet ? 4 : 8);
-  if (wsReady()) { ws.send(wsSigned('k ' + k)); return; } // instantané
+  if (link === 'retry') { toast(t('TV injoignable · reconnexion automatique')); load(); return; } // jamais d'appui qui partirait plus tard
+  if (wsReady()) { // instantané
+    lastKey = {k, at: Date.now()};
+    ws.send(wsSigned('k ' + k));
+    if (Date.now() - wsSeen > 3000) wsPing();
+    return;
+  }
   // en défilement continu on ne garde que quelques appuis d'avance (sinon ça continuerait après)
   if (quiet && keyQueue.length >= 2) return;
   if (keyQueue.length >= 8) return;
@@ -349,7 +441,7 @@ async function pumpKeys() {
   while (keyQueue.length) {
     const k = keyQueue.shift();
     try {
-      const r = await api('/api/key?k=' + k, {method: 'POST', keepalive: true});
+      const r = await api('/api/key?k=' + k, {method: 'POST', keepalive: true, wait: 4000});
       const j = await r.json().catch(() => ({ok: r.ok}));
       if (!j.ok) { keyQueue.length = 0; keyError(j); }
     } catch (e) { keyQueue.length = 0; }
@@ -451,7 +543,7 @@ $('restartBtn').addEventListener('click', async () => {
   const b = $('restartBtn');
   if (!b.classList.contains('arm')) { b.classList.add('arm'); toast(t('Touche encore pour redémarrer Lumen')); setTimeout(() => b.classList.remove('arm'), 3000); return; }
   b.classList.remove('arm');
-  try { await api('/api/restart', {method: 'POST'}); toast(t('Lumen redémarre… reconnecte-toi avec le QR code ensuite')); } catch (e) { }
+  try { await api('/api/restart', {method: 'POST'}); toast(t('Lumen redémarre… le téléphone se reconnecte tout seul')); } catch (e) { }
 });
 $('closeAppBtn').addEventListener('click', async () => {
   try {
@@ -695,7 +787,7 @@ $('file').addEventListener('change', async e => {
   load();
 });
 
-function upload(f) {
+function upload(f, again) {
   return new Promise(res => {
     const job = el('div', 'job'); const name = el('span', null, f.name); job.appendChild(name);
     const bar = el('div', 'bar'); const fill = el('i'); bar.appendChild(fill); job.appendChild(bar);
@@ -711,7 +803,11 @@ function upload(f) {
     x.setRequestHeader('X-Lumen-Sig', sh['X-Lumen-Sig']);
     x.upload.onprogress = ev => { if (ev.lengthComputable) fill.style.width = (ev.loaded * 100 / ev.total) + '%'; };
     x.onload = () => {
-      if (x.status === 401 || x.status === 403) lost();
+      if (x.status === 401) lost();
+      if (x.status === 409 && !again) { // numéro dépassé : on repart de celui de la TV
+        try { lastSeq = Math.max(lastSeq, JSON.parse(x.responseText).seq || 0); } catch (e) { }
+        job.remove(); upload(f, true).then(res); return;
+      }
       const ok = x.status === 200;
       name.textContent = (ok ? '✓ ' : '✕ ') + f.name + (ok ? '' : t(' · refusé'));
       fill.style.width = '100%';

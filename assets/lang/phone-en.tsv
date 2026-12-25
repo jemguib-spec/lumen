@@ -59,7 +59,6 @@ Code PIN	PIN code
 Code PIN de la TV	TV PIN code
 Code incorrect	Wrong code
 Code incorrect · réessaie dans 	Wrong code · try again in 
-Connecté	Connected
 Connecté · accueil Lumen	Connected · Lumen home
 Connecté · une appli est ouverte	Connected · an app is open
 Connexion…	Connecting…
@@ -162,7 +161,8 @@ Supprimer	Delete
 Supprimer le profil « 	Delete the profile “
 Supprimé	Deleted
 Sur la TV	On the TV
-TV injoignable	TV unreachable
+TV injoignable · reconnexion automatique	TV unreachable · reconnecting automatically
+TV injoignable · allume-la et ouvre Lumen, le téléphone se reconnecte tout seul	TV unreachable · turn it on and open Lumen, the phone reconnects by itself
 Tes photos et vidéos envoyées (	Your uploaded photos and videos (
 Touche un fond pour le retirer de la rotation (ou le remettre).	Tap a background to take it out of the rotation (or put it back).
 Touche une vidéo pour la garder sur la TV. La décocher l’efface.	Tap a video to keep it on the TV. Unticking deletes it.
@@ -189,14 +189,13 @@ Volume des sons	Sound volume
 ＋ Photos ou vidéos	＋ Photos or videos
 Adresse de Home Assistant ?	Home Assistant address?
 Connexion à Home Assistant…	Connecting to Home Assistant…
-Connexion à revalider · rescanne le QR code sur la TV	Connection to renew · scan the QR code on the TV again
 Doucement…	Easy…
 Désactivé sur la TV : accès « télécommande seulement »	Disabled on the TV: “remote only” access
 Fichier trop gros	File too big
 Home Assistant relié	Home Assistant linked
 Journal d'erreurs	Error log
 La TV affiche une autre appli · reviens sur l’accueil Lumen	The TV shows another app · go back to the Lumen home
-Lumen redémarre… reconnecte-toi avec le QR code ensuite	Lumen is restarting… reconnect with the QR code afterwards
+Lumen redémarre… le téléphone se reconnecte tout seul	Lumen is restarting… the phone reconnects by itself
 Recherche envoyée	Search sent
 Regarde la TV : accepte ce téléphone	Look at the TV: accept this phone
 Sauvegarde téléchargée	Backup downloaded

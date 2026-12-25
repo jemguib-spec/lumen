@@ -9,8 +9,11 @@ public class JSONArray {
     final List<Object> v = new ArrayList<>();
 
     public JSONArray() { }
+    public JSONArray(java.util.Collection<?> c) { for (Object o : c) put(o); }
+    public JSONObject optJSONObject(int i) { Object o = i < v.size() ? v.get(i) : null; return o instanceof JSONObject ? (JSONObject) o : null; }
     public JSONArray put(Object o) { v.add(o == null ? JSONObject.NULL : o); return this; }
     public JSONArray put(long o) { v.add(o); return this; }
+    public JSONArray put(int o) { v.add(o); return this; }
     public int length() { return v.size(); }
     public boolean isNull(int i) { return i >= v.size() || v.get(i) == JSONObject.NULL; }
     public long optLong(int i, long d) { Object o = i < v.size() ? v.get(i) : null; return o instanceof Number ? ((Number) o).longValue() : d; }

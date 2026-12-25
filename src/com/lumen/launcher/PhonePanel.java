@@ -50,7 +50,7 @@ final class PhonePanel {
         card.addView(a.iconRow(Glyph.TRASH, L.t("Oublier les téléphones mémorisés"), new MainActivity.Value() {
             @Override public String get() { int n = a.prefs.trustedPhones().size(); return n == 0 ? "Aucun" : String.valueOf(n); }
         }, new View.OnClickListener() {
-            @Override public void onClick(View v) { a.prefs.forgetPhones(); a.showNotice("Chaque téléphone devra de nouveau être accepté sur la TV"); }
+            @Override public void onClick(View v) { a.phone.forgetPhones(); a.showNotice("Chaque téléphone devra de nouveau être accepté sur la TV"); }
         }, false), a.rowLp());
         card.addView(a.menuDivider());
         LinearLayout off = a.iconRow(Glyph.TRASH, L.t("Déconnecter le téléphone"), null, new View.OnClickListener() {

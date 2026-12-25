@@ -478,6 +478,9 @@ final class Prefs {
     /** Téléphones déjà acceptés sur la TV (empreintes, jamais l'identifiant lui-même). */
     Set<String> trustedPhones() { return set("trusted_phones"); }
     void trustPhone(String fp) { Set<String> s = trustedPhones(); s.add(fp); while (s.size() > 8) s.remove(s.iterator().next()); put("trusted_phones", s); }
+    /** Téléphone relié (PhonePairing), chiffré : il se reconnecte sans rescanner le QR code. Vide : aucun. */
+    String phoneLink() { return Vault.open(sp.getString("phone_link", "")); }
+    void setPhoneLink(String v) { sp.edit().putString("phone_link", Vault.seal(v)).apply(); }
     void forgetPhones() { put("trusted_phones", new HashSet<String>()); }
     /** Accès du téléphone : true = télécommande seulement (touches, texte, ouvrir une appli). */
     boolean phoneRemoteOnly() { return sp.getBoolean("phone_remote_only", false); }

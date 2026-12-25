@@ -32,6 +32,8 @@ final class PhoneGate {
     static final Refusal PENDING = new Refusal(403, "{\"ok\":false,\"pending\":true}");
     static final Refusal LIMITED = new Refusal(403, "{\"ok\":false,\"limited\":true}");
     static final Refusal BAD_SIG = new Refusal(401, "{\"ok\":false,\"sig\":true}");
+    /** Signature juste mais numéro dépassé : la page repart de « seq » et renvoie sa demande. */
+    static Refusal stale(long highest) { return new Refusal(409, "{\"ok\":false,\"stale\":true,\"seq\":" + highest + "}"); }
     static final Refusal SLOW = new Refusal(429, "{\"ok\":false,\"slow\":true}");
     static final Refusal PIN = new Refusal(200, "{\"ok\":false,\"pin\":true}");
     static final Refusal NOT_SEALED = new Refusal(400, "{\"ok\":false,\"seal\":true}");
@@ -109,15 +111,21 @@ final class PhoneGate {
 
     /**
      * Ouverture de la connexion permanente (WebSocket) : 0 si permise, sinon le code HTTP du refus.
-     * Même session que le reste, page servie par la TV uniquement (Origin), 2 connexions au plus.
+     * Même session que le reste, page servie par la TV uniquement (Origin).
      */
-    static int webSocket(HttpRequest r, String expectedHost, boolean sessionOk, boolean approved, boolean sameDevice, int open) {
+    static int webSocket(HttpRequest r, String expectedHost, boolean sessionOk, boolean approved, boolean sameDevice) {
         String up = r.header("upgrade");
         boolean upgrade = up != null && up.equalsIgnoreCase("websocket");
         boolean sameOrigin = expectedHost != null && ("http://" + expectedHost).equals(r.header("origin"));
         if (!upgrade || !sameOrigin || !WsFrames.validKey(r.header("sec-websocket-key"))
                 || !sessionOk || !approved || !sameDevice) return 403;
-        return open >= 2 ? 429 : 0;
+        return 0;
+    }
+
+    /** Numéro annoncé par un message de la connexion permanente ; Long.MAX_VALUE s'il n'en a pas. */
+    static long wsSeq(String m) {
+        String[] p = m.split(" ", 3);
+        try { return p[0].equals("S") ? Long.parseLong(p[1]) : Long.MAX_VALUE; } catch (Exception e) { return Long.MAX_VALUE; }
     }
 
     /**
