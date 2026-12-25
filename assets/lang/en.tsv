@@ -1071,7 +1071,7 @@ une fois relié	once connected
 À changer quand tu veux dans Réglages › Système › Télécommande.	Change it anytime in Settings › System › Remote.
 ‹  Avancé	‹  Advanced
 La TV a refusé d'activer « Lumen télécommande »	The TV refused to turn on “Lumen remote”
-Si l'interrupteur revient tout seul sur Non : Android bloque ce service pour les applis installées hors du Play Store. À débloquer depuis un ordinateur du même Wi-Fi (débogage USB activé sur la TV), puis active-le à nouveau :	If the switch goes back to Off by itself: Android blocks this service for apps installed outside the Play Store. Unblock it from a computer on the same Wi-Fi (USB debugging turned on on the TV), then turn it on again:
+Si l'interrupteur revient tout seul sur Non : Android bloque ce service pour les applis installées hors du Play Store. Débogage USB activé sur la TV, envoie ces lignes depuis un ordinateur du même Wi-Fi, puis active-le à nouveau. Depuis une appli ADB du téléphone : sans la première ligne, et sans « adb shell » au début des autres.	If the switch goes back to Off by itself: Android blocks this service for apps installed outside the Play Store. With USB debugging on, send these lines from a computer on the same Wi-Fi, then turn it on again. From an ADB app on the phone: skip the first line, and drop “adb shell” from the others.
 Rien ne se passe ?	Nothing happens?
 La TV garde ce bouton	The TV keeps this button
 Active d'abord « Boutons de la télécommande partout », puis recommence	First turn on “Remote buttons everywhere”, then try again

@@ -36,6 +36,8 @@ Appuyer ensuite sur Accueil : Lumen s'affiche. Si un choix est proposé, sélect
     adb shell cmd appops set fr.lumen.accueil ACCESS_RESTRICTED_SETTINGS allow
     adb shell cmd appops write-settings
 
+Depuis une appli ADB du téléphone, déjà connectée à la TV : saute la première ligne et enlève `adb shell` des autres (`cmd appops set …`).
+
 Puis active à nouveau « Lumen télécommande ». Cela ne débloque que Lumen ; pour revenir en arrière, la deuxième ligne avec `deny` à la place de `allow`. Sur certaines TV, une coupure de courant peut remettre le blocage : il faut alors recommencer.
 
 ## 4. Revenir à l'accueil d'origine
