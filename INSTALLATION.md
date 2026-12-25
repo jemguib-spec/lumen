@@ -30,6 +30,14 @@ Appuyer ensuite sur Accueil : Lumen s'affiche. Si un choix est proposé, sélect
 
 **Boutons ⚙, Netflix, Prime Video, YouTube de la télécommande.** Sur Google TV, c'est l'accueil Google qui les gérait : une fois désactivé, ils ne font plus rien. Dans Lumen : Réglages › Système › Télécommande › **Boutons de la télécommande partout** (active le service « Lumen télécommande » ; d'un appui si la permission `WRITE_SECURE_SETTINGS` a été accordée, voir plus bas, sinon dans Paramètres › Accessibilité). Ensuite, l'engrenage ouvre les Paramètres de la TV tout seul ; pour chaque bouton d'appli, appuie dessus une fois depuis l'accueil et choisis l'appli proposée (Netflix, Prime Video, YouTube…). Il marche alors partout, même depuis une autre appli.
 
+**« Lumen télécommande » s'active puis se coupe aussitôt.** À partir d'Android 13, la TV bloque l'accessibilité pour les applis installées hors du Play Store, sans rien afficher. Une fois Lumen à jour, depuis un ordinateur :
+
+    adb connect 192.168.1.XX:5555
+    adb shell cmd appops set fr.lumen.accueil ACCESS_RESTRICTED_SETTINGS allow
+    adb shell cmd appops write-settings
+
+Puis active à nouveau « Lumen télécommande ». Cela ne débloque que Lumen ; pour revenir en arrière, la deuxième ligne avec `deny` à la place de `allow`. Sur certaines TV, une coupure de courant peut remettre le blocage : il faut alors recommencer.
+
 ## 4. Revenir à l'accueil d'origine
 
     adb shell pm enable com.google.android.apps.tv.launcherx

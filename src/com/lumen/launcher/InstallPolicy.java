@@ -35,6 +35,25 @@ final class InstallPolicy {
         return out;
     }
 
+    /**
+     * Android 13 et plus : une appli installée depuis un fichier n'a pas droit à l'accessibilité
+     * (« paramètres restreints »). L'interrupteur de « Lumen télécommande » revient alors aussitôt
+     * sur Non, sans message. Les téléphones ont un menu pour lever ce blocage, la plupart des TV non.
+     */
+    static boolean serviceMayBeBlocked(int sdk) { return sdk >= 33; }
+
+    /**
+     * Lève ce blocage pour Lumen seulement. La dernière ligne enregistre tout de suite le choix :
+     * Android l'écrit sinon plus tard, et une TV débranchée entre-temps l'oublierait.
+     */
+    static List<String> unblockServiceCommands(String ip) {
+        List<String> out = new ArrayList<>();
+        out.add("adb connect " + (ip == null ? "ADRESSE-IP-DE-LA-TV" : ip) + ":5555");
+        out.add("adb shell cmd appops set " + OWN + " ACCESS_RESTRICTED_SETTINGS allow");
+        out.add("adb shell cmd appops write-settings");
+        return out;
+    }
+
     /** Commandes pour revenir à l'accueil d'origine. */
     static List<String> undoCommands(String stockLauncher, boolean setupWraithPresent) {
         List<String> out = new ArrayList<>();

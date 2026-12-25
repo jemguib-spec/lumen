@@ -165,7 +165,7 @@ final class Install {
     private static String state(boolean ok) { return ok ? "✓  " : "○  "; }
 
     /** Bloc de commandes, une par ligne, en caractères à chasse fixe sur fond sombre. */
-    private static View code(MainActivity a, List<String> lines) {
+    static View code(MainActivity a, List<String> lines) {
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setFocusable(true);

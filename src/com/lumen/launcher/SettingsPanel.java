@@ -1006,14 +1006,25 @@ final class SettingsPanel {
                     @Override public void onClick(View v) {
                         if (RemoteService.connected()) { a.showNotice(L.t("Déjà activé : appuie sur un bouton (⚙, Netflix, YouTube…) depuis l'accueil")); return; }
                         if (RemoteService.enableSelf(a)) {
-                            a.showNotice(L.t("Activé : appuie maintenant sur chaque bouton depuis l'accueil pour le relier"), 5000);
-                            a.h.postDelayed(new Runnable() { @Override public void run() { if (a.overlay != null && page == TOUCHES) page(a, card, TOUCHES); } }, 1500);
+                            // Android peut refuser juste après (paramètres restreints) : on ne l'annonce qu'une fois relié
+                            a.h.postDelayed(new Runnable() { @Override public void run() {
+                                a.showNotice(RemoteService.connected() ? L.t("Activé : appuie maintenant sur chaque bouton depuis l'accueil pour le relier")
+                                        : L.t("La TV a refusé d'activer « Lumen télécommande »"), 5000);
+                                if (a.overlay != null && page == TOUCHES) page(a, card, TOUCHES);
+                            } }, 1500);
                             return;
                         }
                         if (RemoteService.openSystemScreen(a)) { a.closeOverlay(false); a.showNotice(L.t("Choisis « Lumen télécommande » et active-le"), 5000); return; }
                         a.showNotice(L.t("Paramètres de la TV › Accessibilité › Lumen télécommande"), 5000);
                     }
                 }), a.rowLp());
+                if (!RemoteService.connected() && InstallPolicy.serviceMayBeBlocked(android.os.Build.VERSION.SDK_INT)) {
+                    hint(a, col, L.t("Si l'interrupteur revient tout seul sur Non : Android bloque ce service pour les applis installées hors du Play Store. À débloquer depuis un ordinateur du même Wi-Fi (débogage USB activé sur la TV), puis active-le à nouveau :"));
+                    java.net.InetAddress ip = PhoneServer.localAddress();
+                    View cmds = Install.code(a, InstallPolicy.unblockServiceCommands(ip == null ? null : ip.getHostAddress()));
+                    ((LinearLayout.LayoutParams) cmds.getLayoutParams()).setMargins(a.u(32), a.u(14), a.u(32), a.u(20));
+                    col.addView(cmds);
+                }
                 col.addView(a.listRow(L.t("Configurer mes boutons"), new MainActivity.Value() {
                     @Override public String get() { return "Netflix, Prime Video, YouTube…   ›"; }
                 }, new View.OnClickListener() {

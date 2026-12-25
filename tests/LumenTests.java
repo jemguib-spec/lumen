@@ -498,6 +498,11 @@ public class LumenTests {
         check("installation : sans assistant Google, 3 commandes", InstallPolicy.commands(null, null, false).size() == 3);
         check("installation : retour en arrière réactive l'accueil d'origine", InstallPolicy.undoCommands(null, true).get(0).equals("adb shell pm enable com.google.android.apps.tv.launcherx") && InstallPolicy.undoCommands(null, true).size() == 2);
 
+        java.util.List<String> un = InstallPolicy.unblockServiceCommands("192.168.1.42");
+        check("télécommande bloquée : seulement à partir d'Android 13", !InstallPolicy.serviceMayBeBlocked(32) && InstallPolicy.serviceMayBeBlocked(33));
+        check("télécommande bloquée : déblocage de Lumen seulement, puis enregistrement", un.size() == 3 && un.get(0).equals("adb connect 192.168.1.42:5555")
+                && un.get(1).equals("adb shell cmd appops set fr.lumen.accueil ACCESS_RESTRICTED_SETTINGS allow") && un.get(2).endsWith("appops write-settings"));
+
         // ---- page Applications : rangées et recherche
         check("rangée : Netflix en vidéo", AppCategory.of("com.netflix.ninja", "Netflix", -1) == AppCategory.VIDEO);
         check("rangée : Crunchyroll en vidéo", AppCategory.of("com.crunchyroll.crunchyroid", "Crunchyroll", -1) == AppCategory.VIDEO);

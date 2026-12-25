@@ -211,9 +211,11 @@ final class Updater {
      * qu'Android arrête et remplace Lumen. Sans elle, plus rien ne couvre l'écran à ce moment-là et
      * Android rouvre la dernière appli lancée, jusqu'au retour de Lumen.
      * Une seule tentative par version : si elle n'aboutit pas, l'essai suivant reprend l'ancienne voie.
+     * Pas à partir d'Android 13 : cet écran déclare Lumen « installé depuis un fichier », et Android
+     * peut alors lui retirer de nouveau « Lumen télécommande » (voir InstallPolicy.serviceMayBeBlocked).
      */
     private boolean installWithSystemScreen(String v) {
-        if (android.os.Build.VERSION.SDK_INT < 24 || v.equals(prefs.updateSystemScreenTried())) return false;
+        if (android.os.Build.VERSION.SDK_INT < 24 || InstallPolicy.serviceMayBeBlocked(android.os.Build.VERSION.SDK_INT) || v.equals(prefs.updateSystemScreenTried())) return false;
         try {
             Intent i = new Intent(Intent.ACTION_INSTALL_PACKAGE)
                     .setData(ApkProvider.uri(ctx))

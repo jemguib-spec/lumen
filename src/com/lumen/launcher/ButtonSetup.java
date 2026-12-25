@@ -83,13 +83,24 @@ final class ButtonSetup {
         ask.setPadding(a.u(GlassUi.INSET), a.u(22), a.u(GlassUi.INSET), a.u(8));
         card.addView(ask, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         TextView how = a.text(22, "sans-serif", Palette.TEXT_2);
-        how.setText(L.t("de ta télécommande. Pas de bouton ") + app.label + L.t(" ? « Passer »."));
+        how.setText(L.t("de ta télécommande. Pas de bouton ") + app.label + L.t(" ? « Passer ».")
+                + (RemoteService.connected() ? "\n" + L.t("Si rien ne se passe, la TV ne transmet ce bouton à aucune appli.") : ""));
         how.setPadding(a.u(GlassUi.INSET), 0, a.u(GlassUi.INSET), a.u(26));
         card.addView(how, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         LinearLayout skip = a.listRow(L.t("Passer"), null, new View.OnClickListener() {
             @Override public void onClick(View v) { step(a, card, steps, i + 1, linked); }
         });
         card.addView(skip, a.rowLp());
+        // bouton réservé par la TV (souvent YouTube sur Google TV) : il n'arrive qu'au service, jamais à l'écran
+        if (!RemoteService.connected()) card.addView(a.listRow(L.t("Rien ne se passe ?"), new MainActivity.Value() {
+            @Override public String get() { return L.t("La TV garde ce bouton") + "   ›"; }
+        }, new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                a.closeOverlay(false);
+                SettingsPanel.openAt(a, SettingsPanel.TOUCHES);
+                a.showNotice(L.t("Active d'abord « Boutons de la télécommande partout », puis recommence"), 6000);
+            }
+        }), a.rowLp());
         card.addView(a.listRow(L.t("Arrêter"), null, new View.OnClickListener() {
             @Override public void onClick(View v) { a.closeOverlay(true); }
         }), a.rowLp());
