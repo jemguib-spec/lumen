@@ -2,6 +2,15 @@
 
 Chaque version a sa section « ## version ». `tools/publish.sh` publie le texte de la section dans la GitHub Release et dans `dist/latest.json` : c'est ce que la TV affiche dans Réglages › Système › Nouveautés.
 
+## 4.57.0
+
+**Les touches de télé, sur n'importe quel bouton.**
+
+- **Relier un bouton à une touche de télé** : Chaîne +, Chaîne −, dernière chaîne vue, rouge, vert, jaune, bleu, Guide ou Info. Dans Réglages › Système › Télécommande, choisis le bouton, puis « Touches de télé ».
+- **Chiffres et couleurs à l'écran** : relié à un bouton, un pavé s'ouvre par-dessus ton appli de télé, aux flèches de la télécommande.
+- **Le code de la TV, une seule fois** : il se recopie à l'écran, ou sur le téléphone. Le même sert aux deux.
+- **Lumen sur l'écran d'accueil du téléphone** : la page dit comment ajouter son icône (Android).
+
 ## 4.56.0
 
 **Une télécommande complète sur le téléphone.**

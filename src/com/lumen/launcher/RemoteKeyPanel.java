@@ -71,16 +71,26 @@ final class RemoteKeyPanel {
         }, false);
         col.addView(app, a.rowLp());
         if (RemoteKeys.isApp(current)) first = app;
+        // chaînes, chiffres, couleurs : pour l'appli de télé à l'écran
+        if (TvKeys.available(a)) {
+            LinearLayout keys = a.actionRow(L.t("Touches de télé"), new MainActivity.Value() {
+                @Override public String get() { return RemoteKeys.isTv(current) ? label(a, current) + "   ›" : "›"; }
+            }, new View.OnClickListener() {
+                @Override public void onClick(View v) { more(a, card, id, inSettings, L.t("Touches de télé"), RemoteKeys.TV_KEYS); }
+            }, false);
+            col.addView(keys, a.rowLp());
+            if (RemoteKeys.isTv(current)) first = keys;
+        }
         LinearLayout none = a.actionRow(RemoteKeys.actionName(RemoteKeys.NONE), null, new View.OnClickListener() {
             @Override public void onClick(View v) { save(a, card, id, RemoteKeys.NONE, inSettings); }
         }, false);
         col.addView(none, a.rowLp());
         if (RemoteKeys.NONE.equals(current)) first = none;
-        final boolean inMore = current != null && !RemoteKeys.tvSettings(current) && !RemoteKeys.isApp(current) && !RemoteKeys.NONE.equals(current);
+        final boolean inMore = current != null && !RemoteKeys.tvSettings(current) && !RemoteKeys.isApp(current) && !RemoteKeys.isTv(current) && !RemoteKeys.NONE.equals(current);
         LinearLayout more = a.actionRow(L.t("Autres fonctions"), new MainActivity.Value() {
             @Override public String get() { return inMore ? label(a, current) + "   ›" : "›"; }
         }, new View.OnClickListener() {
-            @Override public void onClick(View v) { more(a, card, id, inSettings); }
+            @Override public void onClick(View v) { more(a, card, id, inSettings, L.t("Autres fonctions"), RemoteKeys.MORE); }
         }, false);
         col.addView(more, a.rowLp());
         if (inMore) first = more;
@@ -116,8 +126,8 @@ final class RemoteKeyPanel {
         return free.size() > max ? free.subList(0, max) : free;
     }
 
-    /** Deuxième étape : les fonctions de Lumen qui servent moins souvent. */
-    private static void more(final MainActivity a, final LinearLayout card, final String id, final boolean inSettings) {
+    /** Deuxième étape : une liste de fonctions (touches de télé, ou celles de Lumen qui servent moins souvent). */
+    private static void more(final MainActivity a, final LinearLayout card, final String id, final boolean inSettings, String heading, String[] actions) {
         card.removeAllViews();
         a.rowRefreshers.clear();
         LinearLayout col = SettingsPanel.scrollColumn(a, card, 48);
@@ -126,12 +136,12 @@ final class RemoteKeyPanel {
         });
         col.addView(back, a.rowLp());
         TextView title = a.text(44, "sans-serif-light", Palette.TEXT);
-        title.setText(L.t("Autres fonctions"));
+        title.setText(heading);
         title.setPadding(a.u(32), a.u(24), 0, a.u(20));
         col.addView(title);
         final String current = RemoteKeys.find(a.prefs.remoteKeys(), id);
         View focus = null;
-        for (final String action : RemoteKeys.MORE) {
+        for (final String action : actions) {
             if (RemoteKeys.HOME.equals(action) && !a.prefs.haConfigured()) continue; // pas de Home Assistant : pas de page Maison
             LinearLayout r = a.actionRow(RemoteKeys.actionName(action), null, new View.OnClickListener() {
                 @Override public void onClick(View v) { save(a, card, id, action, inSettings); }
@@ -178,9 +188,16 @@ final class RemoteKeyPanel {
                 a.showNotice(action == null ? name + L.t(" : oubliée")
                         : RemoteKeys.NONE.equals(action) ? name + L.t(" : laissée à la TV, Lumen ne demandera plus")
                         : name + "  →  " + label(a, action), 3200);
+                if (RemoteKeys.isTv(action)) prepareTv(a);
             }
         };
         if (inSettings) r.run(); else PinDialog.ask(a, L.t("Code pour les réglages"), r);
+    }
+
+    /** Première touche de télé reliée : la TV demande son code tout de suite, plutôt qu'au milieu d'une émission. */
+    private static void prepareTv(MainActivity a) {
+        if (!RemoteService.connected()) a.showNotice(L.t("Active d'abord « Boutons de la télécommande partout »"), 5000);
+        else if (!TvKeys.remote(a).paired()) TvKeys.link(a);
     }
 
     /** Nom de la fonction reliée, avec le nom de l'appli quand c'en est une. */
@@ -203,6 +220,7 @@ final class RemoteKeyPanel {
             a.launchAnimated(app, null);
             return;
         }
+        if (RemoteKeys.isTv(action)) { a.showNotice(L.t("Cette touche agit dans ton appli de télé : ouvre-la d'abord")); return; }
         switch (action) {
             case RemoteKeys.SETTINGS: SettingsPanel.openSettings(a); break;
             case RemoteKeys.BACK: a.onBackPressed(); break;

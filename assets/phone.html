@@ -8,6 +8,8 @@
 <meta name="referrer" content="no-referrer">
 <title>Lumen</title>
 <link rel="stylesheet" href="/app.css">
+<link rel="manifest" href="/app.webmanifest">
+<link rel="icon" href="/app.png">
 </head>
 <body>
 <header>
@@ -75,6 +77,7 @@
       </div>
     </div>
     <p class="note small" id="remoteHint" hidden></p>
+    <div class="keep" id="keep" hidden><p><b>Garde Lumen sur ton écran d’accueil</b>Menu ⋮ du navigateur, puis « Ajouter à l’écran d’accueil ».</p><button type="button" id="keepOk">Compris</button></div>
   </div>
 
   <form id="typeForm" autocomplete="off">
@@ -243,6 +246,7 @@
     <button class="go" aria-label="Enregistrer">✓</button>
   </form>
   <p class="note small">La TV affiche « Contrôlée par … » à la connexion.</p>
+  <p class="note small" id="keepNote" hidden>Pour ouvrir Lumen comme une appli : dans le navigateur, touche ⋮ puis « Ajouter à l’écran d’accueil ».</p>
   <div class="list danger"><button class="row link" id="bye"><span class="name">Déconnecter ce téléphone</span></button></div>
 </section>
 
