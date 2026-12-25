@@ -63,6 +63,8 @@ if grep -E "FATAL EXCEPTION|ANR in $PKG" "$OUT/logcat.txt" | grep -q "$PKG"; the
   echo "ÉCHEC : plantage ou ANR dans le journal"; grep -E -A 20 "FATAL EXCEPTION|ANR in $PKG" "$OUT/logcat.txt" | head -80; exit 1
 fi
 grep "paysage: " "$OUT/logcat.txt" || { echo "ÉCHEC : aucun paysage chargé"; exit 1; }
+grep "vol: " "$OUT/logcat.txt" || true # l'émulateur dessine sans carte graphique : renoncer parce que c'est lent est normal, échouer autrement ne l'est pas
+if grep "vol: \(abandon\|interrompu\)" "$OUT/logcat.txt" | grep -qv "trop lent"; then echo "ÉCHEC : le vol n'a pas pu être dessiné"; exit 1; fi
 if grep -q "paysage: .*illisible" "$OUT/logcat.txt"; then echo "ÉCHEC : un paysage n'a pas pu être chargé"; exit 1; fi
 adb shell dumpsys meminfo $PKG | sed -n '1,12p' > "$OUT/memoire.txt" || true
 cat "$OUT/memoire.txt"

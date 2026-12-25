@@ -243,12 +243,20 @@ final class FilmView extends FrameLayout implements TextureView.SurfaceTextureLi
         }).start();
     }
 
-    private void failed(final Engine e, final String why) {
-        Log.w("Lumen", "vol: abandon, " + why);
+    private long rescued = -600_000;
+
+    /** L'image n'est pas sortie : la puce a pu être coupée par la mise en veille. On recommence une fois, puis on renonce. */
+    private void failed(final Engine e, final String why, final boolean again) {
+        Log.w("Lumen", (again ? "vol: interrompu, " : "vol: abandon, ") + why);
         ui.post(new Runnable() {
             @Override public void run() {
                 if (engine != e) return;
                 end();
+                if (again && SystemClock.uptimeMillis() - rescued > 600_000) {
+                    rescued = SystemClock.uptimeMillis();
+                    if (wanted) begin();
+                    return;
+                }
                 broken = true;
                 host.tooSlow();
             }
@@ -308,7 +316,7 @@ final class FilmView extends FrameLayout implements TextureView.SurfaceTextureLi
                         world.shade(world.horizon(shadeAz), world.shadeSize());
                     } catch (Throwable e) { // puce trop ancienne, mémoire, fichier : les paysages peints prennent le relais
                         close();
-                        failed(Engine.this, String.valueOf(e.getMessage() == null ? e : e.getMessage()));
+                        failed(Engine.this, String.valueOf(e.getMessage() == null ? e : e.getMessage()), false);
                         return;
                     }
                     Log.i("Lumen", "paysage: vol prêt en " + (SystemClock.uptimeMillis() - from) + " ms, " + w + "x" + h2 + (small ? ", petite TV" : "")); // lu par tools/smoke.sh
@@ -353,7 +361,7 @@ final class FilmView extends FrameLayout implements TextureView.SurfaceTextureLi
                 float dt = before == 0 ? .033f : Math.min(.1f, gap / 1e9f);
                 before = nanos;
                 try { draw(dt); }
-                catch (Throwable e) { ended = true; close(); failed(this, "image impossible : " + e.getMessage()); return; }
+                catch (Throwable e) { ended = true; close(); failed(this, "image impossible : " + e.getMessage(), true); return; }
             }
             tick();
         }
@@ -399,7 +407,7 @@ final class FilmView extends FrameLayout implements TextureView.SurfaceTextureLi
             if (slowRuns >= 4) {
                 slowRuns = 0;
                 if (level < SCALE.length - 1) { level = cost > ROOM * 3 ? SCALE.length - 1 : level + 1; resize(); }
-                else if (cost > SLOW) { ended = true; close(); memory(getContext()).edit().putInt(KEY_OFF, version(getContext())).putInt(KEY_TRY, 0).apply(); failed(this, "trop lent, " + Math.round(cost) + " ms par image"); }
+                else if (cost > SLOW) { ended = true; close(); memory(getContext()).edit().putInt(KEY_OFF, version(getContext())).putInt(KEY_TRY, 0).apply(); failed(this, "trop lent, " + Math.round(cost) + " ms par image", false); }
             } else if (fastRuns >= 40) { // une bonne quinzaine de secondes de marge : on ne change pas d'avis sans cesse
                 fastRuns = 0;
                 level--;

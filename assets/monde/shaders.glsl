@@ -76,7 +76,7 @@ void main() {
   float larch = automne * smoothstep(.52, .60, t1.b * .5 + t3.b * .5);
   vec3 wood = mix(mix(vec3(.006, .014, .010), vec3(.030, .054, .029), t1.r * (.6 + .8 * t3.g)), mix(vec3(.030, .020, .008), vec3(.125, .072, .020), t1.r), larch) * (1. + (t2.b - .5) * near);
   float fw = smoothstep(.35, .65, s.r + (t1.g - .5) * .5), gw = smoothstep(.35, .65, s.b + (t1.g - .5) * .5 - (g.b - .5) * .4);
-  float sn = smoothstep(.38, .62, s.g + hiver * (1.05 * smoothstep(.45, .80, n.y + (g.b - .5) * .35) - .1) + (g.b - .5) * -.5 + (g2.b - .5) * -.35 * near);
+  float sn = smoothstep(.38, .62, s.g + hiver * (1.05 * smoothstep(.45, .80, n.y + (g.b - .5) * .35) - .1) - ((g.b - .5) * .5 + (g2.b - .5) * .35 * near) * smoothstep(.05, .35, s.g + hiver));
   vec3 col = mix(rock, grass, gw);
   float rough = (1. - gw) * (1. - sn * .8);
   vec3 nn = n + (vec3(0., gx.g - .5, gx.r - .5) * w.x + vec3(gz.r - .5, gz.g - .5, 0.) * w.z) * rough * 2.1 + vec3(gy.r - .5, 0., gy.g - .5) * w.y * .7 + vec3(far.r - .5, 0., far.g - .5) * rough * 1.2;
