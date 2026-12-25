@@ -26,7 +26,8 @@ import java.util.Random;
 
 /**
  * Les images d'un paysage Lumen, prêtes à animer : ciel, calques du lointain au proche, eau, nuages,
- * brume. Tout ce qui ne bouge pas est posé une fois pour toutes ici, hors du thread principal (neige
+ * brume. Le ciel est peint ici, soleil à sa place ; le relief est un mélange des deux images qui encadrent la
+ * lumière du moment (voir Light). Tout ce qui ne bouge pas est posé une fois pour toutes ici, hors du thread principal (neige
  * au sol, étoiles, reflet du lac) : l'animation n'a plus que quelques images à faire glisser.
  * Images et plan.txt produits par tools/scenes.py.
  */
@@ -34,7 +35,9 @@ final class SceneArt {
     /** Largeur et hauteur des images d'origine : toutes les positions sont dans ce repère. */
     static final float W = 1920, H = 1080;
 
-    final String scene, period;
+    final String scene;
+    /** Lumière dans laquelle ces images ont été peintes. */
+    final Light light;
     final Mood mood;
     Bitmap sky, clouds, cover, mist, water, moon;
     /** Le paysage à plat et en petit, pour le verre de l'interface et le fondu. */
@@ -51,7 +54,10 @@ final class SceneArt {
     final float waterY;
     final int front;
     final boolean sea, scrolls;
-    final float sunX, sunY;
+    /** Place du soleil ou de la lune pour chaque image de Light.NAMES : x, y. */
+    private final float[][] suns = new float[Light.NAMES.length][], skies = new float[Light.NAMES.length][], halos = new float[Light.NAMES.length][];
+    /** Hauteur de ciel visible, en pixels d'origine. */
+    private final float skyH;
     /** Bas de la nappe de nuages (fraction de la hauteur). */
     final float cloudBase;
     /** Fenêtres (x, y, largeur, hauteur…), sapin (x, pied, hauteur) et phare (x, y), en fractions. */
@@ -60,10 +66,10 @@ final class SceneArt {
     static boolean handles(String path) { return path != null && path.startsWith("paysages/"); }
 
     /** Chargement (hors du thread principal) ; null si une image manque ou si la mémoire ne suffit pas. */
-    static SceneArt load(Context c, String path, Mood mood, float k) {
+    static SceneArt load(Context c, String path, Light light, Mood mood, float k) {
         SceneArt a = null;
         try {
-            a = new SceneArt(c, path, mood, k);
+            a = new SceneArt(c, path, light, mood, k);
             a.build(c);
             a.glass = a.still(640);
             return a;
@@ -75,17 +81,17 @@ final class SceneArt {
 
     /** Image à plat du paysage (galerie, téléphone), sans météo ni animation. */
     static Bitmap flat(Context c, String path, int width) {
-        SceneArt a = load(c, path, Mood.of(java.util.Calendar.getInstance(), 1, 10, 0, false), width / W);
+        SceneArt a = load(c, path, Light.of(path.substring(path.lastIndexOf('/') + 1)), Mood.of(java.util.Calendar.getInstance(), 1, 10, 0, false), width / W);
         if (a == null) return null;
         Bitmap b = a.still(width);
         a.recycle();
         return b;
     }
 
-    private SceneArt(Context c, String path, Mood mood, float k) throws Exception {
+    private SceneArt(Context c, String path, Light light, Mood mood, float k) throws Exception {
         String[] p = path.split("/"); // paysages/<scène>/<moment>
         scene = p[1];
-        period = p[2];
+        this.light = light;
         this.mood = mood;
         this.k = k;
         Map<String, float[]> plan = new HashMap<>();
@@ -103,9 +109,12 @@ final class SceneArt {
         front = (int) one(plan, "devant", 0);
         sea = one(plan, "mer", 0) > 0;
         scrolls = one(plan, "defile", 0) > 0;
-        float[] sun = plan.get("astre_" + period);
-        sunX = sun[0];
-        sunY = sun[1];
+        skyH = one(plan, "ciel", H);
+        for (int i = 0; i < Light.NAMES.length; i++) {
+            suns[i] = plan.get("astre_" + Light.NAMES[i]);
+            skies[i] = plan.get("ciel_" + Light.NAMES[i]);
+            halos[i] = plan.get("halo_" + Light.NAMES[i]);
+        }
         windows = list(plan, "fenetres");
         tree = list(plan, "sapin");
         beacon = list(plan, "phare");
@@ -116,59 +125,135 @@ final class SceneArt {
     private String dir() { return "paysages/" + scene + "/"; }
 
     private void build(Context c) throws Exception {
-        sky = image(c, dir() + period + "_ciel.jpg", k);
+        sky = paintSky();
+        if (light.dark() > 0 && mood.overcast < .9f) milkyWay(c);
         layers = new Bitmap[tops.length];
         for (int i = 0; i < layers.length; i++) {
-            layers[i] = image(c, dir() + period + "_" + i + ".webp", k);
+            layers[i] = blend(c, "_" + i + ".webp", k, false);
             if (mood.winter) coat(c, i, "neige_", snowTint(), i == layers.length - 1 ? 170 : 215);
             else if (mood.autumn) coat(c, i, "automne_", goldTint(), 235);
         }
         // nuages et brume sont flous par nature : moins de pixels suffisent
         float soft = Math.min(1f, k);
-        if (mood.clouds > 0 && mood.overcast < .9f) clouds = image(c, dir() + period + "_nuages.webp", soft);
+        if (mood.clouds > 0 && mood.overcast < .9f) clouds = blend(c, "_nuages.webp", soft, true);
         if (mood.overcast > 0) cover = image(c, "paysages/couvert.webp", soft * .75f);
         mist = image(c, "paysages/brume.webp", soft * .75f);
         colors();
-        if (night() && mood.overcast < .5f) { stars(); moon = moon(Math.round(moonRadius() * 2 * k)); }
-        if (sea) water = image(c, dir() + period + "_eau.webp", k);
+        if (light.dark() > 0 && mood.overcast < .5f) { stars(); moon = moon(Math.round(moonRadius() * 2 * k)); }
+        if (sea) water = blend(c, "_eau.webp", k, false);
         else if (waterY > 0) water = mirror();
     }
 
-    boolean night() { return period.equals("nuit"); }
-    /** Heures où les fenêtres sont allumées. */
-    boolean dim() { return !period.equals("jour"); }
+    /** L'image de la lumière du moment : mélange des deux qui l'encadrent. soft : transparences différentes (nuages). */
+    private Bitmap blend(Context c, String file, float k, boolean soft) throws Exception {
+        Bitmap a = image(c, dir() + Light.NAMES[light.from] + file, k);
+        if (light.mix <= 0) return a;
+        Bitmap b = image(c, dir() + Light.NAMES[light.to] + file, k);
+        Canvas q = new Canvas(a);
+        int t = Math.round(255 * light.mix);
+        if (soft) q.drawColor((255 - t) << 24, PorterDuff.Mode.DST_IN);
+        Paint p = new Paint();
+        p.setAlpha(t);
+        p.setXfermode(new PorterDuffXfermode(soft ? PorterDuff.Mode.ADD : PorterDuff.Mode.SRC_ATOP));
+        q.drawBitmap(b, 0, 0, p);
+        b.recycle();
+        return a;
+    }
+
+    // ------------------------------------------------------------------ soleil et ciel
+
+    /** Le soleil suit une pente douce depuis l'endroit où il se lève, ou vers celui où il se couche. */
+    float sunX(Light l) {
+        float side = Sky.lat() < 0 ? -.012f : .012f;
+        return suns[l.rising ? Light.AUBE : Light.SOIR][0] + (l.alt - Light.GOLD) * (l.rising ? side : -side);
+    }
+    float sunY(Light l) { return suns[l.rising ? Light.AUBE : Light.SOIR][1] - (l.alt - Light.GOLD) * (l.alt > Light.GOLD ? .042f : .022f); }
+    /** Plein jour : le soleil est au-dessus de l'image. */
+    float noonX() { return suns[Light.JOUR][0]; }
+    float noonY() { return suns[Light.JOUR][1]; }
+
+    /**
+     * Le ciel : dégradé du moment et halo autour du soleil, calculés sur une grille puis lissés point par
+     * point, avec un grain imperceptible pour qu'aucune bande ne se voie dans les dégradés.
+     */
+    private Bitmap paintSky() {
+        final int cell = 8;
+        int w = Math.round(W * k), h = Math.round(skyH * k), gw = w / cell + 2, gh = h / cell + 2;
+        float[] g = new float[gw * gh * 3], one = new float[3];
+        for (int part = 0; part < (light.mix > 0 ? 2 : 1); part++) {
+            int key = part == 0 ? light.from : light.to;
+            float sx = key == Light.JOUR ? noonX() : sunX(light), sy = key == Light.JOUR ? noonY() : sunY(light);
+            float[] halo = halos[key].clone();
+            if (key == Light.AUBE || key == Light.SOIR) { // plus il monte, plus il est blanc
+                float white = Light.ease(Light.GOLD, 7, light.alt);
+                for (int c = 0; c < 3; c++) halo[c] += (new float[]{255, 246, 228}[c] - halo[c]) * white;
+            }
+            for (int j = 0; j < gh; j++) {
+                float v = j * cell / k / H;
+                float day = light.day(v / .5f), share = part == 0 ? 1 - day : day;
+                ramp(skies[key], v, one);
+                for (int i = 0; i < gw; i++) {
+                    float u = i * cell / k / W, t = 0;
+                    if (halo[3] > 0) {
+                        double d = Math.hypot((u - sx) * 16 / 9, (v - sy) * 1.35);
+                        t = Math.min(1, halo[3] * (float) (Math.exp(-Math.pow(d / .42, 1.25)) + .75 * Math.exp(-Math.pow(d / .10, 1.25))));
+                    }
+                    for (int c = 0; c < 3; c++) g[(j * gw + i) * 3 + c] += share * (one[c] + (halo[c] - one[c]) * t);
+                }
+            }
+        }
+        Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        int[] row = new int[w];
+        int seed = 12345;
+        for (int y = 0; y < h; y++) {
+            float fy = (y % cell) / (float) cell;
+            int o = y / cell * gw * 3, o2 = o + gw * 3;
+            for (int x = 0; x < w; x++) {
+                float fx = (x % cell) / (float) cell;
+                int i = x / cell * 3, px = 0xFF;
+                seed = seed * 1664525 + 1013904223;
+                float grain = ((seed >>> 24) + (seed >>> 16 & 255)) / 255f - .5f; // autour de l'arrondi, sur un niveau de chaque côté
+                for (int c = 0; c < 3; c++, i++) {
+                    float top = g[o + i] + (g[o + i + 3] - g[o + i]) * fx, low = g[o2 + i] + (g[o2 + i + 3] - g[o2 + i]) * fx;
+                    px = px << 8 | Math.max(0, Math.min(255, (int) (top + (low - top) * fy + grain)));
+                }
+                row[x] = px;
+            }
+            b.setPixels(row, 0, w, 0, y, w, 1);
+        }
+        b.setHasAlpha(false); // le ciel est plein : dessiné sans mélange, plus vite
+        b.setDensity(Bitmap.DENSITY_NONE);
+        return b;
+    }
+
+    /** Couleur d'un dégradé (hauteur, rouge, vert, bleu…) à la hauteur v. */
+    private static void ramp(float[] stops, float v, float[] out) {
+        int i = 0;
+        while (i + 8 < stops.length && v > stops[i + 4]) i += 4;
+        float t = Math.max(0, Math.min(1, (v - stops[i]) / (stops[i + 4] - stops[i])));
+        for (int c = 0; c < 3; c++) out[c] = stops[i + 1 + c] + (stops[i + 5 + c] - stops[i + 1 + c]) * t;
+    }
+
+    /** La Voie lactée s'ajoute au ciel à mesure que la nuit se fait. */
+    private void milkyWay(Context c) throws Exception {
+        Bitmap b = image(c, "paysages/voie.jpg", k);
+        Paint q = new Paint();
+        q.setAlpha((int) (255 * light.dark()));
+        q.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.ADD));
+        new Canvas(sky).drawBitmap(b, 0, 0, q);
+        b.recycle();
+    }
 
     // ------------------------------------------------------------------ couleurs
 
     /** Couleur de l'air (brume, lointain noyé) selon le moment. */
-    int air() {
-        switch (period) {
-            case "aube": return 0xFFC9ACB6;
-            case "soir": return 0xFFA8747A;
-            case "nuit": return 0xFF26344F;
-            default: return 0xFFA9BCCB;
-        }
-    }
+    int air() { return light.tint(0xFF26344F, 0xFF5C6A92, 0xFFC9ACB6, 0xFFA8747A, 0xFFA9BCCB); }
 
     /** Ciel bouché : plus gris et plus sourd que l'air du moment. */
-    private int lead() {
-        switch (period) {
-            case "aube": return 0xFF7F7886;
-            case "soir": return 0xFF464A5A;
-            case "nuit": return 0xFF26324C;
-            default: return 0xFF76838F;
-        }
-    }
+    private int lead() { return light.tint(0xFF26324C, 0xFF38435C, 0xFF7F7886, 0xFF464A5A, 0xFF76838F); }
 
     /** Lumière reçue par les nuages. */
-    int cloudLight() {
-        switch (period) {
-            case "aube": return 0xFFFFD2C4;
-            case "soir": return 0xFFF2A088;
-            case "nuit": return 0xFF39486A;
-            default: return 0xFFFFFFFF;
-        }
-    }
+    int cloudLight() { return light.tint(0xFF39486A, 0xFF8A92BC, 0xFFFFD2C4, 0xFFF2A088, 0xFFFFFFFF); }
 
     private void colors() {
         float o = mood.overcast;
@@ -180,7 +265,7 @@ final class SceneArt {
         for (int i = 0; i < tones.length; i++) {
             float far = layers.length < 2 ? 1 : 1 - i / (float) (layers.length - 1); // 1 = lointain, 0 = premier plan
             float f = .74f * mood.fog * (.06f + .94f * far) + .22f * o * far;
-            tones[i] = blend(1 - .65f * o, night() ? 1 + .25f * o : 1 - .22f * o, fogColor, Math.min(.9f, f));
+            tones[i] = blend(1 - .65f * o, 1 + o * light.pick(.25f, .05f, -.22f, -.22f, -.22f), fogColor, Math.min(.9f, f));
         }
     }
 
@@ -221,23 +306,9 @@ final class SceneArt {
 
     private java.util.List<String> covered;
 
-    private int snowTint() {
-        switch (period) {
-            case "aube": return 0xFFDCC8D6;
-            case "soir": return 0xFFC89CA8;
-            case "nuit": return 0xFF7F96C4;
-            default: return 0xFFE4EDF8;
-        }
-    }
+    private int snowTint() { return light.tint(0xFF7F96C4, 0xFF97A8D2, 0xFFDCC8D6, 0xFFC89CA8, 0xFFE4EDF8); }
 
-    private int goldTint() {
-        switch (period) {
-            case "aube": return 0xFFC98A48;
-            case "soir": return 0xFFD07A34;
-            case "nuit": return 0xFF3C3A3A;
-            default: return 0xFFD39A3C;
-        }
-    }
+    private int goldTint() { return light.tint(0xFF3C3A3A, 0xFF524A50, 0xFFC98A48, 0xFFD07A34, 0xFFD39A3C); }
 
     /** Les étoiles fixes ; celles qui scintillent sont dessinées par LivingScene. */
     private void stars() {
@@ -248,7 +319,7 @@ final class SceneArt {
         for (int i = 0; i < 620; i++) {
             float m = r.nextFloat(), y = (float) Math.pow(r.nextFloat(), 1.35);
             m = m * m * m;
-            int a = (int) ((40 + 190 * m) * (1 - .75f * y));
+            int a = (int) ((40 + 190 * m) * (1 - .75f * y) * light.dark());
             int hue = i % 9 == 0 ? 0xFFE2C4 : i % 5 == 0 ? 0xC4D6FF : 0xF2F5FF;
             q.setColor(a << 24 | hue);
             c.drawCircle(r.nextFloat() * W * k, y * horizon, (.55f + .75f * m) * Math.max(.7f, k), q);
@@ -257,8 +328,8 @@ final class SceneArt {
 
     float moonRadius() { return mood.event == Mood.HALLOWEEN ? 48 : 27; }
     /** Halloween : une lune basse et ambrée, toujours pleine. Sinon la vraie phase du soir. */
-    float moonX() { return mood.event == Mood.HALLOWEEN ? .66f : sunX; }
-    float moonY() { return mood.event == Mood.HALLOWEEN ? .25f : sunY; }
+    float moonX(Light l) { return mood.event == Mood.HALLOWEEN ? .66f : suns[Light.NUIT][0] + (Sky.lat() < 0 ? -.12f : .12f) * l.course; }
+    float moonY(Light l) { return mood.event == Mood.HALLOWEEN ? .25f : suns[Light.NUIT][1] + .09f * l.course * l.course; }
 
     /** Part éclairée de la Lune, 0 (nouvelle) à 1 (pleine). */
     float moonLight() {

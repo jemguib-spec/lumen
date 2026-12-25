@@ -35,7 +35,7 @@ function translateDom(root) {
 
 const H = {'X-Lumen': '1'};
 let S = {apps: [], favorites: [], mine: [], ambiances: [], pexels: false, ha: '', tv: {}};
-let tab = 'tv', scope = 'cosy', picks = [], pickTimer = null, poll = null, alive = true;
+let tab = 'tv', picks = [], pickTimer = null, poll = null, alive = true;
 const $ = id => document.getElementById(id);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const clear = n => { while (n.firstChild) n.removeChild(n.firstChild); };
@@ -714,17 +714,10 @@ async function save() {
 }
 
 // ---- Vidéos (catalogue fermé, aperçus)
-document.querySelectorAll('#scopeSeg button').forEach(b => b.addEventListener('click', () => {
-  scope = b.dataset.s;
-  document.querySelectorAll('#scopeSeg button').forEach(x => x.classList.toggle('on', x === b));
-  clear($('picks'));
-  loadPicks();
-}));
-
 async function loadPicks() {
   clearTimeout(pickTimer);
   try {
-    const r = await api('/api/picks?scope=' + scope);
+    const r = await api('/api/picks?scope=cosy');
     picks = await r.json();
     renderPicks();
     // aperçus encore en préparation sur la TV : on repasse dans quelques secondes
@@ -751,7 +744,7 @@ function renderPicks() {
     box.appendChild(grid);
   });
 }
-const sig = () => scope + picks.map(p => p.key).join('|');
+const sig = () => picks.map(p => p.key).join('|');
 const cellOf = new Map();
 
 function pickCell(p) {
@@ -765,7 +758,7 @@ function pickCell(p) {
   b.addEventListener('click', async () => {
     const on = !b.classList.contains('on');
     setPick(b, on);
-    const ok = await act('/api/pick?scope=' + scope + '&key=' + encodeURIComponent(p.key) + '&on=' + (on ? 1 : 0));
+    const ok = await act('/api/pick?scope=cosy&key=' + encodeURIComponent(p.key) + '&on=' + (on ? 1 : 0));
     if (!ok) setPick(b, !on); else { p.ok = on; renderPicksNote(); }
   });
   cellOf.set(p.key, b);
@@ -779,7 +772,7 @@ function updatePick(p) {
   const im = b.querySelector('img');
   if (p.img && !im.src) {
     im.addEventListener('load', () => im.classList.add('ok'), {once: true});
-    im.src = '/api/pickthumb?scope=' + scope + '&key=' + encodeURIComponent(p.key);
+    im.src = '/api/pickthumb?scope=cosy&key=' + encodeURIComponent(p.key);
   }
 }
 
@@ -921,7 +914,7 @@ document.querySelectorAll('[data-clear]').forEach(b => b.addEventListener('click
 function renderStorage() {
   const s = S.storage; if (!s) return;
   $('stFree').textContent = t('Libre sur la TV : ') + s.free + '. Lumen garde toujours 2 Go libres et réduit ses vidéos si la place manque.';
-  $('stPhotos').textContent = s.photos; $('stVideos').textContent = s.videos; $('stCosy').textContent = s.cosy; $('stMine').textContent = s.mine;
+  $('stCosy').textContent = s.cosy; $('stMine').textContent = s.mine;
 }
 
 // ---- Cinéma : scènes au début et en pause d'un film, applis concernées
@@ -1023,7 +1016,7 @@ function renderSettings() {
 }
 function renderWalls() {
   const g = $('wallGrid'); clear(g);
-  if (!WALLS || !WALLS.walls.length) { $('wallNote').textContent = t('Aucun fond à gérer pour cette source (paysages animés ou photos pas encore téléchargées).'); return; }
+  if (!WALLS || !WALLS.walls.length) { $('wallNote').textContent = t('Aucune photo pour l’instant : envoie-les depuis Mes photos et vidéos.'); return; }
   $('wallNote').textContent = WALLS.source + t(' · touche un fond pour le retirer de la rotation (ou le remettre).');
   WALLS.walls.forEach(x => {
     const b = el('button', 'wall' + (x.hidden ? ' off' : ''));

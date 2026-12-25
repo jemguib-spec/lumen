@@ -3,7 +3,6 @@
 package com.lumen.launcher;
 
 import android.content.Context;
-import android.graphics.BitmapFactory;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.Html;
@@ -19,57 +18,29 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
-import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Photos et vidéos libres de droits, téléchargées en arrière-plan puis gardées en cache.
- * Sources : NASA Image and Video Library (domaine public) et Wikimedia Commons
- * (« Featured pictures », licences libres, crédit affiché à l'écran).
- * Aucune autre adresse n'est contactée.
+ * Fichiers gardés sur la TV : les photos et vidéos envoyées du téléphone, et les vidéos des ambiances,
+ * téléchargées en arrière-plan depuis Wikimedia Commons (licences libres, crédit affiché à l'écran).
  */
 final class Online {
-    /** Villes du catalogue vidéo : { nom, titres… }. */
-    static final String[][] CITIES = VideoCatalog.CITIES;
-
-    static final String SPACE = "espace", NATURE = "nature", ANIMALS = "animaux", VIDEO = "videos", MINE = "perso", POTD = "potd", COSY = "cosy";
+    static final String MINE = "perso", COSY = "cosy";
+    /** Fonds que Lumen téléchargeait avant la 4.55 : leurs dossiers sont effacés de la TV. Jamais MINE. */
+    private static final String[] RETIRED = {"espace", "nature", "animaux", "videos", "potd"};
 
     interface Listener { void onThemeUpdated(String theme); }
 
     private static final long DAY = 24L * 3600 * 1000;
-    private static final int IMG_TARGET = 18, IMG_MAX = 45, VID_TARGET = 6, VID_MAX = 30;
-    private long diskCap() { return ((long) prefs.videoDiskGb()) << 30; }
-    /** Espace toujours laissé libre sur la TV (le système, les mises à jour, les autres applis). */
     /** Espace toujours laissé libre sur la TV avant de télécharger une vidéo (fichiers de plusieurs centaines de Mo). */
     static final long RESERVE = 2L << 30;
-    /** Pour une photo (quelques Mo), une marge plus petite suffit. */
-    static final long PHOTO_RESERVE = 500L << 20;
-
-    /** Marge gardée libre selon ce qui se télécharge. */
-    static long reserveFor(String theme) { return VIDEO.equals(theme) || COSY.equals(theme) ? RESERVE : PHOTO_RESERVE; }
-
-    /** Plus assez de place sur la TV pour télécharger ce thème ? (rien ne se télécharge alors) */
-    boolean lowSpace(String theme) { return dir(theme).getUsableSpace() < reserveFor(theme) + (50L << 20); }
-
-
-    private static final String[] NATURE_CATS = {"Featured_pictures_of_landscapes",
-            "Featured_pictures_of_mountains", "Featured_pictures_of_waterfalls",
-            "Featured_pictures_of_forests", "Featured_pictures_of_lakes",
-            "Featured_pictures_of_coasts", "Featured_pictures_of_sunsets"};
-    private static final String[] ANIMAL_CATS = {"Featured_pictures_of_mammals",
-            "Featured_pictures_of_birds", "Featured_pictures_of_animals",
-            "Featured_pictures_of_fish", "Featured_pictures_of_reptiles"};
-    private static final String[] SPACE_CATS = {"Featured_pictures_of_astronomy",
-            "Featured_pictures_of_outer_space"};
 
     private final Context ctx;
     private final Prefs prefs;
     private final ExecutorService exec = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final Random rnd = new Random();
-    private final Set<String> running = new HashSet<>();
     private Listener listener;
 
     Online(Context c, Prefs p) {
@@ -77,34 +48,6 @@ final class Online {
         prefs = p;
         NetPolicy.setPexelsEnabled(!prefs.pexelsKey().isEmpty());
         NetPolicy.setTmdbEnabled(!prefs.tmdbKey().isEmpty());
-        // v2.3 : purge des anciennes photos « Espace » (filtrage amélioré)
-        android.content.SharedPreferences sp = ctx.getSharedPreferences("lumen_online", Context.MODE_PRIVATE);
-        if (!sp.getBoolean("space_v2", false)) {
-            File d = new File(ctx.getFilesDir(), "online/" + SPACE);
-            File[] fs = d.listFiles();
-            if (fs != null) for (File f : fs) f.delete();
-            prefs.setLastRefresh(SPACE, 0);
-            sp.edit().putBoolean("space_v2", true).apply();
-        }
-        // v3.6 : photos « Espace » issues des sélections Commons → on efface celles venues de la recherche NASA
-        if (!sp.getBoolean("space_v3", false)) {
-            JSONArray idx = readIndex(SPACE), keep = new JSONArray();
-            for (int i = 0; i < idx.length(); i++) {
-                JSONObject o = idx.optJSONObject(i);
-                if (o == null) continue;
-                if (o.optString("id").startsWith("nasa_")) new File(dir(SPACE), o.optString("file")).delete();
-                else keep.put(o);
-            }
-            writeIndex(SPACE, keep);
-            prefs.setLastRefresh(SPACE, 0);
-            sp.edit().putBoolean("space_v3", true).apply();
-        }
-        // v2.5 : nouvelles sources vidéo 4K → on relance un téléchargement
-        if (!sp.getBoolean("video_v6", false)) {
-            // v3.5 : fonds vidéo issus d'un catalogue fermé → nouveau téléchargement (les anciens sont effacés)
-            prefs.setLastRefresh(VIDEO, 0);
-            sp.edit().putBoolean("video_v6", true).apply();
-        }
         sweepLater();
     }
 
@@ -114,25 +57,39 @@ final class Online {
     }
 
     private synchronized void sweep() {
-        for (String theme : new String[]{SPACE, NATURE, ANIMALS, VIDEO, POTD, COSY}) { // jamais « Mes photos »
-            if (isBusy(theme) || (COSY.equals(theme) && cosyRunning)) continue;
-            File d = new File(ctx.getFilesDir(), "online/" + theme);
-            File[] fs = d.listFiles();
-            if (fs == null) continue;
-            Set<String> used = new HashSet<>();
-            JSONArray idx = readIndex(theme);
-            for (int i = 0; i < idx.length(); i++) { JSONObject o = idx.optJSONObject(i); if (o != null) used.add(o.optString("file")); }
-            for (File f : fs) {
-                if (f.isDirectory() || f.getName().endsWith(".json")) continue;
-                if (!used.contains(f.getName())) f.delete();
-            }
-        }
+        dropRetired();
+        if (cosyRunning) return; // « Mes photos et vidéos » n'est jamais balayé
+        File[] fs = new File(ctx.getFilesDir(), "online/" + COSY).listFiles();
+        if (fs == null) return;
+        Set<String> used = new HashSet<>();
+        JSONArray idx = readIndex(COSY);
+        for (int i = 0; i < idx.length(); i++) { JSONObject o = idx.optJSONObject(i); if (o != null) used.add(o.optString("file")); }
+        for (File f : fs) if (!f.isDirectory() && !f.getName().endsWith(".json") && !used.contains(f.getName())) f.delete();
     }
 
-    /** Place occupée par Lumen, par catégorie : {photos, vidéos de fond, ambiances, mes envois} en octets. */
+    /** Rend à la TV la place des fonds téléchargés par les versions précédentes, une fois pour toutes. */
+    private void dropRetired() {
+        boolean any = false;
+        for (String t : RETIRED) {
+            File d = new File(ctx.getFilesDir(), "online/" + t);
+            File[] fs = d.listFiles();
+            if (fs == null) continue;
+            for (File f : fs) f.delete();
+            any |= d.delete();
+        }
+        if (!any) return;
+        new File(catalogDir(), "fonds.json").delete();
+        clearThumbs(); // ceux des ambiances reviennent à la demande
+    }
+
+    private void clearThumbs() {
+        File[] th = new File(catalogDir(), "thumbs").listFiles();
+        if (th != null) for (File f : th) f.delete();
+    }
+
+    /** Place occupée par Lumen, par catégorie : {ambiances, mes envois} en octets. */
     long[] storage() {
-        return new long[]{size(SPACE) + size(NATURE) + size(ANIMALS) + size(POTD) + size(new File(catalogDir(), "thumbs")),
-                size(VIDEO), size(COSY), size(MINE)};
+        return new long[]{size(COSY) + size(new File(catalogDir(), "thumbs")), size(MINE)};
     }
 
     private long size(String theme) { return size(new File(ctx.getFilesDir(), "online/" + theme)); }
@@ -144,35 +101,22 @@ final class Online {
         return t;
     }
 
-    static final int CLEAR_PHOTOS = 0, CLEAR_VIDEOS = 1, CLEAR_COSY = 2, CLEAR_ALL = 3;
-
     /**
-     * Vide les téléchargements (jamais « Mes photos et vidéos » envoyées du téléphone).
+     * Vide les vidéos d'ambiance téléchargées (jamais celles envoyées du téléphone).
      * Les vidéos choisies restent cochées : elles reviendront seulement si la place le permet.
      */
-    synchronized void clear(int what) {
-        List<String> themes = new ArrayList<>();
-        if (what == CLEAR_PHOTOS || what == CLEAR_ALL) { themes.add(SPACE); themes.add(NATURE); themes.add(ANIMALS); themes.add(POTD); }
-        if (what == CLEAR_VIDEOS || what == CLEAR_ALL) themes.add(VIDEO);
-        if (what == CLEAR_COSY || what == CLEAR_ALL) themes.add(COSY);
-        for (String t : themes) {
-            JSONArray keep = new JSONArray();
-            if (COSY.equals(t)) { // les vidéos d'ambiance envoyées du téléphone sont gardées
-                JSONArray idx = readIndex(t);
-                for (int i = 0; i < idx.length(); i++) { JSONObject o = idx.optJSONObject(i); if (o != null && o.optString("page").startsWith("mine:")) keep.put(o); }
-            }
-            Set<String> kept = new HashSet<>();
-            for (int i = 0; i < keep.length(); i++) kept.add(keep.optJSONObject(i).optString("file"));
-            File[] fs = dir(t).listFiles();
-            if (fs != null) for (File f : fs) if (!f.getName().endsWith(".json") && !kept.contains(f.getName())) f.delete();
-            writeIndex(t, keep);
-            prefs.setLastRefresh(t, System.currentTimeMillis()); // pas de nouveau téléchargement aussitôt
-            notifyUpdated(t);
+    synchronized void clearCosy() {
+        JSONArray idx = readIndex(COSY), keep = new JSONArray();
+        Set<String> kept = new HashSet<>();
+        for (int i = 0; i < idx.length(); i++) {
+            JSONObject o = idx.optJSONObject(i);
+            if (o != null && o.optString("page").startsWith("mine:")) { keep.put(o); kept.add(o.optString("file")); }
         }
-        if (what == CLEAR_PHOTOS || what == CLEAR_ALL) {
-            File[] th = new File(catalogDir(), "thumbs").listFiles();
-            if (th != null) for (File f : th) f.delete();
-        }
+        File[] fs = dir(COSY).listFiles();
+        if (fs != null) for (File f : fs) if (!f.getName().endsWith(".json") && !kept.contains(f.getName())) f.delete();
+        writeIndex(COSY, keep);
+        notifyUpdated(COSY);
+        clearThumbs();
         File[] cache = ctx.getCacheDir().listFiles();
         if (cache != null) for (File f : cache) if (!f.getName().endsWith(".wav")) f.delete();
     }
@@ -226,7 +170,7 @@ final class Online {
             File f = new File(dir(theme), o.optString("file"));
             if (!f.exists()) continue;
             String fn = o.optString("file").toLowerCase();
-            boolean isVideo = VIDEO.equals(theme) || fn.endsWith(".mp4") || fn.endsWith(".webm") || fn.endsWith(".mkv")
+            boolean isVideo = fn.endsWith(".mp4") || fn.endsWith(".webm") || fn.endsWith(".mkv")
                     || fn.endsWith(".mov") || fn.endsWith(".m4v");
             int kind = isVideo ? WallItem.VIDEO_FILE : WallItem.IMAGE_FILE;
             out.add(new WallItem(kind, theme + ":" + o.optString("id"), f.getAbsolutePath(),
@@ -234,33 +178,6 @@ final class Online {
         }
         return out;
     }
-
-    /** Lance un téléchargement si le cache est trop petit ou date de plus d'un jour. */
-    void refreshIfNeeded(String theme, boolean force) {
-        int have = readIndex(theme).length();
-        int target = VIDEO.equals(theme) ? VID_TARGET : POTD.equals(theme) ? 7 : IMG_TARGET;
-        boolean stale = System.currentTimeMillis() - prefs.lastRefresh(theme) > DAY;
-        if (!force && have >= target && !stale) return;
-        synchronized (running) {
-            if (running.contains(theme)) return;
-            running.add(theme);
-        }
-        final String t = theme;
-        final int want = force || stale ? Math.max(4, target - have + (VIDEO.equals(theme) ? 1 : 6)) : target - have;
-        exec.execute(new Runnable() {
-            @Override public void run() {
-                boolean ok = false;
-                try { ok = fetch(t, Math.max(1, want)) > 0; }
-                catch (Throwable ignored) { }
-                finally {
-                    synchronized (running) { running.remove(t); }
-                    if (ok) prefs.setLastRefresh(t, System.currentTimeMillis());
-                }
-            }
-        });
-    }
-
-    boolean isBusy(String theme) { synchronized (running) { return running.contains(theme); } }
 
     // État visible du téléchargement, par thème (ex. « Vidéo 2 sur 4 · 37 % »)
     private final java.util.Map<String, String> status = new java.util.concurrent.ConcurrentHashMap<>();
@@ -273,20 +190,11 @@ final class Online {
 
     private void setStatus(String theme, String s) { status.put(theme, s); }
 
-    /**
-     * Téléchargement en cours, toutes catégories (« Vidéo 2 sur 4 · 37 % »), ou vide si rien ne
-     * se télécharge. Sert au petit indicateur de l'accueil.
-     */
+    /** Téléchargement en cours (« Ambiances · Pluie · 37 % »), ou vide. Sert au petit indicateur de l'accueil. */
     String activity() {
-        String[] names = {"Photos", "Photos", "Photos", "Vidéos de fond", "Photo du jour", "Ambiances"};
-        String[] themes = {SPACE, NATURE, ANIMALS, VIDEO, POTD, COSY};
-        for (int i = 0; i < themes.length; i++) {
-            boolean busy = COSY.equals(themes[i]) ? cosyRunning : isBusy(themes[i]);
-            if (!busy) continue;
-            String st = status(themes[i]);
-            return names[i] + (st.isEmpty() ? " · préparation…" : " · " + st);
-        }
-        return "";
+        if (!cosyRunning) return "";
+        String st = status(COSY);
+        return "Ambiances" + (st.isEmpty() ? " · préparation…" : " · " + st);
     }
 
     // ------------------------------------------------------------------ téléchargement
@@ -333,86 +241,25 @@ final class Online {
         }
     }
 
-    private int fetch(String theme, int want) throws Exception {
-        List<Candidate> cands = new ArrayList<>();
-        if (POTD.equals(theme)) return fetchPotd();
-        if (SPACE.equals(theme)) {
-            // photos d'astronomie sélectionnées par la communauté Commons (« Featured pictures »)
-            cands.addAll(commons(pick(SPACE_CATS)));
-            cands.addAll(commons(pick(SPACE_CATS)));
-        } else if (NATURE.equals(theme)) {
-            cands.addAll(commons(pick(NATURE_CATS)));
-            cands.addAll(commons(pick(NATURE_CATS)));
-        } else if (ANIMALS.equals(theme)) {
-            cands.addAll(commons(pick(ANIMAL_CATS)));
-            cands.addAll(commons(pick(ANIMAL_CATS)));
-        } else if (VIDEO.equals(theme)) {
-            setStatus(theme, "Préparation…");
-            purgeOffCatalog(VIDEO);
-            try { cands.addAll(videoCandidates()); } catch (Exception e) { lastError = "Commons : " + e.getMessage(); }
-        }
-        if (!VIDEO.equals(theme)) java.util.Collections.shuffle(cands, rnd);
-        if (cands.isEmpty()) {
-            if (!lastError.isEmpty()) CrashLog.note(ctx, "Téléchargement (" + theme + ") : " + lastError);
-            setStatus(theme, lastError.isEmpty() ? "Aucun résultat, nouvel essai plus tard" : Messages.download(lastError));
-            return 0;
-        }
-
-        JSONArray index = readIndex(theme);
-        Set<String> known = new HashSet<>();
-        for (int i = 0; i < index.length(); i++) known.add(index.optJSONObject(i).optString("id"));
-        Set<String> hidden = prefs.hiddenWalls();
-
-        if (VIDEO.equals(theme)) want = cands.size(); // toutes les vidéos cochées (dans la limite d'espace)
-        int got = 0;
-        String label = VIDEO.equals(theme) ? "Vidéo" : "Photo";
-        for (Candidate c : cands) {
-            if (got >= want || !active) break;
-            if (known.contains(c.id) || hidden.contains(theme + ":" + c.id)) continue;
-            String prefix = label + " " + (got + 1) + " sur " + want;
-            String file = fetchMedia(c, c.url, theme, prefix);
-            if (file == null && c.fallbackUrl != null) file = fetchMedia(c, c.fallbackUrl, theme, prefix);
-            if (file == null) continue;
-            JSONObject o = new JSONObject();
-            o.put("id", c.id); o.put("file", file); o.put("title", c.title); o.put("credit", c.credit);
-            o.put("group", c.group);
-            o.put("page", c.page);
-            o.put("t", System.currentTimeMillis());
-            index.put(o);
-            known.add(c.id);
-            got++;
-            writeIndex(theme, prune(theme, index));
-            notifyUpdated(theme);
-        }
-        int total = readIndex(theme).length();
-        if (got == 0 && !lastError.isEmpty()) CrashLog.note(ctx, "Téléchargement (" + theme + ") : " + lastError);
-        setStatus(theme, got > 0 ? "À jour · " + total + (VIDEO.equals(theme) ? " vidéos" : " photos")
-                : Messages.download(lastError));
-        return got;
-    }
-
     /** Libère de la place : d'abord les fonds masqués, puis les plus anciens. */
     private JSONArray prune(String theme, JSONArray index) {
-        int max = VIDEO.equals(theme) ? VID_MAX : COSY.equals(theme) ? COSY_MAX : IMG_MAX;
+        int max = COSY_MAX;
         Set<String> hidden = prefs.hiddenWalls();
         List<Integer> order = new ArrayList<>();
         for (int i = 0; i < index.length(); i++)
             if (hidden.contains(theme + ":" + index.optJSONObject(i).optString("id"))) order.add(i);
         for (int i = 0; i < index.length(); i++) if (!order.contains(i)) order.add(i);
         int drop = Math.max(0, index.length() - max);
-        if (VIDEO.equals(theme) || COSY.equals(theme)) {
-            long cap = COSY.equals(theme) ? COSY_DISK : diskCap();
-            long total = 0;
-            for (int i = 0; i < index.length(); i++) total += new File(dir(theme), index.optJSONObject(i).optString("file")).length();
-            // jamais au point de remplir la TV : on garde toujours RESERVE d'espace libre pour le système
-            cap = Math.min(cap, Math.max(0, total + dir(theme).getUsableSpace() - RESERVE));
-            int k = 0;
-            while (total > cap && k < order.size() - 1) {
-                total -= new File(dir(theme), index.optJSONObject(order.get(k)).optString("file")).length();
-                k++;
-            }
-            drop = Math.max(drop, k);
+        long total = 0;
+        for (int i = 0; i < index.length(); i++) total += new File(dir(theme), index.optJSONObject(i).optString("file")).length();
+        // jamais au point de remplir la TV : on garde toujours RESERVE d'espace libre pour le système
+        long cap = Math.min(COSY_DISK, Math.max(0, total + dir(theme).getUsableSpace() - RESERVE));
+        int k = 0;
+        while (total > cap && k < order.size() - 1) {
+            total -= new File(dir(theme), index.optJSONObject(order.get(k)).optString("file")).length();
+            k++;
         }
+        drop = Math.max(drop, k);
         if (drop == 0) return index;
         Set<Integer> gone = new HashSet<>(order.subList(0, Math.min(drop, order.size())));
         JSONArray out = new JSONArray();
@@ -464,102 +311,7 @@ final class Online {
         });
     }
 
-    private static boolean goodImage(File f) {
-        BitmapFactory.Options o = new BitmapFactory.Options();
-        o.inJustDecodeBounds = true;
-        BitmapFactory.decodeFile(f.getAbsolutePath(), o);
-        // paysage uniquement, assez grand pour une TV
-        return o.outWidth >= 1600 && o.outHeight > 0 && o.outWidth >= o.outHeight * 1.2f;
-    }
-
-    // ------------------------------------------------------------------ photo du jour (Wikimedia Commons)
-
-    /**
-     * « Image du jour » de Wikimedia Commons pour les 10 derniers jours, avec sa légende en
-     * français (repli sur l'anglais). Licence libre vérifiée, fichier contrôlé par MediaGuard.
-     */
-    private int fetchPotd() throws Exception {
-        JSONArray index = readIndex(POTD);
-        Set<String> known = new HashSet<>();
-        for (int i = 0; i < index.length(); i++) known.add(index.optJSONObject(i).optString("id"));
-        java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT);
-        f.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
-        int got = 0;
-        for (int d = 0; d < 10 && active; d++) {
-            String date = f.format(new java.util.Date(System.currentTimeMillis() - d * 86_400_000L));
-            String id = "potd_" + date;
-            if (known.contains(id) || prefs.hiddenWalls().contains(POTD + ":" + id)) continue;
-            setStatus(POTD, "Photo du " + date);
-            String file = expand("{{Potd/" + date + "}}");
-            if (file.isEmpty() || file.contains("Template:") || file.contains("{{") || file.length() > 240) continue;
-            String caption = expand("{{Potd/" + date + " (fr)}}");
-            if (caption.isEmpty() || caption.contains("Template:Potd")) caption = expand("{{Potd/" + date + " (en)}}");
-            JSONObject q = getJson("https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo"
-                    + "&iiprop=url|size|mime|extmetadata&iiurlwidth=3840&iiextmetadatafilter=Artist|LicenseShortName&titles="
-                    + enc("File:" + file.trim())).optJSONObject("query");
-            if (q == null) continue;
-            JSONObject pages = q.getJSONObject("pages");
-            Iterator<String> it = pages.keys();
-            if (!it.hasNext()) continue;
-            JSONArray ii = pages.getJSONObject(it.next()).optJSONArray("imageinfo");
-            if (ii == null || ii.length() == 0) continue;
-            JSONObject info = ii.getJSONObject(0);
-            if (!"image/jpeg".equals(info.optString("mime")) && !"image/png".equals(info.optString("mime"))) continue;
-            JSONObject meta = info.optJSONObject("extmetadata");
-            String lic = meta != null ? value(meta, "LicenseShortName") : "";
-            if (!NetPolicy.freeLicense(lic)) continue;
-            String artist = meta != null ? value(meta, "Artist") : "";
-            Candidate c = new Candidate();
-            c.id = id;
-            c.url = info.optString("thumburl", info.optString("url"));
-            c.maxBytes = 30L << 20;
-            String title = cleanWikitext(caption);
-            c.title = title.isEmpty() ? clean(file.replaceAll("\\.[A-Za-z]+$", "")) : title;
-            c.credit = clean((artist.isEmpty() ? "Wikimedia Commons" : artist) + " · " + lic + " · Image du jour");
-            String saved = fetchMedia(c, c.url, POTD, "Photo du " + date);
-            if (saved == null) continue;
-            JSONObject o = new JSONObject();
-            o.put("id", id); o.put("file", saved); o.put("title", c.title); o.put("credit", c.credit);
-            o.put("t", System.currentTimeMillis());
-            index = readIndex(POTD);
-            index.put(o);
-            writeIndex(POTD, prune(POTD, index));
-            got++;
-            notifyUpdated(POTD);
-        }
-        setStatus(POTD, got > 0 ? "À jour" : "Rien de nouveau pour l'instant");
-        return got;
-    }
-
-    /** Développe un modèle Commons (ex. {{Potd/2026-11-09}}) et renvoie le wikitexte. */
-    private static String expand(String template) {
-        try {
-            JSONObject r = getJson("https://commons.wikimedia.org/w/api.php?action=expandtemplates&format=json&prop=wikitext&text="
-                    + enc(template));
-            JSONObject e = r.optJSONObject("expandtemplates");
-            return e == null ? "" : e.optString("wikitext", "").trim();
-        } catch (Exception ex) {
-            return "";
-        }
-    }
-
-    /** Wikitexte → texte simple : liens, gras, modèles et balises retirés, 220 caractères au plus. */
-    static String cleanWikitext(String w) {
-        if (w == null) return "";
-        String t = w;
-        for (int i = 0; i < 3; i++) t = t.replaceAll("\\{\\{[^{}]*\\}\\}", "");
-        t = t.replaceAll("\\[\\[(?:File|Fichier|Image):[^\\]]*\\]\\]", "");
-        t = t.replaceAll("\\[\\[[^\\]|]*\\|([^\\]]*)\\]\\]", "$1");
-        t = t.replaceAll("\\[\\[([^\\]]*)\\]\\]", "$1");
-        t = t.replaceAll("\\[https?://[^\\s\\]]+ ([^\\]]*)\\]", "$1");
-        t = t.replaceAll("'{2,}", "").replaceAll("<[^>]*>", "");
-        @SuppressWarnings("deprecation") String plain = Html.fromHtml(t).toString();
-        t = plain.replaceAll("\\s+", " ").trim();
-        return t.length() > 220 ? t.substring(0, 218) + "…" : t;
-    }
-
-    // ------------------------------------------------------------------ vidéos 4K
-
+    // ------------------------------------------------------------------ vidéos Commons
 
     private boolean want4k() { return prefs.video4k(); }
 
@@ -590,7 +342,6 @@ final class Online {
         vp9Max = best;
         return best;
     }
-
 
     /**
      * Requête vidéo Commons. exclude : mots interdits dans le titre ; include (facultatif) : au moins un
@@ -741,7 +492,7 @@ final class Online {
     /**
      * Complète chaque ambiance jusqu'à COSY_PER_KIND vidéos, uniquement depuis CosyCatalog.
      * D'abord une vidéo par ambiance (pour que toutes soient vite disponibles), puis la suivante.
-     * File séparée des fonds d'écran : une grosse vidéo de ville ne bloque pas les ambiances.
+     * File séparée du reste : une grosse vidéo ne bloque rien d'autre.
      */
     void refreshCosy() {
         if (cosyRunning) return;
@@ -785,33 +536,6 @@ final class Online {
         if (changed) { writeIndex(theme, keep); notifyUpdated(theme); }
     }
 
-    /**
-     * Fonds vidéo : uniquement VideoCatalog. Ordre : une vidéo par groupe autorisé à tour de rôle
-     * (chaque ville choisie, Nature, Espace et Terre selon le thème réglé), dans l'ordre du catalogue.
-     */
-    private List<Candidate> videoCandidates() throws Exception {
-        List<Candidate> all = catalog(SCOPE_FONDS, false);
-        int vt = prefs.videoTheme();
-        List<String> groups = new ArrayList<>();
-        if (vt == Prefs.VT_ALL || vt == Prefs.VT_CITY) {
-            for (String[] city : VideoCatalog.CITIES) if (prefs.cities().contains(city[0])) groups.add(city[0]);
-            groups.add(Pexels.CITIES);
-        }
-        if (vt == Prefs.VT_ALL || vt == Prefs.VT_NATURE) { groups.add(VideoCatalog.NATURE); groups.add(Pexels.NATURE); }
-        if (vt == Prefs.VT_ALL || vt == Prefs.VT_SPACE) groups.add(VideoCatalog.SPACE);
-        // une vidéo cochée par groupe à tour de rôle, dans l'ordre du catalogue
-        java.util.Map<String, List<Candidate>> byGroup = new java.util.LinkedHashMap<>();
-        for (String g : groups) byGroup.put(g, new ArrayList<Candidate>());
-        for (Candidate c : all) {
-            List<Candidate> l = byGroup.get(c.group);
-            if (l != null && prefs.videoOk(c.page)) l.add(c);
-        }
-        List<Candidate> out = new ArrayList<>();
-        for (int round = 0; round < 40; round++)
-            for (List<Candidate> l : byGroup.values()) if (round < l.size()) out.add(l.get(round));
-        return out;
-    }
-
     /** Télécharge la prochaine vidéo cochée pour cette ambiance (pas encore là). */
     private void cosyFetchOne(int kind, List<Candidate> all) {
         String name = COSY_NAMES[kind];
@@ -841,7 +565,7 @@ final class Online {
 
     // ------------------------------------------------------------------ choix des vidéos (catalogue + Pexels)
 
-    static final String SCOPE_FONDS = "fonds", SCOPE_COSY = "cosy";
+    static final String SCOPE_COSY = "cosy";
     /** Groupe des vidéos d'ambiance : « cosy:<n° d'ambiance> ». */
     static String cosyGroup(int kind) { return "cosy:" + kind; }
 
@@ -852,7 +576,7 @@ final class Online {
     }
 
     /**
-     * Vidéos proposées pour un usage (fonds ou ambiances) : le catalogue fermé de Commons, plus les
+     * Vidéos proposées pour les ambiances : le catalogue fermé de Commons, plus les
      * suggestions Pexels si une clé est réglée. Mis en cache un jour. Ne télécharge aucune vidéo.
      */
     synchronized List<Candidate> catalog(String scope, boolean force) throws Exception {
@@ -870,27 +594,18 @@ final class Online {
             } catch (Exception ignored) { }
         }
         List<Candidate> out = new ArrayList<>();
-        if (SCOPE_COSY.equals(scope)) {
-            for (Candidate c : commonsVideoQuery("&titles=" + enc(CosyCatalog.allTitles()), 720)) {
-                int k = CosyCatalog.kindOf(c.page);
-                if (k >= 0) { c.group = cosyGroup(k); out.add(c); }
-            }
-        } else {
-            for (Candidate c : commonsVideoQuery("&titles=" + enc(VideoCatalog.allTitles()), 720)) {
-                String g = VideoCatalog.groupOf(c.page);
-                if (g != null) { c.group = g; out.add(c); }
-            }
+        for (Candidate c : commonsVideoQuery("&titles=" + enc(CosyCatalog.allTitles()), 720)) {
+            int k = CosyCatalog.kindOf(c.page);
+            if (k >= 0) { c.group = cosyGroup(k); out.add(c); }
         }
         // ordre du catalogue (l'API renvoie les pages dans le désordre)
-        final List<String> order = new ArrayList<>(java.util.Arrays.asList(
-                (SCOPE_COSY.equals(scope) ? CosyCatalog.allTitles() : VideoCatalog.allTitles()).split("\\|")));
+        final List<String> order = new ArrayList<>(java.util.Arrays.asList(CosyCatalog.allTitles().split("\\|")));
         java.util.Collections.sort(out, new java.util.Comparator<Candidate>() {
             @Override public int compare(Candidate x, Candidate y) { return order.indexOf(x.page) - order.indexOf(y.page); }
         });
         if (!prefs.pexelsKey().isEmpty()) {
-            String[][] qs = SCOPE_COSY.equals(scope) ? Pexels.COSY_QUERIES : Pexels.FONDS_QUERIES;
-            for (String[] q : qs) {
-                try { out.addAll(pexelsSearch(q[1], q[0], SCOPE_COSY.equals(scope) ? 10 : 6)); }
+            for (String[] q : Pexels.COSY_QUERIES) {
+                try { out.addAll(pexelsSearch(q[1], q[0], 10)); }
                 catch (Exception e) { lastError = "Pexels : " + e.getMessage(); }
             }
         }
@@ -1057,59 +772,6 @@ final class Online {
         return b;
     }
 
-    // ------------------------------------------------------------------ Wikimedia Commons
-
-    private List<Candidate> commons(String category) throws Exception {
-        List<Candidate> out = new ArrayList<>();
-        String prefix = String.valueOf((char) ('A' + rnd.nextInt(26)));
-        String url = "https://commons.wikimedia.org/w/api.php?action=query&format=json"
-                + "&generator=categorymembers&gcmtype=file&gcmlimit=40&gcmtitle=Category:" + enc(category)
-                + "&gcmstartsortkeyprefix=" + prefix
-                + "&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=3840"
-                + "&iiextmetadatafilter=Artist|LicenseShortName|ObjectName";
-        JSONObject r = getJson(url);
-        JSONObject q = r.optJSONObject("query");
-        if (q == null) return out;
-        JSONObject pages = q.getJSONObject("pages");
-        Iterator<String> it = pages.keys();
-        while (it.hasNext()) {
-            JSONObject p = pages.getJSONObject(it.next());
-            JSONArray ii = p.optJSONArray("imageinfo");
-            if (ii == null || ii.length() == 0) continue;
-            JSONObject info = ii.getJSONObject(0);
-            int w = info.optInt("width"), h = info.optInt("height");
-            String mime = info.optString("mime");
-            if (!"image/jpeg".equals(mime) || w < 2400 || w < h * 1.3) continue;
-            if (illustration(p.optString("title"))) continue; // vues d'artiste, schémas, simulations
-            String thumb = info.optString("thumburl", info.optString("url"));
-            if (thumb.isEmpty()) continue;
-            JSONObject meta = info.optJSONObject("extmetadata");
-            String title = meta != null ? value(meta, "ObjectName") : "";
-            if (title.isEmpty()) title = p.optString("title").replaceFirst("^File:", "").replaceAll("\\.[A-Za-z]+$", "");
-            String artist = meta != null ? value(meta, "Artist") : "";
-            String lic = meta != null ? value(meta, "LicenseShortName") : "";
-            if (!NetPolicy.freeLicense(lic)) continue; // licences libres uniquement
-            Candidate c = new Candidate();
-            c.id = "wm_" + p.optLong("pageid");
-            c.url = thumb;
-            c.maxBytes = 25L << 20;
-            c.title = clean(title);
-            c.credit = clean((artist.isEmpty() ? "Wikimedia Commons" : artist) + (lic.isEmpty() ? "" : " · " + lic));
-            c.ext = ".jpg";
-            out.add(c);
-        }
-        return out;
-    }
-
-    private static final String[] ILLUSTRATION = {"artist", "impression", "illustration", "concept", "render",
-            "diagram", "simulation", "visualization", "visualisation", "infographic", "map of", "chart"};
-
-    static boolean illustration(String title) {
-        String t = title == null ? "" : title.toLowerCase(java.util.Locale.ROOT);
-        for (String x : ILLUSTRATION) if (t.contains(x)) return true;
-        return false;
-    }
-
     private static String value(JSONObject meta, String key) {
         JSONObject o = meta.optJSONObject(key);
         return o == null ? "" : o.optString("value");
@@ -1128,7 +790,7 @@ final class Online {
     private String fetchMedia(final Candidate c, String url, final String theme, final String prefix) {
         if (url == null) return null;
         File raw = new File(dir(theme), safe(c.id) + ".raw");
-        if (dir(theme).getUsableSpace() < reserveFor(theme) + Math.max(c.maxBytes, 50L << 20)) {
+        if (dir(theme).getUsableSpace() < RESERVE + Math.max(c.maxBytes, 50L << 20)) {
             lastError = "Plus assez d'espace sur la TV";
             return null;
         }
@@ -1144,14 +806,11 @@ final class Online {
             raw.delete();
             return null;
         }
-        boolean video = VIDEO.equals(theme) || COSY.equals(theme);
-        File ok = MediaGuard.accept(raw, dir(theme), safe(c.id), video, !video);
+        File ok = MediaGuard.accept(raw, dir(theme), safe(c.id), true, false);
         if (ok == null) { lastError = "Fichier refusé (type non conforme)"; return null; }
-        if (!video && !goodImage(ok)) { ok.delete(); return null; }
         return ok.getName();
     }
 
-    private String pick(String[] a) { return a[rnd.nextInt(a.length)]; }
     private static String enc(String s) throws Exception { return URLEncoder.encode(s, "UTF-8"); }
     private static String safe(String s) { return s.replaceAll("[^A-Za-z0-9_-]", "_"); }
 

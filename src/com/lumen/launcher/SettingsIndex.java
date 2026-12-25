@@ -55,7 +55,7 @@ final class SettingsIndex {
             new Entry("Réglages d'À l'affiche", A, AFFICHE, "affiche tmdb films series plateformes selection type historique pour toi"),
             new Entry("Rangée Reprendre", A, REPRENDRE, "reprendre episodes en cours affiches historique"),
             new Entry("Paysages Lumen animés et météo", F, PAYSAGES, "paysages animes meteo pluie neige saison decors"),
-            new Entry("Qualité et espace des vidéos", F, FOND_AVANCE, "qualite 4k hd espace go videos theme villes telecharger"),
+            new Entry("Qualité des vidéos d'ambiance", F, AMBIANCES, "qualite 4k hd videos ambiances"),
             new Entry("Journal d'erreurs et mesures", S, DIAG, "journal erreurs mesures diagnostic redemarrer parametres tv conseils"),
             new Entry("Assistant de premier démarrage", S, DIAG, "assistant premier demarrage bienvenue configuration configurer recommencer profil cles"),
             new Entry("Installation", S, INSTALL, "installation installer adb accueil par defaut google launcher desactiver commandes"),
@@ -70,7 +70,7 @@ final class SettingsIndex {
             new Entry("À l'affiche", "Films et séries du moment", RECO, "affiche films series tendances populaire recommandations nouveautes top"),
             new Entry("Ciné-Match", "Trouver un film en quelques ◀ ▶, seul ou à deux", MATCH, "cine match cinematch tinder swipe coup de coeur choisir un film quoi regarder ce soir duo a deux"),
             new Entry("Clé TMDB (films du moment)", A, AFFICHE, "cle tmdb api themoviedb films moment"),
-            new Entry("Clé Pexels", F, FOND_AVANCE, "cle pexels api videos"),
+            new Entry("Clé Pexels", F, AMBIANCES, "cle pexels api videos"),
             new Entry("Fonds masqués", F, FOND_AVANCE, "fonds masques caches reafficher fond suivant"),
             new Entry("Effets visuels", A, ACCUEIL_AVANCE, "effets visuels halo lueur couleurs accordees animation"),
     };

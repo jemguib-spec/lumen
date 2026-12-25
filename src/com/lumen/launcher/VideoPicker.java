@@ -34,16 +34,12 @@ final class VideoPicker {
         return pool;
     }
 
-    /** scope : Online.SCOPE_FONDS ou Online.SCOPE_COSY. onClose est appelé après la fermeture. */
-    static void open(final MainActivity a, final String scope, final Runnable onClose) {
-        final boolean cosy = Online.SCOPE_COSY.equals(scope);
+    /** onClose est appelé après la fermeture. */
+    static void open(final MainActivity a, final Runnable onClose) {
         final boolean[] changed = {false};
         FrameLayout o = a.openOverlay(new Runnable() {
             @Override public void run() {
-                if (changed[0]) {
-                    if (cosy) a.online.refreshCosy();
-                    else { a.online.refreshIfNeeded(Online.VIDEO, true); a.wall.restart(); }
-                }
+                if (changed[0]) a.online.refreshCosy();
                 if (onClose != null) onClose.run();
             }
         });
@@ -71,7 +67,7 @@ final class VideoPicker {
         o.addView(sv, MainActivity.match());
 
         TextView title = a.text(52, "sans-serif-light", Palette.TEXT);
-        title.setText(cosy ? L.t("Vidéos des ambiances") : L.t("Fonds vidéo"));
+        title.setText(L.t("Vidéos des ambiances"));
         col.addView(title);
         final TextView state = a.text(24, "sans-serif", Palette.TEXT_2);
         state.setPadding(0, a.u(12), 0, a.u(30));
@@ -92,7 +88,7 @@ final class VideoPicker {
             @Override public void run() {
                 List<Online.Pick> picks;
                 String err = null;
-                try { picks = a.online.picks(scope); }
+                try { picks = a.online.picks(Online.SCOPE_COSY); }
                 catch (Exception e) { picks = new ArrayList<>(); err = e.getMessage(); }
                 final List<Online.Pick> list = picks;
                 final String error = err;
@@ -103,7 +99,7 @@ final class VideoPicker {
                             state.setText(error == null ? L.t("Aucune vidéo proposée pour l'instant.") : L.t("Connexion impossible · réessaie plus tard"));
                             return;
                         }
-                        fill(a, col, state, list, cosy, changed);
+                        fill(a, col, state, list, changed);
                     }
                 });
             }
@@ -111,22 +107,20 @@ final class VideoPicker {
     }
 
     private static void fill(final MainActivity a, LinearLayout col, final TextView state, List<Online.Pick> picks,
-                             boolean cosy, final boolean[] changed) {
-        // regroupe par ville, thème ou ambiance, dans l'ordre d'arrivée
+                             final boolean[] changed) {
+        // regroupe par ambiance : ordre des ambiances, catalogue puis Pexels
         Map<String, List<Online.Pick>> groups = new LinkedHashMap<>();
         for (Online.Pick p : picks) {
             List<Online.Pick> l = groups.get(p.group);
             if (l == null) { l = new ArrayList<>(); groups.put(p.group, l); }
             l.add(p);
         }
-        if (cosy) { // ordre des ambiances, catalogue puis Pexels mélangés par ambiance
-            Map<String, List<Online.Pick>> ordered = new LinkedHashMap<>();
-            for (int k = 0; k < Online.COSY_NAMES.length; k++) {
-                List<Online.Pick> l = groups.get(Online.cosyGroup(k));
-                if (l != null) ordered.put(Online.cosyGroup(k), l);
-            }
-            groups = ordered;
+        Map<String, List<Online.Pick>> ordered = new LinkedHashMap<>();
+        for (int k = 0; k < Online.COSY_NAMES.length; k++) {
+            List<Online.Pick> l = groups.get(Online.cosyGroup(k));
+            if (l != null) ordered.put(Online.cosyGroup(k), l);
         }
+        groups = ordered;
         final Runnable count = new Runnable() {
             @Override public void run() {
                 int n = 0;

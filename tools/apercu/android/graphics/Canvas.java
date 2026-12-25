@@ -18,6 +18,20 @@ public class Canvas {
     public void translate(float x, float y) { g.translate(x, y); }
     public void scale(float x, float y) { g.scale(x, y); }
     public void drawColor(int c) { g.setColor(new Color(c, true)); g.fillRect(0, 0, b.getWidth(), b.getHeight()); }
+    /** Seul mode utile ici, DST_IN : garde la part a de ce qui est déjà peint. */
+    public void drawColor(int c, PorterDuff.Mode m) {
+        int a = c >>> 24; int[] p = b.raw();
+        for (int i = 0; i < p.length; i++) { int v = 0; for (int s = 24; s >= 0; s -= 8) v = v << 8 | ((p[i] >>> s & 255) * a + 127) / 255; p[i] = v; }
+    }
+    public void drawBitmap(Bitmap i, float x, float y, Paint p) {
+        if (p.mode == null || p.mode.m != PorterDuff.Mode.ADD) { drawBitmap(i, null, new RectF(x, y, x + i.getWidth(), y + i.getHeight()), p); return; }
+        int a = p.color >>> 24, w = Math.min(b.getWidth(), i.getWidth()), h = Math.min(b.getHeight(), i.getHeight()); int[] d = b.raw(), s = i.raw();
+        for (int r = 0; r < h; r++) for (int c = 0; c < w; c++) {
+            int o = r * b.getWidth() + c, u = s[r * i.getWidth() + c], v = 0;
+            for (int k = 24; k >= 0; k -= 8) v = v << 8 | Math.min(255, (d[o] >>> k & 255) + ((u >>> k & 255) * a + 127) / 255);
+            d[o] = v;
+        }
+    }
     private void shape(Shape s, Paint p) {
         g.setComposite(AlphaComposite.SrcOver);
         if (p.shader != null) g.setPaint(p.shader.at((p.color >>> 24) / 255f)); else g.setColor(new Color(p.color, true));

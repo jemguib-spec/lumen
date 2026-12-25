@@ -451,6 +451,11 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         setCaption(item.title, item.credit);
     }
 
+    @Override public void onLight(Bitmap backdrop) {
+        Glass.setSource(backdrop);
+        if (!immersive.keepOver()) backdropChanged();
+    }
+
     /** Le fond visible a changé (diaporama, fond immersif) : couleurs accordées, verre, voile du bas. */
     void backdropChanged() {
         Bitmap b = Glass.backdrop();
@@ -484,10 +489,7 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
     }
 
     @Override public void onThemeUpdated(String theme) {
-        if (Online.COSY.equals(theme)) { if (ambiance != null) ambiance.onVideosUpdated(); return; }
-        boolean wasFallback = wall.usingFallback();
-        wall.refreshList();
-        if (wasFallback && !wall.usingFallback()) showNotice(L.t("Nouvelles photos prêtes"));
+        if (ambiance != null) ambiance.onVideosUpdated();
     }
 
     /** Légende en bas à droite : le nom de la photo et son auteur (vide : pas de légende). */
@@ -627,7 +629,6 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
     /** Dernière appli ouverte depuis Lumen (pour « Fermer l'appli » depuis le téléphone). */
     AppRepo.App lastLaunched;
 
-    private boolean lowSpaceSaid;
 
     /** Travaux lancés juste après l'affichage : autorisations, mise à jour, « Reprendre », téléchargements. */
     private final Runnable afterShown = new Runnable() {
@@ -636,17 +637,10 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
             askWatchNextOnce();
             updater.check(false);                // toutes les 6 heures au plus
             shelf.reload();                      // on revient peut-être d'un épisode
-            for (String t : Library.themesFor(prefs.source())) online.refreshIfNeeded(t, false);
-            // fond qui ne peut pas se télécharger faute de place : on le dit (une fois par démarrage)
-            if (!lowSpaceSaid && wall.usingFallback()) {
-                String low = SettingsPanel.lowSpaceNotice(MainActivity.this);
-                if (low != null) { lowSpaceSaid = true; showNotice(low); }
-            }
             refreshGreeting();
             refreshHouse();
             content.screen();
             if (status != null) status.start();
-            if (prefs.veilleSource() >= 0) for (String t : Library.themesFor(Library.veilleSource(prefs))) online.refreshIfNeeded(t, false);
             if (CrashLog.safeModeJustStarted) {
                 CrashLog.safeModeJustStarted = false;
                 showNotice(L.t("Lumen a redémarré en mode sans échec après des erreurs"));
@@ -1175,7 +1169,7 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
     /** Ferme les ambiances, ouvre le choix des vidéos, puis revient aux ambiances. */
     void pickCosyVideos() {
         closeAmbiance();
-        VideoPicker.open(this, Online.SCOPE_COSY, new Runnable() {
+        VideoPicker.open(this, new Runnable() {
             @Override public void run() { h.post(new Runnable() { @Override public void run() { openAmbiance(); } }); }
         });
     }

@@ -84,8 +84,8 @@ final class About {
     static void fillLicences(final MainActivity a, final LinearLayout card, LinearLayout col) {
         col.addView(link(a, card, "Lumen", L.t("Logiciel libre · GNU GPL version 3 ou ultérieure · code source : ") + SOURCE, SettingsPanel.LICENCE_GPL));
         col.addView(link(a, card, L.t("Police Inter"), L.t("SIL Open Font License 1.1 · The Inter Project Authors"), SettingsPanel.LICENCE_INTER));
-        col.addView(link(a, card, L.t("Photos et vidéos Wikimedia Commons"),
-                L.t("Licences libres (CC0, CC BY, CC BY-SA, domaine public) · auteur et licence de chaque fond"), SettingsPanel.CREDITS));
+        col.addView(link(a, card, L.t("Vidéos Wikimedia Commons"),
+                L.t("Licences libres (CC0, CC BY, CC BY-SA, domaine public) · auteur et licence de chaque vidéo"), SettingsPanel.CREDITS));
         col.addView(info(a, L.t("Pexels") + (a.prefs.pexelsKey().isEmpty() ? L.t(" (désactivé)") : ""),
                 L.t("Licence Pexels : utilisation gratuite ; le nom de l'auteur est affiché sur chaque vidéo.")));
         col.addView(info(a, L.t("Météo"), L.t("Données Open-Meteo.com, licence CC BY 4.0.")));
@@ -94,7 +94,7 @@ final class About {
         col.addView(info(a, L.t("Tes photos et vidéos"), L.t("Envoyées depuis ton téléphone ; elles restent sur la TV.")));
     }
 
-    /** Tous les fonds téléchargés, avec leur auteur et leur licence. */
+    /** Toutes les vidéos téléchargées, avec leur auteur et leur licence. */
     static void fillCredits(final MainActivity a, final LinearLayout col) {
         final TextView wait = a.text(24, "sans-serif", Palette.TEXT_2);
         wait.setText(L.t("Chargement…"));
@@ -103,7 +103,6 @@ final class About {
         new Thread(new Runnable() {
             @Override public void run() {
                 final List<WallItem> all = new ArrayList<>();
-                for (String t : new String[]{Online.SPACE, Online.NATURE, Online.ANIMALS, Online.POTD, Online.VIDEO}) all.addAll(a.online.items(t));
                 for (int k = 0; k < Online.COSY_NAMES.length; k++) all.addAll(a.online.cosyItems(k));
                 a.h.post(new Runnable() {
                     @Override public void run() {
@@ -115,7 +114,7 @@ final class About {
                             col.addView(info(a, w.title, w.credit));
                             n++;
                         }
-                        if (n == 0) col.addView(info(a, L.t("Aucun fond téléchargé"), L.t("Les paysages Lumen n'ont pas d'auteur extérieur.")));
+                        if (n == 0) col.addView(info(a, L.t("Aucune vidéo téléchargée"), L.t("Les paysages Lumen n'ont pas d'auteur extérieur.")));
                     }
                 });
             }

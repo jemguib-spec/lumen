@@ -162,9 +162,11 @@ public class LumenTests {
         catch (Exception e) { return true; }
     }
 
-    static boolean allCitiesHaveVideo() {
-        for (String[] c : VideoCatalog.CITIES) if (c.length < 2) return false;
-        return true;
+    static Light light(java.util.TimeZone zone, int y, int month, int d, int h, int min) {
+        java.util.Calendar c = new java.util.GregorianCalendar(zone);
+        c.clear();
+        c.set(y, month - 1, d, h, min);
+        return Light.at(c, 48.8566, 2.3522);
     }
 
     /** Copie des réglages entre TV : groupes, code, signature, essais, réponses (TvSync). */
@@ -554,25 +556,6 @@ public class LumenTests {
                 "Aerial view of paris".equals(Pexels.titleFromUrl("https://www.pexels.com/video/aerial-view-of-paris-857195/", "x")));
         check("Pexels : une requête par ambiance", Pexels.COSY_QUERIES.length == CosyCatalog.NAMES.length);
 
-        // ---- catalogue fermé des fonds vidéo
-        int vtotal = VideoCatalog.count();
-        java.util.Set<String> vuniq = new java.util.HashSet<>(java.util.Arrays.asList(VideoCatalog.allTitles().split("\\|")));
-        boolean vshape = true;
-        for (String f : vuniq) {
-            if (!f.startsWith("File:") || !f.matches(".*\\.(webm|ogv|ogg)$") || f.contains("_")) vshape = false;
-            if (VideoCatalog.groupOf(f) == null) vshape = false;
-        }
-        check("fonds vidéo : titres bien formés et retrouvés", vshape);
-        check("fonds vidéo : aucun doublon", vuniq.size() == vtotal);
-        check("fonds vidéo : une seule requête suffit (50 titres max)", vtotal <= 50);
-        check("fonds vidéo : chaque ville a au moins une vidéo", allCitiesHaveVideo());
-        check("fonds vidéo : au moins 6 paysages et 6 vidéos de l'espace",
-                VideoCatalog.NATURE_FILES.length >= 6 && VideoCatalog.SPACE_FILES.length >= 6);
-        check("fonds vidéo : Paris est au catalogue", VideoCatalog.isCity("Paris"));
-        check("fonds vidéo : ville retirée ignorée", !VideoCatalog.isCity("Londres"));
-        check("fonds vidéo : conférence hors catalogue refusée", VideoCatalog.groupOf("File:NASA press conference.webm") == null);
-        check("fonds vidéo : simulation NASA SVS refusée",
-                VideoCatalog.groupOf("File:Clouds 101 (SVS20383 - CloudsFormingRain ProRes 422LT).webm") == null);
         check("fonds vidéo : NASA SVS retiré des serveurs autorisés", !NetPolicy.allowed("https://svs.gsfc.nasa.gov/api/search/"));
 
         check("NASA retiré (photos Espace issues des sélections Commons)", !NetPolicy.allowed("https://images-api.nasa.gov/search?q=x"));
@@ -1430,6 +1413,34 @@ public class LumenTests {
         check("mélèzes dorés en octobre, sauf sous la neige ou décors coupés", Mood.of(oct, 1, 9, 5, true).autumn && !Mood.of(oct, 1, 9, 5, false).autumn
                 && !Mood.of(oct, 73, 0, 5, true).autumn && !Mood.of(mai, 1, 9, 5, true).autumn && !Mood.of(noel, 1, 9, 5, true).autumn
                 && Mood.of(new java.util.GregorianCalendar(2026, java.util.Calendar.NOVEMBER, 18, 9, 0), 1, 9, 5, true).autumn);
+        Light noon = light(paris, 2026, 6, 21, 14, 0), midnight = light(paris, 2026, 12, 21, 0, 50);
+        check("hauteur du soleil à Paris : 64,6° le 21 juin, -64,6° une nuit de décembre", Math.abs(noon.alt - 64.6f) < .4f && Math.abs(midnight.alt + 64.6f) < .4f);
+        check("plein jour et pleine nuit : une seule image", noon.from == Light.JOUR && noon.mix == 0 && midnight.from == Light.NUIT && midnight.mix == 0
+                && midnight.dark() == 1 && midnight.lamps() == 1 && noon.dark() == 0 && noon.lamps() == 0 && noon.disc() == 0);
+        check("à midi en décembre, il fait plein jour malgré le soleil bas", light(paris, 2026, 12, 21, 12, 50).from == Light.JOUR);
+        Light up = light(paris, 2026, 3, 20, 7, 5), down = light(paris, 2026, 3, 20, 18, 50);
+        check("le matin passe par l'aube, le soir par le soir", up.rising && !down.rising && (up.to == Light.AUBE || up.from == Light.AUBE) && (down.to == Light.SOIR || down.from == Light.SOIR));
+        java.util.Calendar cal = new java.util.GregorianCalendar(paris);
+        boolean smooth = true;
+        int repaints = 0;
+        String key = "";
+        for (int[] day : new int[][]{{3, 20}, {6, 21}, {10, 20}, {12, 21}}) { // minute par minute : jamais de saut de couleur
+            cal.clear();
+            cal.set(2026, day[0] - 1, day[1], 0, 0);
+            float shadeBefore = -1, darkBefore = -1;
+            for (int min = 0; min < 1440; min++, cal.add(java.util.Calendar.MINUTE, 1)) {
+                Light l = Light.at(cal, 48.8566, 2.3522);
+                float shade = l.pick(0, 60, 150, 150, 255);
+                if (shadeBefore >= 0 && (Math.abs(shade - shadeBefore) > 4 || Math.abs(l.dark() - darkBefore) > .06f)) smooth = false;
+                shadeBefore = shade; darkBefore = l.dark();
+                if (day[0] == 12 && !l.key().equals(key)) { key = l.key(); repaints++; }
+            }
+        }
+        check("la lumière glisse sans marche, à toutes les saisons", smooth);
+        check("au plus une centaine d'images repeintes dans la journée (" + repaints + ")", repaints > 40 && repaints < 130);
+        check("moments fixes : l'image telle quelle", Light.of("aube").from == Light.AUBE && Light.of("aube").mix == 0 && Light.of("soir").from == Light.SOIR
+                && Light.of("nuit").from == Light.NUIT && Light.of("jour").from == Light.JOUR && Light.of("jour").mix == 0);
+        check("nuit polaire, jour polaire : une lumière quand même", Light.at(cal, 78, 15).from <= Light.BLEUE && Light.at(cal, -78, 15).from >= Light.AUBE);
         check("l'humeur ne change de clé que si l'image change", Mood.of(mai, 2, 12, 10, true).key().equals(Mood.of(mai, 2, 14, 11, true).key())
                 && !Mood.of(mai, 2, 12, 10, true).key().equals(Mood.of(mai, 63, 12, 10, true).key()));
         check("décembre = fêtes", Sky.festive(new java.util.GregorianCalendar(2026, java.util.Calendar.DECEMBER, 15)));

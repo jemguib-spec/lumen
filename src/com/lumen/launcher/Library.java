@@ -37,21 +37,25 @@ final class Library {
         return new WallItem(WallItem.SCENE, "lumen:" + p + "_" + s, "paysages/" + s + "/" + p, sceneName(s) + " · " + periodName(p), "");
     }
 
-    /** La mer de nuages qui défile (source « Paysages animés »). */
+    /** La mer de nuages qui défile. Identifiant d'avant la 4.55, où elle était une source à part. */
     private static WallItem clouds(String p) {
         return new WallItem(WallItem.SCENE, "anim:" + p, "paysages/vallee/" + p, "Mer de nuages · " + periodName(p), "");
     }
 
-    /** Liste des fonds, déjà filtrée des fonds masqués. Peut être vide (photos pas encore téléchargées). */
+    private static void scenes(List<WallItem> out, String p) {
+        for (String n : SCENES) out.add(scene(n, p));
+        out.add(clouds(p));
+    }
+
+    /** Liste des fonds, déjà filtrée des fonds masqués. Peut être vide (aucune photo envoyée). */
     static List<WallItem> build(Context c, Prefs prefs, Online online) {
         return build(c, prefs, online, prefs.source());
     }
 
-    /** Source des images du mode veille : jamais de vidéo (la source « Vidéos » devient les paysages Lumen). */
+    /** Source des images du mode veille : la sienne, ou celle de l'accueil. */
     static int veilleSource(Prefs prefs) {
         int v = prefs.veilleSource();
-        int src = v >= 0 ? v : prefs.source();
-        return src == Prefs.SRC_VIDEO ? Prefs.SRC_LUMEN : src;
+        return v >= 0 ? v : prefs.source();
     }
 
     /** Fonds du mode veille : images (et paysages animés), sans aucune vidéo. */
@@ -66,34 +70,8 @@ final class Library {
         String now = period();
         boolean follow = prefs.followTime();
         if (src == Prefs.SRC_LUMEN) {
-            for (String p : PERIODS) if (!follow || p.equals(now)) for (String n : SCENES) out.add(scene(n, p));
-        } else if (src == Prefs.SRC_ANIM) {
-            for (String p : PERIODS) if (!follow || p.equals(now)) out.add(clouds(p));
-        } else if (src == Prefs.SRC_SPACE) {
-            out.addAll(online.items(Online.SPACE));
-        } else if (src == Prefs.SRC_NATURE) {
-            out.addAll(online.items(Online.NATURE));
-        } else if (src == Prefs.SRC_ANIMALS) {
-            out.addAll(online.items(Online.ANIMALS));
-        } else if (src == Prefs.SRC_VIDEO) {
-            out.addAll(online.items(Online.VIDEO));
-        } else if (src == Prefs.SRC_MINE) {
-            out.addAll(online.items(Online.MINE));
-        } else if (src == Prefs.SRC_POTD) {
-            // la plus récente d'abord, sans mélange : l'image d'aujourd'hui s'affiche en premier
-            List<WallItem> p = online.items(Online.POTD);
-            Collections.sort(p, new java.util.Comparator<WallItem>() {
-                @Override public int compare(WallItem x, WallItem y) { return y.id.compareTo(x.id); }
-            });
-            Set<String> hid = prefs.hiddenWalls();
-            List<WallItem> v = new ArrayList<>();
-            for (WallItem w : p) if (!hid.contains(w.id)) v.add(w);
-            return v;
-        } else if (src == Prefs.SRC_MIX) {
-            out.addAll(online.items(Online.SPACE));
-            out.addAll(online.items(Online.NATURE));
-            out.addAll(online.items(Online.ANIMALS));
-        }
+            for (String p : PERIODS) if (!follow || p.equals(now)) scenes(out, p);
+        } else out.addAll(online.items(Online.MINE));
         Set<String> hidden = prefs.hiddenWalls();
         List<WallItem> visible = new ArrayList<>();
         for (WallItem w : out) if (!hidden.contains(w.id)) visible.add(w);
@@ -104,36 +82,15 @@ final class Library {
     /** Tous les fonds de la source, masqués compris, dans un ordre stable (pour la galerie). */
     static List<WallItem> buildAll(Context c, Prefs prefs, Online online) {
         List<WallItem> out = new ArrayList<>();
-        int src = prefs.source();
-        if (src == Prefs.SRC_LUMEN) {
-            for (String p : PERIODS) for (String n : SCENES) out.add(scene(n, p));
-        } else if (src == Prefs.SRC_ANIM) {
-            for (String p : PERIODS) out.add(clouds(p));
-        } else if (src == Prefs.SRC_MINE) {
-            out.addAll(online.items(Online.MINE));
-        } else {
-            for (String t : themesFor(src)) out.addAll(online.items(t));
-        }
+        if (prefs.source() == Prefs.SRC_LUMEN) for (String p : PERIODS) scenes(out, p);
+        else out.addAll(online.items(Online.MINE));
         return out;
     }
 
-    /** Thèmes à télécharger pour la source choisie. */
-    static String[] themesFor(int src) {
-        switch (src) {
-            case Prefs.SRC_SPACE: return new String[]{Online.SPACE};
-            case Prefs.SRC_NATURE: return new String[]{Online.NATURE};
-            case Prefs.SRC_ANIMALS: return new String[]{Online.ANIMALS};
-            case Prefs.SRC_VIDEO: return new String[]{Online.VIDEO};
-            case Prefs.SRC_MIX: return new String[]{Online.SPACE, Online.NATURE, Online.ANIMALS};
-            case Prefs.SRC_POTD: return new String[]{Online.POTD};
-            default: return new String[0];
-        }
-    }
-
-    /** Fonds de secours quand les photos ne sont pas encore là : paysages Lumen du moment. */
+    /** Fonds de secours quand aucune photo n'a été envoyée : paysages Lumen du moment. */
     static List<WallItem> fallback(Context c) {
         List<WallItem> out = new ArrayList<>();
-        for (String n : SCENES) out.add(scene(n, period()));
+        scenes(out, period());
         Collections.shuffle(out);
         return out;
     }

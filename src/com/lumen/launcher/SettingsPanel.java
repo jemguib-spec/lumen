@@ -13,11 +13,9 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-
 /** Panneau des réglages (à droite) et ses sous-pages : villes, applis masquées. */
 final class SettingsPanel {
     private SettingsPanel() { }
-
 
     /** Ouvre les réglages (code PIN demandé s'il y en a un). */
     static void openSettings(final MainActivity a) {
@@ -180,32 +178,20 @@ final class SettingsPanel {
 
     /** Applique tout de suite un changement de fond (source, heure, rythme). */
     static void applyWallChange(final MainActivity a) {
-        for (String t : Library.themesFor(a.prefs.source())) a.online.refreshIfNeeded(t, false);
         a.wall.restart();
         a.updateWeatherFx();
-        if (a.wall.usingFallback() && Library.themesFor(a.prefs.source()).length > 0) {
-            String low = lowSpaceNotice(a);
-            a.showNotice(low != null ? low : L.t("Téléchargement des photos en cours"));
-        }
-    }
-
-    /** Message si la source choisie ne peut pas se télécharger faute de place sur la TV, sinon null. */
-    static String lowSpaceNotice(MainActivity a) {
-        for (String t : Library.themesFor(a.prefs.source()))
-            if (a.online.lowSpace(t))
-                return L.t("Plus assez de place sur la TV (") + Online.human(a.getFilesDir().getUsableSpace()) + L.t(" libres) · Réglages › Système › Stockage");
-        return null;
+        if (a.wall.usingFallback()) a.showNotice(L.t("Envoie tes photos depuis ton téléphone : elles s'afficheront ici"));
     }
 
     // ------------------------------------------------------------------ pages
 
     // numéros repris dans SettingsIndex (recherche) : à garder identiques
     static final int ROOT = 0, FOND = 1, ACCUEIL = 2, VEILLE = 3, AMBIANCES = 4, SYSTEME = 5,
-            ABOUT = 6, LICENCES = 7, CREDITS = 8, LICENCE_INTER = 9, CITIES = 10, HIDDEN = 11, SCREENSAVER = 12, LICENCE_GPL = 13, INSTALL = 14,
+            ABOUT = 6, LICENCES = 7, CREDITS = 8, LICENCE_INTER = 9, /* 10 : villes, retirée en 4.55 */ HIDDEN = 11, SCREENSAVER = 12, LICENCE_GPL = 13, INSTALL = 14,
             PAYSAGES = 15, FOND_AVANCE = 16, PROFILS = 17, REPRENDRE = 18, LISIBILITE = 19, DIAG = 20, AFFICHE = 21, TOUCHES = 22, TOUCHE = 23, SONS = 24,
             NOTIFS = 25, NOTIF_APPS = 26, BOUTONS = 27, SYNC = 28, MAJ = 29, TELEPHONE = 30, MAISON = 31, ACCUEIL_AVANCE = 32;
     private static final String[] TITLES = {"Réglages", "Fonds et veille", "Accueil et applis", "Mode veille", "Ambiances",
-            "Système", "À propos", "À propos et licences", "Crédits des fonds", "Police Inter", "Villes", "Applis masquées", "Économiseur d'écran", "Licence de Lumen", "Installation",
+            "Système", "À propos", "À propos et licences", "Crédits des fonds", "Police Inter", "", "Applis masquées", "Économiseur d'écran", "Licence de Lumen", "Installation",
             "Paysages Lumen", "Avancé", "Profils", "Reprendre", "Langue et lisibilité", "Diagnostic", "À l'affiche", "Télécommande", "Fonction de la touche", "Sons",
             "Notifications", "Applis qui notifient", "Boutons de l'accueil", "Autres TV", "Mises à jour", "Téléphone", "Maison", "Avancé"};
     // fonds, veille et ambiances ensemble ; sons, langue et télécommande dans Système ; À propos sous les licences
@@ -214,14 +200,12 @@ final class SettingsPanel {
             ROOT, NOTIFS, ACCUEIL, SYSTEME, SYSTEME, ROOT, ROOT, ACCUEIL};
     /** Les rubriques, dans l'ordre de la colonne de gauche. */
     private static final int[] RUBRICS_ROOT = {FOND, ACCUEIL, MAISON, NOTIFS, PROFILS, TELEPHONE, SYSTEME};
-    private static boolean[] citiesChanged;
     private static int page = ROOT;
     private static LinearLayout openCard;
 
     /** Retour (ou ◀) dans les lignes : on remonte d'un niveau. false si on est déjà dans la colonne des rubriques. */
     static boolean back(MainActivity a) {
         if (!inSubPage()) return false;
-        if (page == CITIES && citiesChanged != null && citiesChanged[0]) a.online.refreshIfNeeded(Online.VIDEO, true);
         if (PARENT[page] == ROOT) toNav(a); else page(a, openCard, PARENT[page]);
         return true;
     }
@@ -407,9 +391,7 @@ final class SettingsPanel {
                     @Override public String get() { return "Galerie"; }
                 }, new View.OnClickListener() {
                     @Override public void onClick(View v) {
-                        // fonds vidéo : on choisit sur aperçus avant tout téléchargement
-                        if (a.prefs.source() == Prefs.SRC_VIDEO) VideoPicker.open(a, Online.SCOPE_FONDS, null);
-                        else GalleryPanel.openGallery(a);
+                        GalleryPanel.openGallery(a);
                     }
                 }), a.rowLp());
                 col.addView(a.section(L.t("Plus")));
@@ -420,7 +402,7 @@ final class SettingsPanel {
                     @Override public String get() { return a.prefs.ambianceSound() ? L.t("Avec le son") : L.t("Sans le son"); }
                 }, AMBIANCES), a.rowLp());
                 col.addView(rubric(a, card, L.t("Avancé"), new MainActivity.Value() {
-                    @Override public String get() { return (a.prefs.video4k() ? "4K" : "HD") + " · " + a.prefs.videoDiskGb() + " Go"; }
+                    @Override public String get() { return a.prefs.followTime() ? L.t("Suit l'heure") : ""; }
                 }, FOND_AVANCE), a.rowLp());
                 break;
             }
@@ -448,7 +430,7 @@ final class SettingsPanel {
                 }, new Runnable() {
                     @Override public void run() { a.prefs.setSeasonal(!a.prefs.seasonal()); a.updateWeatherFx(); }
                 }), a.rowLp());
-                hint(a, col, L.t("Les paysages suivent le soleil de ta ville ; animés, les nuages et l'eau bougent."));
+                hint(a, col, L.t("La lumière suit le soleil de ta ville, du matin au soir ; animés, les nuages et l'eau bougent."));
                 break;
             }
             case FOND_AVANCE: {
@@ -456,11 +438,6 @@ final class SettingsPanel {
                     @Override public boolean get() { return a.prefs.followTime(); }
                 }, new Runnable() {
                     @Override public void run() { a.prefs.setFollowTime(!a.prefs.followTime()); applyWallChange(a); }
-                }), a.rowLp());
-                col.addView(a.listRow(L.t("Fonds vidéo"), new MainActivity.Value() {
-                    @Override public String get() { return "Aperçus"; }
-                }, new View.OnClickListener() {
-                    @Override public void onClick(View v) { VideoPicker.open(a, Online.SCOPE_FONDS, null); }
                 }), a.rowLp());
                 col.addView(a.listRow(L.t("Fond suivant"), null, new View.OnClickListener() {
                     @Override public void onClick(View v) { a.wall.next(); a.showNotice("Fond suivant"); }
@@ -485,51 +462,6 @@ final class SettingsPanel {
                         a.wall.refreshList();
                         a.showNotice(L.t("Tous les fonds sont de nouveau affichés"));
                     }
-                }), a.rowLp());
-                col.addView(toggle(a, L.t("Vidéos en 4K"), new GlassUi.Bool() {
-                    @Override public boolean get() { return a.prefs.video4k(); }
-                }, new Runnable() {
-                    @Override public void run() { a.prefs.setVideo4k(!a.prefs.video4k()); }
-                }), a.rowLp());
-                final String[] diskNames = new String[Prefs.DISK_GB.length];
-                for (int i = 0; i < diskNames.length; i++) diskNames[i] = Prefs.DISK_GB[i] + L.t(" Go");
-                col.addView(a.ui.choiceRow(L.t("Espace pour les vidéos"), diskNames, new GlassUi.IntValue() {
-                    @Override public int get() { return indexOf(Prefs.DISK_GB, a.prefs.videoDiskGb()); }
-                }, new GlassUi.IntSetter() {
-                    @Override public void set(int i) { a.prefs.setVideoDiskGb(Prefs.DISK_GB[i]); }
-                }), a.rowLp());
-                col.addView(a.ui.choiceRow(L.t("Thème des vidéos"), L.all(Prefs.VT_NAMES), new GlassUi.IntValue() {
-                    @Override public int get() { return a.prefs.videoTheme(); }
-                }, new GlassUi.IntSetter() {
-                    @Override public void set(int i) { a.prefs.setVideoTheme(i); a.online.refreshIfNeeded(Online.VIDEO, true); }
-                }), a.rowLp());
-                col.addView(a.listRow(L.t("Villes"), new MainActivity.Value() {
-                    @Override public String get() {
-                        int n = a.prefs.cities().size();
-                        return n == Online.CITIES.length ? L.t("Toutes") : n + L.t(" sur ") + Online.CITIES.length;
-                    }
-                }, new View.OnClickListener() {
-                    @Override public void onClick(View v) { fillCities(a, card); }
-                }), a.rowLp());
-                col.addView(a.listRow(L.t("Télécharger de nouveaux fonds"), new MainActivity.Value() {
-                    @Override public String get() {
-                        String[] th = Library.themesFor(a.prefs.source());
-                        if (th.length == 0) return "—";
-                        for (String t : th) if (a.online.isBusy(t)) return a.online.status(t);
-                        return a.online.status(th[0]);
-                    }
-                }, new View.OnClickListener() {
-                    @Override public void onClick(View v) {
-                        String[] th = Library.themesFor(a.prefs.source());
-                        if (th.length == 0) { a.showNotice(L.t("Uniquement pour les sources photo")); return; }
-                        for (String t : th) a.online.refreshIfNeeded(t, true);
-                        a.showNotice(L.t("Téléchargement lancé"));
-                    }
-                }), a.rowLp());
-                col.addView(a.listRow(L.t("Pexels"), new MainActivity.Value() {
-                    @Override public String get() { return a.prefs.pexelsKey().isEmpty() ? "Désactivé · ajouter une clé" : "Activé"; }
-                }, new View.OnClickListener() {
-                    @Override public void onClick(View v) { KeyPanel.open(a, KeyPanel.PEXELS); }
                 }), a.rowLp());
                 break;
             }
@@ -871,7 +803,6 @@ final class SettingsPanel {
                     @Override public void set(int i) {
                         int next = Prefs.VEILLE_CHOICES[i];
                         a.prefs.setVeilleSource(next);
-                        if (next >= 0) for (String t : Library.themesFor(Library.veilleSource(a.prefs))) a.online.refreshIfNeeded(t, false);
                     }
                 }), a.rowLp());
                 final String[] nightNames = new String[Prefs.NIGHT_HOURS.length];
@@ -911,12 +842,22 @@ final class SettingsPanel {
                 col.addView(a.listRow(L.t("Vidéos des ambiances"), new MainActivity.Value() {
                     @Override public String get() { return "Aperçus"; }
                 }, new View.OnClickListener() {
-                    @Override public void onClick(View v) { VideoPicker.open(a, Online.SCOPE_COSY, null); }
+                    @Override public void onClick(View v) { VideoPicker.open(a, null); }
                 }), a.rowLp());
                 col.addView(toggle(a, L.t("Son de la vidéo"), new GlassUi.Bool() {
                     @Override public boolean get() { return a.prefs.ambianceSound(); }
                 }, new Runnable() {
                     @Override public void run() { a.prefs.setAmbianceSound(!a.prefs.ambianceSound()); }
+                }), a.rowLp());
+                col.addView(toggle(a, L.t("Vidéos en 4K"), new GlassUi.Bool() {
+                    @Override public boolean get() { return a.prefs.video4k(); }
+                }, new Runnable() {
+                    @Override public void run() { a.prefs.setVideo4k(!a.prefs.video4k()); }
+                }), a.rowLp());
+                col.addView(a.listRow(L.t("Pexels"), new MainActivity.Value() {
+                    @Override public String get() { return a.prefs.pexelsKey().isEmpty() ? "Désactivé · ajouter une clé" : "Activé"; }
+                }, new View.OnClickListener() {
+                    @Override public void onClick(View v) { KeyPanel.open(a, KeyPanel.PEXELS); }
                 }), a.rowLp());
                 hint(a, col, L.t("Cheminée, pluie, aquarium, nuit étoilée, vagues, neige : de vraies vidéos en plein écran, avec minuterie de sommeil."));
                 break;
@@ -927,7 +868,7 @@ final class SettingsPanel {
                     @Override public String get() { return a.updater.state(); }
                 }, MAJ), a.rowLp());
                 col.addView(a.listRow(L.t("Stockage"), new MainActivity.Value() {
-                    @Override public String get() { long[] s = a.online.storage(); return Online.human(s[0] + s[1] + s[2] + s[3]) + " utilisés"; }
+                    @Override public String get() { long[] s = a.online.storage(); return Online.human(s[0] + s[1]) + " utilisés"; }
                 }, new View.OnClickListener() {
                     @Override public void onClick(View v) { StoragePanel.open(a); }
                 }), a.rowLp());
@@ -1114,35 +1055,6 @@ final class SettingsPanel {
         int n = 0;
         for (String action : a.prefs.remoteKeys().values()) if (!RemoteKeys.NONE.equals(action)) n++;
         return n;
-    }
-
-    /** Choix des villes pour les vidéos aériennes. */
-    static void fillCities(final MainActivity a, final LinearLayout card) {
-        card.removeAllViews();
-        a.rowRefreshers.clear();
-        LinearLayout col = scrollColumn(a, card, 78);
-        final boolean[] changed = {false};
-        page = CITIES;
-        inside = true;
-        openCard = card;
-        citiesChanged = changed;
-        LinearLayout back = a.listRow(L.t("‹  Avancé"), null, new View.OnClickListener() {
-            @Override public void onClick(View v) { back(a); }
-        });
-        col.addView(back, a.rowLp());
-        TextView title = a.text(44, "sans-serif-light", Palette.TEXT);
-        title.setText(L.t("Villes"));
-        title.setPadding(a.u(32), a.u(24), 0, a.u(20));
-        col.addView(title);
-        for (String[] c : Online.CITIES) {
-            final String name = c[0];
-            col.addView(a.listRow(name, new MainActivity.Value() {
-                @Override public String get() { return a.prefs.cities().contains(name) ? "✓" : ""; }
-            }, new View.OnClickListener() {
-                @Override public void onClick(View v) { a.prefs.setCity(name, !a.prefs.cities().contains(name)); changed[0] = true; }
-            }), a.rowLp());
-        }
-        back.requestFocus();
     }
 
     static void fillHiddenApps(final MainActivity a, final LinearLayout card) {
