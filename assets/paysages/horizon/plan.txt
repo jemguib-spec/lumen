@@ -1,0 +1,9 @@
+eau=0.56
+mer=1.0
+devant=0.0
+phare=0.672 0.4944
+tops=510.0 422.0
+astre_aube=0.7 0.47
+astre_jour=0.16 -0.06
+astre_soir=0.36 0.49
+astre_nuit=0.72 0.19

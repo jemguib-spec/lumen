@@ -1421,6 +1421,29 @@ public class LumenTests {
         // pleine lune connue : 24 novembre 2026 ? on vérifie plutôt des dates sûres
         check("pleine lune 25 janvier 2024", Sky.moonPhase(1706183100000L).equals("Pleine lune"));
         check("nouvelle lune 11 janvier 2024", Sky.moonPhase(1704986400000L).equals("Nouvelle lune"));
+        java.util.Calendar noel = new java.util.GregorianCalendar(2026, java.util.Calendar.DECEMBER, 24, 21, 0);
+        java.util.Calendar mai = new java.util.GregorianCalendar(2026, java.util.Calendar.MAY, 10, 14, 0);
+        Mood m = Mood.of(noel, -1, 10, 0, true);
+        check("24 décembre sans ville : neige au sol, flocons épars, étoile", m.winter && m.star && m.event == Mood.NOEL && m.falling == Mood.FLURRY);
+        m = Mood.of(noel, 63, 8, 20, true);
+        check("à Noël, la vraie pluie passe avant les flocons", m.falling == Mood.RAIN && m.winter && m.overcast > .8f);
+        m = Mood.of(noel, 63, 8, 20, false);
+        check("décors de saison coupés : rien de Noël", m.event == Mood.NONE && !m.winter && !m.star);
+        check("neige réelle = neige au sol, en toute saison", Mood.of(mai, 73, 1, 10, true).winter && Mood.of(mai, 0, -3, 10, true).winter);
+        m = Mood.of(mai, -1, -5, 90, true);
+        check("sans météo connue, température et vent ignorés", !m.winter && m.falling == Mood.DRY && m.wind < .2f && m.overcast == 0);
+        check("codes météo", Mood.falling(55) == Mood.DRIZZLE && Mood.falling(81) == Mood.RAIN && Mood.falling(86) == Mood.SNOW
+                && Mood.falling(95) == Mood.STORM && Mood.falling(3) == Mood.DRY && Mood.of(mai, 45, 9, 5, true).fog == 1f);
+        check("moments de l'année",
+                Mood.event(new java.util.GregorianCalendar(2026, java.util.Calendar.DECEMBER, 31, 19, 0)) == Mood.NOEL
+                && Mood.event(new java.util.GregorianCalendar(2026, java.util.Calendar.DECEMBER, 31, 23, 0)) == Mood.REVEILLON
+                && Mood.event(new java.util.GregorianCalendar(2027, java.util.Calendar.JANUARY, 1, 1, 0)) == Mood.REVEILLON
+                && Mood.event(new java.util.GregorianCalendar(2026, java.util.Calendar.OCTOBER, 31, 20, 0)) == Mood.HALLOWEEN
+                && Mood.event(new java.util.GregorianCalendar(2026, java.util.Calendar.NOVEMBER, 2, 20, 0)) == Mood.NONE
+                && Mood.event(new java.util.GregorianCalendar(2026, java.util.Calendar.JULY, 14, 22, 0)) == Mood.QUATORZE_JUILLET
+                && Mood.event(new java.util.GregorianCalendar(2026, java.util.Calendar.AUGUST, 12, 22, 0)) == Mood.PERSEIDES);
+        check("l'humeur ne change de clé que si l'image change", Mood.of(mai, 2, 12, 10, true).key().equals(Mood.of(mai, 2, 14, 11, true).key())
+                && !Mood.of(mai, 2, 12, 10, true).key().equals(Mood.of(mai, 63, 12, 10, true).key()));
         check("décembre = fêtes", Sky.festive(new java.util.GregorianCalendar(2026, java.util.Calendar.DECEMBER, 15)));
         check("juillet ≠ fêtes", !Sky.festive(new java.util.GregorianCalendar(2026, java.util.Calendar.JULY, 15)));
 

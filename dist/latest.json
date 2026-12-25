@@ -1,7 +1,7 @@
 {
-  "version": "4.50.2",
-  "size": 4277760,
-  "sha256": "a6b901a9706f6c691eddeca69d1bf286bb6faf7c52fc6f2efa9915730a51b773",
-  "file": "Lumen-4.50.2.apk",
-  "notes": "**Un message de moins en bas de l'écran.**\n\n- **Plus de rappel « Pour les boutons ⚙, Netflix, Prime Video, YouTube… »** en bas de l'accueil. Le réglage reste dans Réglages › Système › Télécommande › Boutons de la télécommande partout."
+  "version": "4.51.0",
+  "size": 4538806,
+  "sha256": "76a60f97082e678112629565b9c67ccc82111188d4f63720dd3e1ce20a6d348a",
+  "file": "Lumen-4.51.0.apk",
+  "notes": "**Des paysages entièrement redessinés, qui suivent la météo et les saisons.**\n\n- **Quatre paysages neufs**, à l'aube, le jour, le soir et la nuit : la haute vallée, le lac, le cap et son phare, et une mer de nuages qui défile. Un vrai relief, des forêts, des reflets dans l'eau, la brume entre les montagnes.\n- **La nuit** : la Lune a sa vraie phase du jour, les fenêtres des chalets s'allument, le phare tourne.\n- **La vraie météo change tout le paysage**, pas seulement ce qui tombe : ciel bouché, montagnes noyées dans la brume, neige au sol et sur les sapins, ronds de pluie sur le lac, éclairs dans les nuages. Le vent réel pousse les nuages et incline la pluie.\n- **Des moments dans l'année, discrets** : Noël (neige, village éclairé, un sapin aux lumières chaudes, une étoile plus vive le 24 et le 25), feux d'artifice au loin au Nouvel An et le 14 juillet, lune ambrée, brume et chauves-souris à Halloween, étoiles filantes mi-août, lucioles en juin et juillet. Se coupe dans Réglages › Fond d'écran › Paysages Lumen › Décors de saison.\n- **Aussi en mode veille**, pluie et neige comprises.\n- **TV à 1 Go** : images plus petites, chargées une seule fois ; l'animation ne fait que les déplacer."
 }

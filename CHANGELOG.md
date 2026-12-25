@@ -11,6 +11,17 @@ Chaque version a sa section « ## version ». `tools/publish.sh` publie le texte
 - **Plus d'appui perdu** au réveil du téléphone : la page vérifie sa connexion et la rouvre aussitôt.
 - La page dit clairement si la TV est injoignable (elle réessaie seule) ou s'il faut vraiment rescanner.
 
+## 4.51.0
+
+**Des paysages entièrement redessinés, qui suivent la météo et les saisons.**
+
+- **Quatre paysages neufs**, à l'aube, le jour, le soir et la nuit : la haute vallée, le lac, le cap et son phare, et une mer de nuages qui défile. Un vrai relief, des forêts, des reflets dans l'eau, la brume entre les montagnes.
+- **La nuit** : la Lune a sa vraie phase du jour, les fenêtres des chalets s'allument, le phare tourne.
+- **La vraie météo change tout le paysage**, pas seulement ce qui tombe : ciel bouché, montagnes noyées dans la brume, neige au sol et sur les sapins, ronds de pluie sur le lac, éclairs dans les nuages. Le vent réel pousse les nuages et incline la pluie.
+- **Des moments dans l'année, discrets** : Noël (neige, village éclairé, un sapin aux lumières chaudes, une étoile plus vive le 24 et le 25), feux d'artifice au loin au Nouvel An et le 14 juillet, lune ambrée, brume et chauves-souris à Halloween, étoiles filantes mi-août, lucioles en juin et juillet. Se coupe dans Réglages › Fond d'écran › Paysages Lumen › Décors de saison.
+- **Aussi en mode veille**, pluie et neige comprises.
+- **TV à 1 Go** : images plus petites, chargées une seule fois ; l'animation ne fait que les déplacer.
+
 ## 4.50.2
 
 **Un message de moins en bas de l'écran.**

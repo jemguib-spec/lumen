@@ -1300,7 +1300,6 @@ final class PhoneServer {
         Set<String> hidden = host.prefs().hiddenWalls();
         JSONArray a = new JSONArray();
         for (WallItem w : currentWalls()) {
-            if (w.kind == WallItem.ANIM) continue;
             JSONObject j = new JSONObject();
             j.put("id", w.id).put("title", w.title).put("video", w.kind == WallItem.VIDEO_FILE).put("hidden", hidden.contains(w.id));
             a.put(j);
@@ -1319,8 +1318,8 @@ final class PhoneServer {
                 Bitmap b = null;
                 android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
                 o.inSampleSize = 8;
-                if (w.kind == WallItem.IMAGE_ASSET) {
-                    try (InputStream in = ctx.getAssets().open(w.path)) { b = android.graphics.BitmapFactory.decodeStream(in, null, o); }
+                if (w.kind == WallItem.SCENE) {
+                    b = SceneArt.flat(ctx, w.path, 400);
                 } else if (w.kind == WallItem.IMAGE_FILE) {
                     b = android.graphics.BitmapFactory.decodeFile(w.path, o);
                 } else if (w.kind == WallItem.VIDEO_FILE) {
