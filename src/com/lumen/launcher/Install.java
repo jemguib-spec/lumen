@@ -109,7 +109,7 @@ final class Install {
                 usage ? L.t("Autorisé : les applis ouvertes autrement que depuis Lumen apparaissent aussi.") : L.t("Facultatif. Sans lui, « Reprendre » ne connaît que les applis ouvertes depuis Lumen.")));
         boolean saver = ScreenSaver.isLumen(a);
         col.addView(About.info(a, state(saver) + L.t("Économiseur d'écran de la TV"),
-                saver ? L.t("Le mode veille de Lumen s'affiche par-dessus n'importe quelle appli.") : L.t("Facultatif : Réglages › Mode veille › Économiseur d'écran de la TV.")));
+                saver ? L.t("Le mode veille de Lumen s'affiche par-dessus n'importe quelle appli.") : L.t("Facultatif : Réglages › Fonds et veille › Mode veille › Économiseur d'écran de la TV.")));
 
         col.addView(a.section(ok ? L.t("Pour revenir à l'accueil d'origine") : L.t("Depuis un ordinateur")));
         TextView how = a.text(22, "sans-serif", Palette.TEXT_2);

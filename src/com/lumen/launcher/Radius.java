@@ -53,6 +53,8 @@ final class Radius {
 
     // ---- images seules (aucun conteneur arrondi autour : leur rayon est un jeton, pas un nombre en dur)
 
+    /** Icône de verre de l'accueil et de « Toutes les applis », image de Reprendre et affiche. */
+    static final float ICON = 26;
     /** Bannière d'appli et QR code du guide. */
     static final float IMAGE = 16;
     /** Petite icône d'appli dans une ligne d'À l'affiche. */

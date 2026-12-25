@@ -20,7 +20,7 @@ final class HomeButtons {
     static final String[] NAMES = {"Notifications", "Rechercher", "Ciné-Match", "Ambiances", "Entrées", "Maison (Home Assistant)",
             "Profils", "Toutes les applications", "Paramètres de la TV", "Sons", "Réglages"};
     /** Condition en plus du réglage, dite dans la ligne (vide : toujours affiché s'il est activé). */
-    static final String[] WHEN = {"quand une appli en envoie", "", "si À l'affiche est activé", "", "si la TV en a", "",
+    static final String[] WHEN = {"quand une appli en envoie", "", "si À l'affiche est activé", "", "si la TV en a", "une fois relié",
             "dès deux profils", "", "", "", ""};
 
     static int index(String id) {
@@ -35,8 +35,13 @@ final class HomeButtons {
         return "btn_" + id;
     }
 
-    /** Maison et Sons sont masqués par défaut ; tous les autres sont affichés. */
-    static boolean byDefault(String id) { return !HOUSE.equals(id) && !SOUNDS.equals(id); }
+    /**
+     * L'essentiel par défaut : Rechercher, Ambiances, Maison et Réglages, plus la cloche et Profils quand
+     * ils servent. Le reste s'atteint autrement (Toutes les applis, recherche, Réglages) et s'active.
+     */
+    static boolean byDefault(String id) {
+        return SEARCH.equals(id) || AMBIANCES.equals(id) || HOUSE.equals(id) || SETTINGS.equals(id) || NOTIFS.equals(id) || PROFILES.equals(id);
+    }
 
     /** Tous les réglages des boutons (profils, sauvegarde). */
     static String[] prefKeys() {

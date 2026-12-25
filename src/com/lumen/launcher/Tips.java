@@ -11,7 +11,7 @@ final class Tips {
             "Appui long sur une appli : déplacer, favoris, masquer, infos",
             "Touche Menu : réglages  ·  micro de la télécommande : recherche vocale",
             "Une touche de la télécommande sans rôle ? Appuie dessus : Lumen propose de la relier à une fonction",
-            "Réglages › Accueil et applis › Boutons de l'accueil : choisir les mots de la rangée du haut",
+            "Réglages › Accueil et applis › Boutons de l'accueil : choisir les boutons du haut",
             "▲ puis Paramètres de la TV : réseau, Bluetooth, son, image",
             "Réglages › Notifications : les nouvelles sorties et messages des applis s'affichent sur l'accueil",
     };

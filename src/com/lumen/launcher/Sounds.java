@@ -15,7 +15,7 @@ import java.io.OutputStream;
 /**
  * Sons d'interface très discrets, synthétisés à la demande (aucun fichier audio embarqué, voir SoundDesign) :
  * un « tic » feutré au déplacement, un « toc » doux à la validation. Jeu de sons et volume réglables
- * (Réglages › Sons), sans toucher au volume de la TV.
+ * (Réglages › Système › Sons), sans toucher au volume de la TV.
  */
 final class Sounds {
     private static Sounds instance;

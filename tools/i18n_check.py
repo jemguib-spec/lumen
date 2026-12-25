@@ -23,7 +23,7 @@ for file, name in [('Prefs.java', 'SRC_NAMES'), ('Prefs.java', 'VT_NAMES'), ('Pr
     keys.update(unescape(x) for x in array(file, name) if x)
 idx = open(os.path.join(src, 'SettingsIndex.java'), encoding='utf-8').read()
 keys.update(m.group(1) for m in re.finditer(r'new Entry\("([^"]+)",', idx))
-m = re.search(r'String F = "([^"]+)", A = "([^"]+)", V = "([^"]+)", AM = "([^"]+)", S = "([^"]+)"', idx)
+m = re.search(r'String F = "([^"]+)", A = "([^"]+)", V = "([^"]+)", M = "([^"]+)", S = "([^"]+)"', idx)
 if m: keys.update(m.groups())
 keys.update(['Réglages', 'Home Assistant', 'Films et séries du moment'])
 # page du téléphone : t('…') dans phone.js, textes et attributs de phone.html

@@ -775,7 +775,7 @@ final class NotifyUi implements NotifyService.Listener {
             @Override public void onFocusChange(View v, boolean f) { if (f) Sounds.get(a).tick(); c.select(f); }
         });
         c.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { Sounds.get(a).tock(); a.showNotice(L.t("Ville de la météo : Réglages › Mode veille › Météo")); }
+            @Override public void onClick(View v) { Sounds.get(a).tock(); a.showNotice(L.t("Ville de la météo : Réglages › Fonds et veille › Mode veille › Météo")); }
         });
 
         final TextView meta = a.text(19, "sans-serif", Palette.TEXT_3);

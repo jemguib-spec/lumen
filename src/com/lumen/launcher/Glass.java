@@ -20,6 +20,9 @@ final class Glass {
     private static Bitmap backdrop;     // fond flouté, petite résolution
     private static int screenW = 1920, screenH = 1080;
 
+    static int screenW() { return screenW; }
+    static int screenH() { return screenH; }
+
     static void setScreen(int w, int h) { if (w > 0 && h > 0) { screenW = w; screenH = h; } }
     static Bitmap backdrop() { return backdrop; }
     /** Remet un fond de verre déjà préparé (retour du fond immersif au paysage). */

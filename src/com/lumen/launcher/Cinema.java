@@ -34,13 +34,33 @@ final class Cinema {
     private boolean watching, filmOn;
     private int playing, silent;
     private long since;
+    /** Soirée film lancée depuis l'accueil : appli attendue, et ce qui rend sa lumière à la pièce. */
+    private String expected = "";
+    private long expectedAt;
+    private volatile Runnable undo;
 
     Cinema(Context c, Prefs p) { ctx = c.getApplicationContext(); prefs = p; }
 
     boolean enabled() { return prefs.haConfigured() && !prefs.haFilmScene().isEmpty(); }
 
+    /** La pièce est déjà prête (MovieNight) : ouvrir cette appli ne relance pas la scène « film ». */
+    void begin(String pkg) { expected = pkg; expectedAt = System.currentTimeMillis(); }
+
+    /** À faire au prochain retour sur l'accueil (si une soirée est déjà en cours, sa lumière d'origine reste la bonne). */
+    void undo(Runnable r) { if (undo == null) undo = r; }
+
     /** Une appli vient d'être ouverte depuis Lumen. */
     void onLaunch(String pkg) {
+        boolean ready = pkg.equals(expected) && System.currentTimeMillis() - expectedAt < 60_000;
+        expected = "";
+        if (ready) {
+            watching = filmOn = true;
+            playing = silent = 0;
+            since = System.currentTimeMillis();
+            h.removeCallbacks(tick);
+            if (enabled()) h.postDelayed(tick, TICK);
+            return;
+        }
         if (!enabled() || !prefs.haCinemaApps().contains(pkg)) return;
         watching = true;
         filmOn = false;
@@ -56,7 +76,10 @@ final class Cinema {
         if (!watching) return;
         watching = false;
         h.removeCallbacks(tick);
-        if (filmOn) run(prefs.haPauseScene());
+        final Runnable light = undo;
+        undo = null;
+        if (light != null) io.execute(light);
+        else if (filmOn) run(prefs.haPauseScene());
         filmOn = false;
     }
 

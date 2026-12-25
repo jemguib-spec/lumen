@@ -94,7 +94,7 @@ final class RecoPanel {
         selectedTab = null;
         sheetShown = false;
         FrameLayout o = a.openOverlay(new Runnable() {
-            @Override public void run() { a.recoOpen = false; a.lineRows.screen(); detailsBack = null; filtersClose = null; mainLayer = null; sheet = null; sheetList = null; sheetDim = null; posters = null; lastPoster = null; }
+            @Override public void run() { a.recoOpen = false; a.content.screen(); detailsBack = null; filtersClose = null; mainLayer = null; sheet = null; sheetList = null; sheetDim = null; posters = null; lastPoster = null; }
         });
         final String key = a.prefs.tmdbKey();
         if (key.isEmpty()) { setup(a, o); return; }
