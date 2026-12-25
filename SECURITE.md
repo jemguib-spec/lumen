@@ -7,11 +7,8 @@
 - « Reprendre » : Lumen lit, sur l'appareil et en lecture seule, les films et épisodes en cours que les applis publient (autorisation Android READ_TV_LISTINGS, demandée une fois). L'intention de lecture est refusée si elle vise une autre appli que celle qui l'a publiée, et les droits d'accès aux fichiers en sont retirés. Les affiches sont la seule exception à la liste blanche : adresse HTTPS publiée par l'appli elle-même, port standard, ni adresse IP ni nom local (le réseau de la maison reste hors d'atteinte), sans redirection, 3 Mo au plus, type d'image vérifié, image réduite en mémoire et jamais enregistrée. Désactivable (Réglages › Affichage › Affiches des épisodes).
 - Mise à jour : Lumen ne lit que `dist/latest.json` et `dist/Lumen.apk` de la branche `main` du dépôt `jemguib-spec/lumen` (40 Mo au plus). Avant toute proposition d'installation, Lumen vérifie la taille et l'empreinte SHA-256 annoncées, que c'est bien une appli, que c'est Lumen, que la version est plus récente et qu'elle est signée avec exactement la même clé que Lumen installé ; Android refait ce contrôle et demande confirmation. Quelqu'un qui prendrait le contrôle du dépôt ne pourrait donc pas installer une appli piégée sans la clé de signature, qui n'est jamais publiée.
 - Aucune vidéo n'est téléchargée sans avoir été cochée sur son aperçu ; décocher l'efface. Les aperçus sont de petites images vérifiées et réécrites comme les photos.
-- Les fonds vidéo ne viennent que d'une liste fermée de fichiers Wikimedia Commons (`VideoCatalog`) : pas de recherche automatique, donc ni conférences ni simulations ; les anciennes vidéos hors liste sont effacées.
 - Les vidéos d'ambiance ne viennent que d'une liste fermée de fichiers Wikimedia Commons (`CosyCatalog`) ; tout fichier hors liste est effacé. Elles suivent le même contrôle que les autres vidéos (licence libre revérifiée, signature du fichier, 500 Mo maximum par fichier, 4 Go en tout) ; une vidéo que la TV n'arrive pas à lire est écartée.
-- Les photos « Espace » viennent des sélections de Wikimedia Commons (« Featured pictures »), plus de la recherche NASA ; les serveurs NASA sont retirés de la liste blanche.
 - Les vidéos envoyées du téléphone vers une ambiance suivent les mêmes contrôles que les autres envois (vidéo uniquement, signature vérifiée).
-- La Photo du jour passe par le même canal que le reste (Wikimedia Commons, licence libre vérifiée, fichier contrôlé puis réécrit) ; la légende est réduite à du texte brut, sans lien ni balise.
 
 ## Réseau sortant (`NetPolicy`, `Net`)
 - HTTPS obligatoire, port 443 uniquement, pas d'identifiants dans les adresses.
@@ -23,7 +20,6 @@
 - « À l'affiche » (facultatif) : `api.themoviedb.org` et `image.tmdb.org` ne sont joignables que si l'utilisateur a réglé sa propre clé TMDB (depuis le téléphone ou la TV, code PIN demandé s'il existe) **ou accepté, une fois, la clé partagée du projet** (`dist/services.json`, lue avec `latest.json` ; la clé personnelle passe avant). La clé personnelle n'est jamais renvoyée au téléphone ni sauvegardée dans la sauvegarde. Seules des listes publiques de films sont demandées : rien sur ce que tu regardes n'est envoyé.
 
 ## Contenus légaux uniquement
-- NASA : domaine public.
 - Wikimedia Commons : seules les licences libres sont acceptées (domaine public, CC0, CC BY, CC BY-SA). Les licences « non commerciale » ou « pas de modification » et toute licence inconnue sont refusées. L'auteur et la licence s'affichent à l'écran.
 
 ## Fichiers photo et vidéo (`MediaSniff`, `MediaGuard`)
@@ -120,7 +116,7 @@
 | `SettingsPanel`, `GalleryPanel`, `ResumePanel`, `PhonePanel`, `InputsPanel`, `CityPanel` | Un panneau par fonction |
 | `Tile`, `Glass`, `Glyph`, `Glow`, `AnimatedScene`, `WeatherFx`, `AmbientView` | Composants visuels |
 | `Wall`, `Library`, `WallItem` | Moteur de fonds (images, scènes animées, vidéos) |
-| `Online` | Recherche et cache des photos et vidéos NASA / Wikimedia |
+| `Online` | Photos et vidéos envoyées du téléphone ; cache des vidéos d'ambiance Wikimedia |
 | `Net`, `NetPolicy` | Réseau sortant sécurisé |
 | `MediaSniff`, `MediaGuard` | Contrôle des fichiers |
 | `PhoneServer`, `PhoneAuth`, `HttpRequest`, `QrCode`, `PhonePanel` | Réglages depuis le téléphone : serveur local, appairage, QR code |
@@ -146,6 +142,7 @@
 | `TvQuickPanel` | Paramètres de la TV en un appui (réseau, Bluetooth, son, image, entrées) : ouvre les écrans d'Android, ne change rien lui-même |
 | `Forecast` | Prévision du volet (maintenant et trois jours) : mots et pictogrammes du ciel, cache texte |
 | `DateLine`, `DateClock` | Date sous l'horloge et dans le mode veille, dans la langue de Lumen |
+| `Light` | Lumière du moment : hauteur du soleil, images à mélanger (calcul local, sans réseau) |
 | `Sky` | Lever / coucher du soleil, phase de lune, saisons (calcul local, sans réseau) |
 | `TopShelf`, `WatchNext`, `WatchNextFormat` | « Reprendre » au-dessus des applis : lecture des « en cours » publiés par les applis, affiches contrôlées |
 | `ApkProvider` | Prête le fichier de mise à jour déjà vérifié à l'installateur d'Android : non exporté, lecture seule, ce seul fichier, accès accordé le temps de l'installation |
@@ -156,7 +153,6 @@
 | `Fonts` | Police Inter embarquée (assets/fonts, licence OFL) |
 | `VideoPicker` | Choix des vidéos sur aperçus : rien n'est téléchargé sans être coché |
 | `Pexels` | Option Pexels (clé personnelle) : requêtes, choix du fichier, contrôle de la clé |
-| `VideoCatalog` | Liste fermée des fonds vidéo autorisés (aucune recherche par mots-clés) |
 | `AmbiancePanel`, `CosyCatalog` | Ambiances en vraies vidéos (lecture, minuterie de sommeil) et liste fermée des vidéos autorisées |
 | `AppRepo`, `Prefs`, `Weather`, `Sounds`, `LumenDream` | Applis, réglages, météo, sons, économiseur d'écran |
 

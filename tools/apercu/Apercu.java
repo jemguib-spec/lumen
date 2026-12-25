@@ -88,7 +88,7 @@ public final class Apercu {
             day.setTimeInMillis(start + m * 60000L);
             Light l = Light.at(day);
             boolean moving = l.alt > Light.NIGHT && l.alt < Light.DAY;
-            sum[m] = sum[m - 1] + .12 + (moving ? Math.abs(l.alt - last.alt) * 7 : 0);
+            sum[m] = sum[m - 1] + .07 + (moving ? Math.abs(l.alt - last.alt) * 7 : 0);
             last = l;
         }
         long[] out = new long[n];

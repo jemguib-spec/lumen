@@ -28,47 +28,31 @@ final class StoragePanel {
                 long left = a.getFilesDir().getUsableSpace();
                 String s = L.t("Libre sur la TV : ") + Online.human(left);
                 // Lumen ne remplit jamais la TV : il garde de la place libre avant de télécharger
-                if (left < Online.PHOTO_RESERVE + (50L << 20))
-                    s += L.t("\nTéléchargements en pause : libère de la place dans les Paramètres de la TV");
-                else if (left < Online.RESERVE + (50L << 20))
-                    s += L.t("\nPhotos : oui   ·   vidéos en pause (Lumen garde ") + Online.human(Online.RESERVE) + L.t(" libres pour elles)");
+                if (left < Online.RESERVE + (50L << 20))
+                    s += L.t("\nVidéos d'ambiance en pause : Lumen garde ") + Online.human(Online.RESERVE) + L.t(" libres");
                 else s += L.t("   ·   Lumen garde toujours ") + Online.human(Online.RESERVE) + L.t(" libres");
                 free.setText(s);
             }
         };
         refreshFree.run();
-        String[] labels = {L.t("Photos téléchargées"), L.t("Vidéos de fond"), L.t("Vidéos des ambiances")};
-        final int[] what = {Online.CLEAR_PHOTOS, Online.CLEAR_VIDEOS, Online.CLEAR_COSY};
-        LinearLayout first = null;
-        for (int i = 0; i < 3; i++) {
-            final int k = i;
-            LinearLayout r = a.actionRow(L.t("Vider · ") + labels[i], new MainActivity.Value() {
-                @Override public String get() { return Online.human(st[0][k]); }
-            }, new View.OnClickListener() {
-                @Override public void onClick(View v) { clear(a, what[k], st, refreshFree); }
-            }, false);
-            card.addView(r, a.rowLp());
-            if (first == null) first = r;
-        }
-        card.addView(a.menuDivider());
-        card.addView(a.actionRow(L.t("Tout vider (sauf mes photos et vidéos)"), new MainActivity.Value() {
-            @Override public String get() { return Online.human(st[0][0] + st[0][1] + st[0][2]); }
+        LinearLayout first = a.actionRow(L.t("Vider · ") + L.t("Vidéos des ambiances"), new MainActivity.Value() {
+            @Override public String get() { return Online.human(st[0][0]); }
         }, new View.OnClickListener() {
-            @Override public void onClick(View v) { clear(a, Online.CLEAR_ALL, st, refreshFree); }
-        }, true), a.rowLp());
+            @Override public void onClick(View v) { clear(a, st, refreshFree); }
+        }, false);
+        card.addView(first, a.rowLp());
         card.addView(a.listRow(L.t("Mes photos et vidéos"), new MainActivity.Value() {
-            @Override public String get() { return Online.human(st[0][3]) + " · à gérer depuis le téléphone"; }
+            @Override public String get() { return Online.human(st[0][1]) + " · à gérer depuis le téléphone"; }
         }, new View.OnClickListener() { @Override public void onClick(View v) { } }), a.rowLp());
         o.addView(card, new FrameLayout.LayoutParams(a.u(860), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
-        if (first != null) first.requestFocus();
+        first.requestFocus();
     }
 
-    private static void clear(final MainActivity a, final int what, final long[][] st, final Runnable refreshFree) {
-        a.online.clear(what);
+    private static void clear(final MainActivity a, final long[][] st, final Runnable refreshFree) {
+        a.online.clearCosy();
         st[0] = a.online.storage();
         for (Runnable r : new java.util.ArrayList<>(a.rowRefreshers)) r.run();
         refreshFree.run();
-        a.wall.refreshList();
         a.showNotice(L.t("Place libérée"));
     }
 }

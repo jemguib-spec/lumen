@@ -15,6 +15,7 @@ public class Bitmap {
     public boolean isMutable() { return true; }
     public boolean isRecycled() { return false; }
     public void recycle() { }
+    public void setHasAlpha(boolean a) { }
     public void prepareToDraw() { }
     public void setPixels(int[] px, int o, int stride, int x, int y, int w, int h) { im.setRGB(x, y, w, h, px, o, stride); }
     int[] raw() { return ((java.awt.image.DataBufferInt) im.getRaster().getDataBuffer()).getData(); }

@@ -221,6 +221,7 @@ final class SceneArt {
             }
             b.setPixels(row, 0, w, 0, y, w, 1);
         }
+        b.setHasAlpha(false); // le ciel est plein : dessiné sans mélange, plus vite
         b.setDensity(Bitmap.DENSITY_NONE);
         return b;
     }

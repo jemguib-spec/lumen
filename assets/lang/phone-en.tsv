@@ -36,7 +36,6 @@ Applis concernées	Apps concerned
 Arrêter	Stop
 Aucun appareil	No device
 Aucun favori	No favourites
-Aucun fond à gérer pour cette source (paysages animés ou photos pas encore téléchargées).	No background to manage for this source (animated landscapes, or photos not downloaded yet).
 Aucune	None
 Aucune appli	No app
 Aucune appli ouverte depuis Lumen	No app opened from Lumen
@@ -106,7 +105,6 @@ Fond remis	Background put back
 Fond retiré de la rotation	Background taken out of the rotation
 Fond suivant	Next background
 Fonds d'écran	Backgrounds
-Fonds vidéo	Video backgrounds
 Gauche	Left
 Haut	Up
 Home Assistant délié	Home Assistant unlinked
@@ -204,7 +202,6 @@ Touche encore pour redémarrer Lumen	Tap again to restart Lumen
 Touche encore pour éteindre l’écran de la TV	Tap again to turn the TV screen off
 Touche un fond pour le retirer de la rotation (ou le remettre).	Tap a background to take it out of the rotation (or put it back).
 Touche une vidéo pour la garder sur la TV. La décocher l’efface.	Tap a video to keep it on the TV. Unticking deletes it.
-Tout vider (sauf mes envois)	Clear everything (except my uploads)
 Télécharger les réglages	Download the settings
 Télécommande	Remote
 Une appli	An app
@@ -212,8 +209,6 @@ Valider	Confirm
 Veille : Android 9 minimum sur la TV	Sleep: Android 9 or newer on the TV
 Verrouiller	Lock
 Verrouillée	Locked
-Vider les photos téléchargées	Clear downloaded photos
-Vider les vidéos de fond	Clear background videos
 Vider les vidéos des ambiances	Clear ambience videos
 Vidéo	Video
 Vidéos	Videos
@@ -233,3 +228,5 @@ Volume des sons	Sound volume
 ✓ Clé enregistrée	✓ Key saved
 ✦ Accueil	✦ Home
 ＋ Photos ou vidéos	＋ Photos or videos
+Aucune photo pour l’instant : envoie-les depuis Mes photos et vidéos.	No photos yet: send them from My photos and videos.
+Vidéos des ambiances	Ambience videos

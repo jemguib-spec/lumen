@@ -209,7 +209,7 @@ final class Wall {
     /** Le nom du moment change (« Lac · Soir ») : la liste suit, le paysage affiché reste, sa lumière glisse déjà. */
     private void periodChanged() {
         int src = source();
-        if (!prefs.followTime() || src != Prefs.SRC_LUMEN && src != Prefs.SRC_ANIM && !usingFallback) return;
+        if (!prefs.followTime() || src != Prefs.SRC_LUMEN && !usingFallback) return;
         String scene = currentScene == null || current == null ? "" : folder(current.path);
         rebuild();
         for (int i = 0; i < items.size(); i++) if (items.get(i).kind == WallItem.SCENE && folder(items.get(i).path).equals(scene)) {
@@ -277,7 +277,6 @@ final class Wall {
         int s = prefs.intervalSeconds();
         if (s <= 0 || items.size() < 2 || current == null) return;
         long ms = s * 1000L;
-        if (current.id.startsWith("anim:")) ms = Math.max(ms * 4, 180_000);
         if (current.kind == WallItem.VIDEO_FILE) return; // la vidéo passe à la suivante à la fin
         h.postDelayed(nextRun, ms);
     }

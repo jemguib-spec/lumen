@@ -58,10 +58,8 @@ Bouton Réglages (ou touche Menu) : Fonds et veille, Accueil et applis, Maison, 
 - Après 45 s sans toucher la télécommande, l'interface s'efface pour ne laisser que le fond.
 
 ## Fonds d'écran (Réglages › Fonds et veille)
-- **Paysages Lumen** : crêtes, horizon, lac — l'ambiance suit le vrai lever et coucher du soleil de ta ville (aube, jour, soir, nuit), calculés sur la TV sans Internet. Ils sont animés : nuages qui dérivent, halo du soleil, scintillement sur l'eau, brume, étoiles et étoiles filantes la nuit (Réglages › Fonds et veille › Paysages Lumen).
-- **Paysages animés** : crêtes qui défilent lentement, brume qui glisse, étoiles qui scintillent la nuit.
-- **Espace**, **Nature** et **Animaux** (photos primées — « Featured pictures » — de Wikimedia Commons, jusqu'à 4K ; vues d'artiste et schémas écartés), **Vidéos 4K** (à choisir sur aperçus : Réglages › Fonds et veille › Fonds vidéo ; rien n'est téléchargé sans être coché, décocher efface la vidéo ; une liste fermée de vraies prises de vue choisies une par une sur Wikimedia Commons : vues de drone de Paris, New York, Hong Kong, Chicago, San Francisco et Stockholm, paysages filmés, la Terre filmée depuis la Station spatiale ; ni conférences, ni simulations ; thème au choix (Tout, Villes, Nature, Espace et Terre) ; Réglages › Villes pour choisir les villes ; Espace pour les vidéos : 3, 6, 10 ou 20 Go ; qualité 4K ou HD au choix), **Mélange de photos**, **Photo du jour** (la photo choisie chaque jour par Wikimedia Commons, avec sa légende en français ; les 10 derniers jours, la plus récente en premier).
-- Les photos se téléchargent en arrière-plan la première fois (quelques minutes) ; en attendant, les paysages Lumen s'affichent. Le cache se renouvelle chaque jour.
+- **Paysages Lumen** : crêtes, horizon, lac, mer de nuages. La lumière suit le vrai soleil de ta ville, calculé sur la TV sans Internet, et change peu à peu du matin au soir. Ils sont animés : nuages qui dérivent, halo du soleil, scintillement sur l'eau, brume, étoiles et étoiles filantes la nuit (Réglages › Fonds et veille › Paysages Lumen).
+- **Mes photos et vidéos** : celles envoyées depuis le téléphone (Envois). Lumen ne télécharge aucun fond.
 - **Choisir les fonds** (Réglages › Fonds et veille) : galerie de toutes les images de la source en miniatures ; OK coche ou décoche chaque image.
 - **Masquer ce fond** : il ne reviendra plus. **Fonds masqués › Tout réafficher** pour annuler.
 - Le titre du fond (et l'auteur / la licence pour les photos) s'affiche discrètement en haut à gauche.
@@ -110,16 +108,16 @@ Bouton Réglages (ou touche Menu) : Fonds et veille, Accueil et applis, Maison, 
 - **Décors de saison** (Réglages › Fonds et veille › Paysages Lumen) : neige légère sur les paysages du 1er décembre au 6 janvier.
 
 ## Pexels (facultatif)
-- Pexels propose des vidéos libres de droits de grande qualité (villes en 4K, cheminées longues…). Crée une clé gratuite sur pexels.com/api, puis colle-la depuis le téléphone (onglet Pexels).
+- Pexels propose des vidéos libres de droits de grande qualité (cheminées longues, vagues…). Crée une clé gratuite sur pexels.com/api, puis colle-la depuis le téléphone (onglet Pexels).
 - Les vidéos Pexels apparaissent alors dans les écrans de choix, à côté du catalogue Wikimedia ; rien n'est téléchargé sans être coché.
-- Sans clé, Lumen ne contacte jamais Pexels. Réglages › Fonds et veille › Avancé › Pexels pour retirer la clé.
+- Sans clé, Lumen ne contacte jamais Pexels. Réglages › Fonds et veille › Ambiances › Pexels pour retirer la clé.
 
 ## Téléphone et Reprendre
 - **Réglages depuis le téléphone** (Réglages, première ligne) : un QR code s'affiche ; scanne-le avec le téléphone connecté au même Wi-Fi. Cinq onglets en bas :
   - **TV** : télécommande (glisser sur le pavé pour se déplacer, toucher pour OK, garder le doigt pour défiler ; Retour, Accueil, lecture/pause, veille de l'écran en deux touches, volume), tes trois premiers favoris en raccourcis, écrire ou dicter (micro du clavier) en direct dans la recherche à l'écran — de Lumen ou de l'appli ouverte, ouvrir une appli ou une source HDMI, lancer une ambiance et sa minuterie, mode veille, fond suivant, source du fond ;
     La télécommande marche toujours dans Lumen. Pour les autres applis (Netflix, YouTube…), active une fois « Lumen télécommande » : Réglages › Réglages depuis le téléphone › Télécommande dans les autres applis (Paramètres › Accessibilité de la TV). Retour, Accueil, volume, lecture, raccourcis et texte marchent partout ; la veille demande Android 9, les flèches et OK hors de Lumen Android 13. Après la mise à jour 4.7, Android peut demander de réactiver le service (il peut maintenant écrire dans les champs de recherche).
   - **Accueil** : réorganiser, ajouter, retirer les favoris ; verrouiller une appli (avec le code PIN) ;
-  - **Vidéos** : cocher les vidéos d'ambiance et de fond sur aperçus (liste fermée, décocher efface la vidéo) ;
+  - **Vidéos** : cocher les vidéos d'ambiance sur aperçus (liste fermée, décocher efface la vidéo) ;
   - **Envois** : envoyer tes photos et vidéos ;
   - **Plus** : réglages de la TV (source et changement du fond, retirer ou remettre chaque fond d'un toucher sur son aperçu, mode veille, écran de nuit, bandeau, horloge, sons…), Home Assistant, films du moment, stockage, sauvegarde ;
   - **Plus** : code PIN, Pexels, sauvegarde, journal, déconnexion.
@@ -244,7 +242,7 @@ Page du téléphone › Plus › Télécharger la sauvegarde (un petit fichier .
 - Les vidéos sont en HD par défaut (plus légères pour la TV) ; la 4K reste disponible dans Réglages › Fonds et veille.
 
 ## Vie privée et sécurité
-Aucune publicité, aucun compte, aucune télémétrie. Internet sert uniquement à télécharger, en HTTPS et depuis une liste fermée de serveurs (NASA, Wikimedia Commons, Open-Meteo), des contenus sous licence libre. Les fichiers sont vérifiés et les photos réécrites avant affichage. Détails complets dans SECURITE.md.
+Aucune publicité, aucun compte, aucune télémétrie. Internet sert uniquement à télécharger, en HTTPS et depuis une liste fermée de serveurs (Wikimedia Commons, Open-Meteo), des contenus sous licence libre. Les fichiers sont vérifiés et les photos réécrites avant affichage. Détails complets dans SECURITE.md.
 
 ## Recompiler
 Sous Ubuntu/Debian : `sudo apt install aapt apksigner zipalign dalvik-exchange android-sdk-platform-23 openjdk-17-jdk`, puis `./build.sh`. Tests : `tests/run.sh`.

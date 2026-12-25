@@ -2,7 +2,7 @@
 # Aperçu des paysages sur un ordinateur, sans TV : compile le vrai code de dessin contre des doublures
 # d'Android (tools/apercu) et écrit une image, ou une vidéo si l'on demande plusieurs images.
 #   tools/apercu.sh lac nuit 71 -2 10 2026-12-24T21 20 1 1 /tmp/noel
-#   tools/apercu.sh lac 24 1 9 10 2026-10-20T04 0 480 30 /tmp/journee 0.667      (une journée en 16 s)
+#   tools/apercu.sh lac 24 1 9 10 2026-10-20T04 0 480 30 /tmp/journee 0.6666667      (une journée en 16 s)
 #   (scène, moment ou « soleil » ou nombre d.heures, code météo ou -1, °C, km/h, date, instant en s, nombre d'images, images/s, sortie, échelle)
 # Demande un JDK, python3 avec Pillow (lecture du WebP) et, pour les vidéos, ffmpeg.
 set -e

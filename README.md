@@ -45,14 +45,10 @@ Réglages › Fonds et veille, au choix :
 
 | Source | Ce que c'est |
 |---|---|
-| **Paysages Lumen** | Haute vallée, lac, cap et son phare : relief et nuages calculés par Lumen (`tools/scenes.py`), un ciel propre à chacun. Aube, jour, soir, nuit suivent le vrai lever et coucher du soleil de ta ville ; vraie phase de la Lune ; brume, pluie, neige au sol, orage selon la météo réelle ; touches discrètes à Noël, au Nouvel An, à Halloween, le 14 juillet, mi-août et les soirs de juin ; mélèzes dorés en automne. |
-| **Paysages animés** | Des sommets en îles sur une mer de nuages qui défile lentement, avec la même météo et les mêmes saisons. |
-| **Espace, Nature, Animaux** | Photos primées de Wikimedia Commons et de la NASA, jusqu'en 4K, avec auteur et licence. |
-| **Vidéos 4K** | Vraies prises de vue (villes en drone, paysages, la Terre vue de l'ISS), à choisir sur aperçus : rien n'est téléchargé sans être coché. |
-| **Mélange de photos**, **Photo du jour** | Les photos mélangées, ou la photo du jour de Wikimedia Commons avec sa légende. |
+| **Paysages Lumen** | Haute vallée, lac, cap et son phare, sommets en îles sur une mer de nuages qui défile : relief et nuages calculés par Lumen (`tools/scenes.py`), un ciel propre à chacun. La lumière suit le vrai soleil de ta ville et glisse sans marche de la nuit à l'heure bleue, à l'aube, au plein jour et au soir ; le soleil et la Lune se déplacent, les fenêtres s'allument une à une ; vraie phase de la Lune ; brume, pluie, neige au sol, orage selon la météo réelle ; touches discrètes à Noël, au Nouvel An, à Halloween, le 14 juillet, mi-août et les soirs de juin ; mélèzes dorés en automne. |
 | **Mes photos et vidéos** | Celles envoyées depuis le téléphone. |
 
-Changement de fond toutes les 15 s à 5 min ou jamais, galerie pour cocher chaque image, « Masquer ce fond », qualité HD ou 4K et place réservée aux vidéos (3 à 20 Go). Lumen garde toujours de la place libre sur la TV.
+Changement de fond toutes les 15 s à 5 min ou jamais, galerie pour cocher chaque image, « Masquer ce fond ». Aucun fond n'est téléchargé : les paysages sont dans l'appli.
 
 Les paysages Lumen sont générés par `tools/scenes.py` :
 
@@ -105,7 +101,7 @@ Bouton Réglages ou touche Menu. Les réglages à deux états ont un interrupteu
 
 | Rubrique | Ce qu'on y règle |
 |---|---|
-| **Fonds et veille** | Source, rythme de changement, Paysages Lumen (animés, météo, décors de saison), galerie ; Mode veille (délai, images, écran de nuit, ville de la météo, économiseur d'écran de la TV) ; Ambiances (vidéos, son) ; Avancé : suivre l'heure de la journée, fonds vidéo, fonds masqués, 4K/HD, place pour les vidéos, thème et villes, clé Pexels |
+| **Fonds et veille** | Source, rythme de changement, Paysages Lumen (animés, météo, décors de saison), galerie ; Mode veille (délai, images, écran de nuit, ville de la météo, économiseur d'écran de la TV) ; Ambiances (vidéos, son, 4K/HD, clé Pexels) ; Avancé : suivre l'heure de la journée, fonds masqués |
 | **Accueil et applis** | Boutons de l'accueil ; Reprendre (affiches, fond de l'épisode en cours) ; À l'affiche (clé TMDB, historique) ; Avancé : bandeau d'accueil, horloge, estomper l'interface au repos, applis selon l'heure, effets visuels, applis masquées |
 | **Maison** | Caméra quand on sonne, alertes de la maison, soirée film (pièce, appli, volets) |
 | **Notifications** | Afficher les notifications sur l'accueil, accès aux notifications, durée à l'écran, applis qui notifient |
@@ -119,7 +115,7 @@ Français ou anglais (réglage par profil), trois tailles de texte, contraste re
 
 ## Vie privée
 
-Aucune publicité, aucun compte, aucune télémétrie. Internet sert seulement à télécharger, en HTTPS et depuis une liste fermée de serveurs (Wikimedia Commons, NASA, Open-Meteo ; TMDB et Pexels seulement avec ta clé), des contenus sous licence libre, vérifiés avant affichage. Les habitudes, l'historique et les notifications des applis restent sur la TV (les notifications ne sont même pas enregistrées). Détails dans [SECURITE.md](SECURITE.md).
+Aucune publicité, aucun compte, aucune télémétrie. Internet sert seulement à télécharger, en HTTPS et depuis une liste fermée de serveurs (Wikimedia Commons, Open-Meteo ; TMDB et Pexels seulement avec ta clé), des contenus sous licence libre, vérifiés avant affichage. Les habitudes, l'historique et les notifications des applis restent sur la TV (les notifications ne sont même pas enregistrées). Détails dans [SECURITE.md](SECURITE.md).
 
 ## Installer
 

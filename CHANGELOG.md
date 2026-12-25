@@ -2,6 +2,17 @@
 
 Chaque version a sa section « ## version ». `tools/publish.sh` publie le texte de la section dans la GitHub Release et dans `dist/latest.json` : c'est ce que la TV affiche dans Réglages › Système › Nouveautés.
 
+## 4.56.0
+
+**La lumière change comme dehors.**
+
+- **Du matin au soir, sans marche** : le paysage passe peu à peu de la nuit à l'heure bleue, à l'aube, au plein jour, puis au coucher du soleil, à l'heure vraie de ta ville.
+- **Le soleil et la Lune se déplacent** : le soleil sort de derrière les crêtes et touche la mer le soir ; la Lune traverse la nuit.
+- **Le soir, tout s'allume doucement** : les fenêtres une à une, puis les étoiles et la Voie lactée.
+- **La mer de nuages** rejoint les Paysages Lumen, avec la haute vallée, le lac et le cap.
+- **Des fonds plus simples** : Paysages Lumen, ou tes photos et vidéos. Les vidéos 4K et les photos téléchargées (espace, nature, animaux, photo du jour) disparaissent, et leur place est rendue à la TV. Ce que tu as envoyé depuis ton téléphone ne bouge pas.
+- **Ambiances** : la qualité 4K et la clé Pexels se règlent maintenant dans Réglages › Fonds et veille › Ambiances.
+
 ## 4.54.0
 
 **Des paysages bien plus vrais.**
