@@ -298,8 +298,8 @@ final class ProfilePanel {
         a.addInputsOnce();
         a.phoneHost.onSettingsChangedFromPhone(false);
         SettingsPanel.applyWallChange(a);
-        a.lineRows.resume(); // et les applis
-        a.lineRows.screen();
+        a.content.resume(); // et les applis
+        a.content.screen();
         a.refreshHouse();
         a.markAppsDirty();
         a.updateProfileButton();

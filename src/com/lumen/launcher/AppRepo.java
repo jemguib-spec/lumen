@@ -108,7 +108,7 @@ final class AppRepo {
             return color;
         }
 
-        private static int dominant(Drawable d) {
+        static int dominant(Drawable d) {
             if (d == null) return 0;
             try {
                 int n = 32;

@@ -46,7 +46,7 @@ final class AppLauncher {
      */
     void launchUnlocked(final AppRepo.App app, Tile from) {
         Sounds.get(a).open();
-        if (from != null && !a.appsOpen) a.line.fill(); // la ligne s'allume d'un bord à l'autre
+        if (from != null && !a.appsOpen) a.rows.launch(); // son icône vient vers nous
         if (a.zoomView != null) { a.root.removeView(a.zoomView); a.zoomView = null; }
         if (a.root.getWidth() == 0) { launch(app); return; }
         // avec « Lumen télécommande » : l'écran lumen s'affiche par-dessus l'appli, qui se charge
@@ -92,9 +92,9 @@ final class AppLauncher {
                 a.overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
             }
         }, LAUNCH_AFTER_MS);
-        // la ligne reprend sa place pour le retour, une fois cachée sous l'écran « lumen »
+        // l'icône reprend sa place pour le retour, une fois cachée sous l'écran « lumen »
         if (from != null) a.h.postDelayed(new Runnable() {
-            @Override public void run() { a.line.settle(); }
+            @Override public void run() { a.rows.settle(); }
         }, Motion.MEDIUM);
         // filet de sécurité si l'appli ne s'ouvre pas
         a.h.postDelayed(new Runnable() {

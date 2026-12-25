@@ -24,11 +24,11 @@ final class HomeBuilder {
 
     HomeBuilder(MainActivity a) { this.a = a; }
 
-    /** Un mot de la rangée Lumen. */
-    private Tile lumen(String id, String title, final Runnable open) {
-        Tile t = a.line.addLumen(new LineHome.Word(id, title) {
+    /** Un bouton rond du haut. */
+    private RoundButton lumen(String id, int glyph, String title, final Runnable open) {
+        RoundButton t = a.rows.addButton(new HomeRows.Word(id, title) {
             @Override void open() { Sounds.get(a).tock(); open.run(); }
-        });
+        }, glyph);
         a.buttons.put(id, t);
         return t;
     }
@@ -55,27 +55,27 @@ final class HomeBuilder {
         a.scrim = new View(a);
         a.scrim.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
                 new int[]{0xDB04040A, 0x8004040A, 0x0004040A}));
-        a.homeLayer.addView(a.scrim, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, a.u(670), Gravity.BOTTOM));
+        a.homeLayer.addView(a.scrim, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, a.u(620), Gravity.BOTTOM));
 
-        // les mots, la ligne et les rangées ; posés depuis le bas de l'écran, quel que soit son format
+        // les rangées d'icônes ; posées depuis le bas de l'écran, quel que soit son format
         a.shelf = new TopShelf(a);
-        a.line = new LineHome(a);
-        a.homeLayer.addView(a.line.view, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, a.u(1080), Gravity.BOTTOM));
-        // la rangée Lumen : ce qu'on ouvre d'ici, chaque mot masquable dans les réglages
-        a.bellButton = lumen(HomeButtons.NOTIFS, L.t("Notifications"), new Runnable() { @Override public void run() { a.notify.openShade(); } });
-        lumen(HomeButtons.SEARCH, L.t("Rechercher"), new Runnable() { @Override public void run() { a.openSearch(); } });
-        lumen(HomeButtons.AMBIANCES, L.t("Ambiances"), new Runnable() { @Override public void run() { a.openAmbiance(); } });
+        a.rows = new HomeRows(a);
+        a.homeLayer.addView(a.rows.view, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, a.u(1080), Gravity.BOTTOM));
+        // les boutons ronds du haut, chacun masquable dans les réglages
+        a.bellButton = lumen(HomeButtons.NOTIFS, Glyph.BELL, L.t("Notifications"), new Runnable() { @Override public void run() { a.notify.openShade(); } }).dotted();
+        lumen(HomeButtons.SEARCH, Glyph.SEARCH, L.t("Rechercher"), new Runnable() { @Override public void run() { a.openSearch(); } });
+        lumen(HomeButtons.AMBIANCES, Glyph.SPARK, L.t("Ambiances"), new Runnable() { @Override public void run() { a.openAmbiance(); } });
         // Ciné-Match : trouver un film en quelques ◀ ▶ (seulement quand À l'affiche est activé)
-        lumen(HomeButtons.MATCH, L.t("Ciné-Match"), new Runnable() { @Override public void run() { SwipePanel.open(a); } });
-        lumen(HomeButtons.INPUTS, L.t("Entrées"), new Runnable() { @Override public void run() { InputsPanel.openInputs(a); } });
-        lumen(HomeButtons.HOUSE, L.t("Maison"), new Runnable() { @Override public void run() { HomePanel.open(a); } });
-        lumen(HomeButtons.PROFILES, L.t("Profils"), new Runnable() { @Override public void run() { WhoPage.show(a, true); } });
-        lumen(HomeButtons.APPS, L.t("Toutes les applis"), new Runnable() { @Override public void run() { a.openApps(); } });
-        // un appui coupe ou remet les sons de Lumen (le jeu et le volume restent dans Réglages › Sons)
-        a.soundButton = lumen(HomeButtons.SOUNDS, L.t("Sons activés"), new Runnable() { @Override public void run() { a.toggleSounds(); } });
-        lumen(HomeButtons.SETTINGS, L.t("Réglages"), new Runnable() { @Override public void run() { SettingsPanel.openSettings(a); } });
+        lumen(HomeButtons.MATCH, Glyph.HEART, L.t("Ciné-Match"), new Runnable() { @Override public void run() { SwipePanel.open(a); } });
+        lumen(HomeButtons.INPUTS, Glyph.INPUT, L.t("Entrées"), new Runnable() { @Override public void run() { InputsPanel.openInputs(a); } });
+        lumen(HomeButtons.HOUSE, Glyph.HOME, L.t("Maison"), new Runnable() { @Override public void run() { HomePanel.open(a); } });
+        lumen(HomeButtons.PROFILES, Glyph.PERSON, L.t("Profils"), new Runnable() { @Override public void run() { WhoPage.show(a, true); } });
+        lumen(HomeButtons.APPS, Glyph.GRID, L.t("Toutes les applis"), new Runnable() { @Override public void run() { a.openApps(); } });
+        // un appui coupe ou remet les sons de Lumen (le jeu et le volume restent dans Réglages › Système › Sons)
+        a.soundButton = lumen(HomeButtons.SOUNDS, Glyph.SOUND, L.t("Sons activés"), new Runnable() { @Override public void run() { a.toggleSounds(); } });
+        lumen(HomeButtons.SETTINGS, Glyph.SLIDERS, L.t("Réglages"), new Runnable() { @Override public void run() { SettingsPanel.openSettings(a); } });
         // réseau, Bluetooth, son, image de la TV en un appui
-        lumen(HomeButtons.TV, L.t("Paramètres de la TV"), new Runnable() { @Override public void run() { TvQuickPanel.openLocked(a); } });
+        lumen(HomeButtons.TV, Glyph.TV, L.t("Paramètres de la TV"), new Runnable() { @Override public void run() { TvQuickPanel.openLocked(a); } });
 
         // ---- légende du fond, en bas à droite : le nom de la photo et son auteur
         a.captionBox = new LinearLayout(a);
@@ -94,7 +94,7 @@ final class HomeBuilder {
         cl2.leftMargin = a.u(16);
         a.captionBox.addView(a.captionCredit, cl2);
         FrameLayout.LayoutParams capl = MainActivity.wrap(Gravity.BOTTOM | Gravity.END);
-        capl.rightMargin = a.u(LineHome.SIDE);
+        capl.rightMargin = a.u(HomeRows.SIDE);
         capl.bottomMargin = a.u(44);
         a.root.addView(a.captionBox, capl);
 
@@ -159,7 +159,7 @@ final class HomeBuilder {
             @Override public void onWallShown(WallItem item, Bitmap backdrop) { if (a.ambientOn) a.ambient.setCaption(item); }
         });
 
-        // ---- message bref hors de l'accueil : du texte en haut à droite, sans cadre, jamais sur les lignes
+        // ---- message bref hors de l'accueil : du texte en haut à droite, sans cadre, jamais sur les icônes
         a.notice = a.text(24, "sans-serif-medium", Palette.TEXT);
         a.notice.setShadowLayer(a.u(10), 0, 0, 0xB3000000);
         a.notice.setMaxWidth(a.u(900));
@@ -179,7 +179,7 @@ final class HomeBuilder {
         a.root.addView(a.perf, pl);
 
         a.updateSoundButton();  // son nom dit l'état des sons
-        a.updateInputsButton(); // puis chaque mot : activé dans les réglages, et utile en ce moment
+        a.updateInputsButton(); // puis chaque bouton : activé dans les réglages, et utile en ce moment
         a.setContentView(a.root);
         a.intro();
         // première image affichée : on mesure le démarrage, puis on lance le reste

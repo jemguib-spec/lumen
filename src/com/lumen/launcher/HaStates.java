@@ -156,6 +156,8 @@ final class HaStates {
                 e.presets = ps.toArray(new String[0]);
                 String cur = at.optString("preset_mode", "");
                 e.preset = HomeAssistant.validPreset(cur) ? cur : "";
+            } else if (id.startsWith("cover.")) {
+                e.kind = HomeAssistant.clean(kind, 20);
             } else if (id.startsWith("sensor.")) {
                 e.kind = kind;
                 e.unit = at == null ? "" : HomeAssistant.clean(at.optString("unit_of_measurement", ""), 6);

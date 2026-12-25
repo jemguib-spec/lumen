@@ -269,7 +269,7 @@ final class AmbiancePanel {
             if (a.prefs.videoOkCount() == 0 && a.online.cosyMine().isEmpty())
                 wait.setText(L.t("Aucune vidéo d'ambiance choisie (feu, pluie, océan…).\n")
                         + L.t("OK : les choisir sur les aperçus   ·   Retour : quitter\n\n")
-                        + L.t("Le mode veille avec tes images : Réglages › Mode veille › Lancer le mode veille."));
+                        + L.t("Le mode veille avec tes images : Réglages › Fonds et veille › Mode veille › Lancer le mode veille."));
             else wait.setText(a.online.cosyBusy()
                     ? L.t("Téléchargement des vidéos choisies…") + (st.isEmpty() ? "" : "\n" + st)
                     : L.t("Aucune vidéo prête pour l'instant.") + (st.isEmpty() ? "" : "\n" + st)

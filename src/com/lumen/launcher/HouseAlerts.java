@@ -13,7 +13,8 @@ import java.util.Map;
  * Surveille, TV allumée, les capteurs d'alerte de Home Assistant (AlertPolicy) : une petite
  * requête toutes les quelques secondes pour leur seul état, la liste complète toutes les 10 minutes.
  * Une porte qui s'ouvre, une fuite, la sonnette : un message sur l'accueil, ou un bandeau par-dessus
- * l'appli à l'écran (service « Lumen télécommande »). Rien n'est enregistré ni envoyé ailleurs.
+ * l'appli à l'écran (service « Lumen télécommande ») ; pour la sonnette, l'image de la porte
+ * (DoorCamera). Rien n'est enregistré ni envoyé ailleurs.
  */
 final class HouseAlerts {
     private static final long EVERY_MS = 5000, IDLE_MS = 60_000, DISCOVER_MS = 600_000;
@@ -78,12 +79,13 @@ final class HouseAlerts {
             String[] w = watched.get(id);
             if (w == null) continue;
             String before = last.put(id, st);
-            if (AlertPolicy.fires(id, w[0], before, st)) show(w[0], w[1]);
+            if (AlertPolicy.fires(id, w[0], before, st)) show(w[0], w[1], id);
         }
     }
 
     private void discover(String url, String token) throws Exception {
         JSONArray all = new JSONArray(HomeAssistant.request(url, token, "GET", "/api/states", null));
+        DoorCamera.remember(all);
         Map<String, String[]> found = new LinkedHashMap<>();
         for (int i = 0; i < all.length() && found.size() < MAX; i++) {
             JSONObject o = all.optJSONObject(i);
@@ -102,12 +104,16 @@ final class HouseAlerts {
         base = url;
     }
 
-    private void show(final String kind, final String name) {
+    private void show(final String kind, final String name, final String id) {
         a.h.post(new Runnable() {
             @Override public void run() {
                 String title = L.t(AlertPolicy.title(kind)) + (AlertPolicy.BELL.equals(kind) ? "" : " : " + name);
                 String sub = AlertPolicy.BELL.equals(kind) ? name : L.t("Maison");
                 a.feed(Feed.HOUSE, title, sub, "home");
+                if (AlertPolicy.BELL.equals(kind) && DoorCamera.show(a, title, sub, DoorCamera.forBell(a.prefs, id, name))) {
+                    if (a.resumedNow) Sounds.get(a).tock();
+                    return; // la caméra dit déjà qui sonne
+                }
                 if (a.resumedNow) {
                     Sounds.get(a).tock();
                     a.showNotice(title, 8000);

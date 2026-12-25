@@ -47,6 +47,7 @@ final class SyncState {
             "reco_mood", "reco_list", "reco_likes", "reco_nope", "reco_seen", "home_reco", "reco_taste", "reco_swiped", "reco_seasons",
             // maison, profils, sécurité, système
             "ha_url", "ha_cert", "ha_cine_open", "ha_film", "ha_pause", "ha_pinned", "ha_home", "ha_cine_apps",
+            "door_cam", "door_cam_id", "film_room", "film_app", "film_covers",
             Profiles.LIST_KEY, "avatar", "screen_limit", "ha_alerts", "profile_ask", "pin", "phone_remote_only", "auto_update",
             // secrets : envoyés en clair dans l'échange chiffré, rangés chiffrés (Vault) à l'arrivée
             "tmdb_key", "pexels_key", "ha_token",

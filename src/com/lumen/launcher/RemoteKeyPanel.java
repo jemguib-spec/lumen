@@ -90,7 +90,7 @@ final class RemoteKeyPanel {
             }, true), a.rowLp());
         }
         TextView foot = a.text(21, "sans-serif", Palette.TEXT_3);
-        foot.setText(L.t("À changer quand tu veux dans Réglages › Télécommande."));
+        foot.setText(L.t("À changer quand tu veux dans Réglages › Système › Télécommande."));
         foot.setLineSpacing(0, 1.25f);
         foot.setPadding(a.u(32), a.u(28), a.u(32), 0);
         col.addView(foot);
@@ -199,7 +199,7 @@ final class RemoteKeyPanel {
                 if (cn != null) app = a.repo.findByPackage(cn.getPackageName());
             }
             // même règle que partout : une appli masquée ou hors du profil enfant ne s'ouvre pas, une appli verrouillée demande le code
-            if (app == null || !a.prefs.appAllowed(app.key)) { a.showNotice(L.t("Cette appli n'est plus disponible · Réglages › Télécommande")); return; }
+            if (app == null || !a.prefs.appAllowed(app.key)) { a.showNotice(L.t("Cette appli n'est plus disponible · Réglages › Système › Télécommande")); return; }
             a.launchAnimated(app, null);
             return;
         }

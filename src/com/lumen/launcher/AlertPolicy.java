@@ -24,6 +24,32 @@ final class AlertPolicy {
         return n.contains("sonnette") || n.contains("doorbell") || n.contains("carillon") || n.contains("interphone");
     }
 
+    static boolean validCamera(String id) { return id != null && id.length() <= 120 && id.matches("camera\\.[a-z0-9_]+"); }
+
+    /**
+     * Caméra à montrer quand cette sonnette appelle : celle du réglage, sinon celle qui porte le même
+     * nom ou parle de la porte. Jamais une caméra au hasard (celle d'une chambre) : « » si aucune ne
+     * convient. cams : { identifiant, nom }.
+     */
+    static String camera(String chosen, String bellId, String bellName, java.util.List<String[]> cams) {
+        if (chosen != null && !chosen.isEmpty()) return validCamera(chosen) ? chosen : "";
+        String best = "";
+        int top = 0;
+        String bell = AppCategory.fold((bellId == null ? "" : bellId.substring(bellId.indexOf('.') + 1)) + " " + (bellName == null ? "" : bellName)).replace('_', ' ');
+        for (String[] c : cams) {
+            if (!validCamera(c[0])) continue;
+            String own = AppCategory.fold(c[0].substring(7) + " " + c[1]).replace('_', ' ');
+            int score = 0;
+            for (String k : DOOR_WORDS) if (own.contains(k)) { score += 10; break; }
+            // un même appareil range sa sonnette et sa caméra sous le même nom
+            for (String w : new java.util.HashSet<>(java.util.Arrays.asList(own.split("[^a-z0-9]+")))) if (w.length() > 3 && !w.startsWith("camera") && (" " + bell + " ").contains(" " + w + " ")) score += 4;
+            if (score > top) { top = score; best = c[0]; }
+        }
+        return best;
+    }
+
+    private static final String[] DOOR_WORDS = {"sonnette", "doorbell", "interphone", "visiophone", "portier", "porte", "entree", "portail", "palier", "front door"};
+
     /** Genre d'alerte d'un capteur, ou null s'il ne compte pas. */
     static String kind(String id, String deviceClass, String name) {
         if (!validId(id)) return null;

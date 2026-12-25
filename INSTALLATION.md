@@ -28,7 +28,7 @@ Google TV ne permet pas de choisir l'accueil dans les menus : on désactive l'ac
 
 Appuyer ensuite sur Accueil : Lumen s'affiche. Si un choix est proposé, sélectionner Lumen puis « Toujours ».
 
-**Boutons ⚙, Netflix, Prime Video, YouTube de la télécommande.** Sur Google TV, c'est l'accueil Google qui les gérait : une fois désactivé, ils ne font plus rien. Dans Lumen : Réglages › Télécommande › **Boutons de la télécommande partout** (active le service « Lumen télécommande » ; d'un appui si la permission `WRITE_SECURE_SETTINGS` a été accordée, voir plus bas, sinon dans Paramètres › Accessibilité). Ensuite, l'engrenage ouvre les Paramètres de la TV tout seul ; pour chaque bouton d'appli, appuie dessus une fois depuis l'accueil et choisis l'appli proposée (Netflix, Prime Video, YouTube…). Il marche alors partout, même depuis une autre appli.
+**Boutons ⚙, Netflix, Prime Video, YouTube de la télécommande.** Sur Google TV, c'est l'accueil Google qui les gérait : une fois désactivé, ils ne font plus rien. Dans Lumen : Réglages › Système › Télécommande › **Boutons de la télécommande partout** (active le service « Lumen télécommande » ; d'un appui si la permission `WRITE_SECURE_SETTINGS` a été accordée, voir plus bas, sinon dans Paramètres › Accessibilité). Ensuite, l'engrenage ouvre les Paramètres de la TV tout seul ; pour chaque bouton d'appli, appuie dessus une fois depuis l'accueil et choisis l'appli proposée (Netflix, Prime Video, YouTube…). Il marche alors partout, même depuis une autre appli.
 
 ## 4. Revenir à l'accueil d'origine
 
@@ -47,33 +47,31 @@ L'identifiant de l'appli est devenu `fr.lumen.accueil` (enregistrement auprès d
 3. Redonner les autorisations facultatives (« Reprendre », économiseur d'écran) avec les commandes de ce guide, puis restaurer la sauvegarde depuis le téléphone.
 
 ## Réglages
-Bouton Réglages (ou touche Menu) : Fond d'écran, Accueil et applis, Veille et ambiances, Sons, Notifications, Profils, Réglages depuis le téléphone, Langue et lisibilité, Système. Système : Mises à jour, Stockage, Code PIN, Sauvegarde, Autres TV, Télécommande, Diagnostic (avec l'assistant de premier démarrage et l'installation), À propos et licences. Les réglages à deux états ont un interrupteur ; ceux à plusieurs valeurs se changent avec ◀ ▶ sans quitter la ligne. ◀ ou Retour revient en arrière.
+Bouton Réglages (ou touche Menu) : Fonds et veille, Accueil et applis, Maison, Notifications, Profils, Téléphone, Système. Système : Mises à jour, Stockage, Langue et lisibilité, Sons, Télécommande, Paramètres de la TV, Code PIN, Sauvegarde, Autres TV, Diagnostic (avec l'assistant de premier démarrage et l'installation), À propos et licences. Les réglages à deux états ont un interrupteur ; ceux à plusieurs valeurs se changent avec ◀ ▶ sans quitter la ligne. ◀ ou Retour revient en arrière.
 
 ## Utilisation
 - **Accueil** : tes favoris en vignettes de verre, centrés. Les boutons Entrées, Toutes les applications et Réglages sont en haut à droite, à côté de l'horloge.
-- **Disposition** (Réglages › Accueil et applis › Vignettes et disposition) : nombre d'applis par ligne (3 à 7) et nombre de lignes (1 à 3).
 - **Gestes** : ▼ depuis l'accueil → toutes les applis. ▲ depuis la première ligne des applis → retour à l'accueil. Retour fonctionne aussi.
 - **Appui long sur OK** sur une appli : Déplacer (accueil), Ajouter/Retirer des favoris, Masquer l'appli, Infos, Désinstaller.
 - **Nouvelle appli installée** : elle apparaît tout de suite dans « Toutes les applications » (une notification le signale).
-- **Style des vignettes** (Réglages › Accueil et applis › Vignettes et disposition) : verre ou bannières officielles ; icônes affichées ou non ; verre neutre ou teinté de la couleur dominante de l'icône.
 - **Touche Menu** de la télécommande : réglages.
 - Après 45 s sans toucher la télécommande, l'interface s'efface pour ne laisser que le fond.
 
-## Fonds d'écran (Réglages › Fond d'écran)
-- **Paysages Lumen** : crêtes, horizon, lac — l'ambiance suit le vrai lever et coucher du soleil de ta ville (aube, jour, soir, nuit), calculés sur la TV sans Internet. Ils sont animés : nuages qui dérivent, halo du soleil, scintillement sur l'eau, brume, étoiles et étoiles filantes la nuit (Réglages › Fond d'écran › Paysages Lumen).
+## Fonds d'écran (Réglages › Fonds et veille)
+- **Paysages Lumen** : crêtes, horizon, lac — l'ambiance suit le vrai lever et coucher du soleil de ta ville (aube, jour, soir, nuit), calculés sur la TV sans Internet. Ils sont animés : nuages qui dérivent, halo du soleil, scintillement sur l'eau, brume, étoiles et étoiles filantes la nuit (Réglages › Fonds et veille › Paysages Lumen).
 - **Paysages animés** : crêtes qui défilent lentement, brume qui glisse, étoiles qui scintillent la nuit.
-- **Espace**, **Nature** et **Animaux** (photos primées — « Featured pictures » — de Wikimedia Commons, jusqu'à 4K ; vues d'artiste et schémas écartés), **Vidéos 4K** (à choisir sur aperçus : Réglages › Fond d'écran › Fonds vidéo ; rien n'est téléchargé sans être coché, décocher efface la vidéo ; une liste fermée de vraies prises de vue choisies une par une sur Wikimedia Commons : vues de drone de Paris, New York, Hong Kong, Chicago, San Francisco et Stockholm, paysages filmés, la Terre filmée depuis la Station spatiale ; ni conférences, ni simulations ; thème au choix (Tout, Villes, Nature, Espace et Terre) ; Réglages › Villes pour choisir les villes ; Espace pour les vidéos : 3, 6, 10 ou 20 Go ; qualité 4K ou HD au choix), **Mélange de photos**, **Photo du jour** (la photo choisie chaque jour par Wikimedia Commons, avec sa légende en français ; les 10 derniers jours, la plus récente en premier).
+- **Espace**, **Nature** et **Animaux** (photos primées — « Featured pictures » — de Wikimedia Commons, jusqu'à 4K ; vues d'artiste et schémas écartés), **Vidéos 4K** (à choisir sur aperçus : Réglages › Fonds et veille › Fonds vidéo ; rien n'est téléchargé sans être coché, décocher efface la vidéo ; une liste fermée de vraies prises de vue choisies une par une sur Wikimedia Commons : vues de drone de Paris, New York, Hong Kong, Chicago, San Francisco et Stockholm, paysages filmés, la Terre filmée depuis la Station spatiale ; ni conférences, ni simulations ; thème au choix (Tout, Villes, Nature, Espace et Terre) ; Réglages › Villes pour choisir les villes ; Espace pour les vidéos : 3, 6, 10 ou 20 Go ; qualité 4K ou HD au choix), **Mélange de photos**, **Photo du jour** (la photo choisie chaque jour par Wikimedia Commons, avec sa légende en français ; les 10 derniers jours, la plus récente en premier).
 - Les photos se téléchargent en arrière-plan la première fois (quelques minutes) ; en attendant, les paysages Lumen s'affichent. Le cache se renouvelle chaque jour.
-- **Choisir les fonds** (Réglages › Fond d'écran) : galerie de toutes les images de la source en miniatures ; OK coche ou décoche chaque image.
+- **Choisir les fonds** (Réglages › Fonds et veille) : galerie de toutes les images de la source en miniatures ; OK coche ou décoche chaque image.
 - **Masquer ce fond** : il ne reviendra plus. **Fonds masqués › Tout réafficher** pour annuler.
 - Le titre du fond (et l'auteur / la licence pour les photos) s'affiche discrètement en haut à gauche.
 
 ## Effets
-- **Météo dans le paysage** : avec une ville réglée, les paysages Lumen montrent le temps réel — pluie, bruine, neige, brume, ciel couvert, orage avec éclairs (Réglages › Fond d'écran › Météo dans le paysage).
-- **Couleurs accordées au fond** : la vignette sélectionnée et les interrupteurs prennent une nuance du fond affiché (blanc chaud à l'aube, bleuté la nuit) ; neutres sur un fond gris ou avec « Contraste renforcé ». Réglages › Accueil et applis › Vignettes et disposition pour revenir au blanc et au vert fixes.
-- **Lueur de l'appli** : une lueur de la couleur de l'appli monte sous la vignette sélectionnée et la suit (Réglages › Accueil et applis).
+- **Météo dans le paysage** : avec une ville réglée, les paysages Lumen montrent le temps réel — pluie, bruine, neige, brume, ciel couvert, orage avec éclairs (Réglages › Fonds et veille › Météo dans le paysage).
+- **Couleurs accordées au fond** : la vignette sélectionnée et les interrupteurs prennent une nuance du fond affiché (blanc chaud à l'aube, bleuté la nuit) ; neutres sur un fond gris ou avec « Contraste renforcé ». Réglages › Accueil et applis › Avancé › Effets visuels pour revenir au blanc et au vert fixes.
+- **Lueur de l'appli** : le sol sous l'icône choisie prend la couleur de l'appli (Réglages › Accueil et applis › Avancé › Effets visuels).
 - **Ouverture animée** : la vignette s'agrandit jusqu'à remplir l'écran avant d'ouvrir l'appli.
-- **Sons de l'interface** : clics très discrets, désactivables (Réglages › Accueil et applis).
+- **Sons de l'interface** : clics très discrets, désactivables (Réglages › Système › Sons).
 - **Entrées** : le bouton rond « Entrées » de l'accueil liste les prises HDMI et les chaînes TV et bascule directement dessus.
 
 ## Police
@@ -83,7 +81,7 @@ Bouton Réglages (ou touche Menu) : Fond d'écran, Accueil et applis, Veille et 
 - Touche **Recherche** ou **Assistant** (micro) de la télécommande, ou le bouton micro à côté de la recherche de la page Applications : la fenêtre de reconnaissance vocale d'Android s'ouvre, et ce que tu dis arrive dans la recherche de Lumen (appli, film, réglage, lumière…). Lumen n'écoute rien lui-même : c'est le service vocal de la TV qui reconnaît la phrase, comme pour n'importe quelle appli. Sur certaines TV, Android garde la touche micro pour son propre assistant ; le bouton micro à l'écran marche toujours.
 
 ## Langue
-- Réglages › Accueil et applis › Lisibilité › Langue : Système (français si la TV est en français, sinon anglais), Français ou English. Réglage par profil. La page du téléphone suit la langue de la TV.
+- Réglages › Système › Langue et lisibilité › Langue : Système (français si la TV est en français, sinon anglais), Français ou English. Réglage par profil. La page du téléphone suit la langue de la TV.
 
 ## Lecteur d'écran
 - Avec TalkBack (Paramètres de la TV › Accessibilité), vignettes, boutons et lignes de réglage sont annoncés avec leur nom et leur valeur.
@@ -92,7 +90,7 @@ Bouton Réglages (ou touche Menu) : Fond d'écran, Accueil et applis, Veille et 
 - ▼ depuis l'accueil. Une recherche en haut (sans accents ni majuscules ; Retour efface la recherche), puis des rangées : Favoris, Vidéo et TV, Musique et radio, Jeux, Outils et autres. Les applis se rangent seules (catégorie déclarée par l'appli, sinon reconnue d'après son nom) ; chaque rangée défile horizontalement.
 
 ## Vignettes
-- Réglages › Accueil et applis › Vignettes et disposition : « Nom de l'appli » (par défaut : le nom en grand ; sélectionnée, la vignette devient blanche et le nom prend la couleur de l'appli), « Icône et nom », ou « Bannières officielles » (liseré blanc autour de la vignette sélectionnée).
+- Au repos, une icône montre le logo de l'appli en blanc sur du verre fumé (détaché de sa bannière officielle, ou son nom si la bannière est trop chargée) ; choisie, elle prend ses couleurs.
 
 ## Reprendre au-dessus des applis
 - Sélectionne une appli de l'accueil (Netflix, Prime Video, Plex…) : ses films et épisodes en cours apparaissent juste au-dessus, avec l'affiche, l'épisode et la barre de progression. ▲ pour y aller, OK pour reprendre la lecture.
@@ -102,19 +100,19 @@ Bouton Réglages (ou touche Menu) : Fond d'écran, Accueil et applis, Veille et 
 
 ## Ambiances et minuterie de sommeil
 - Bouton rond **Ambiances** (lune) en haut de l'accueil : de vraies vidéos filmées en plein écran, avec leur propre son : **Cheminée**, **Pluie**, **Aquarium**, **Nuit étoilée**, **Vagues**, **Neige**.
-- **Choisir les vidéos** : chaque vidéo proposée s'affiche avec un aperçu, sa durée et sa définition ; OK coche ou décoche. Seules les vidéos cochées sont téléchargées (4 Go au maximum). Accès : menu des ambiances (OK) › Choisir les vidéos, ou Réglages › Ambiances › Vidéos des ambiances.
+- **Choisir les vidéos** : chaque vidéo proposée s'affiche avec un aperçu, sa durée et sa définition ; OK coche ou décoche. Seules les vidéos cochées sont téléchargées (4 Go au maximum). Accès : menu des ambiances (OK) › Choisir les vidéos, ou Réglages › Fonds et veille › Ambiances › Vidéos des ambiances.
 - Les propositions viennent d'une liste fermée de fichiers Wikimedia Commons choisis un par un (licence libre revérifiée), plus Pexels si tu as réglé ta clé. L'auteur et la licence s'affichent discrètement en bas à gauche.
 - **Tes propres vidéos** : depuis le téléphone (Envois), choisis « Ambiance · Cheminée » (ou une autre) puis envoie la vidéo. Elle passe avant les autres dans cette ambiance.
 - ◀ ▶ changent d'ambiance ; OK ouvre le menu (ambiance, ne plus montrer cette vidéo — elle est décochée et effacée —, choisir les vidéos, son de la vidéo, minuterie, quitter) ; Retour quitte.
 - **Minuterie de sommeil** : 15, 30, 60 ou 90 min. À la fin, le son baisse doucement, l'écran passe au noir en 20 secondes et l'appli laisse la TV se mettre en veille selon son propre réglage (Paramètres de la TV › Énergie). Lumen ne peut pas éteindre la TV elle-même.
 
 ## Ciel et saisons
-- **Décors de saison** (Réglages › Accueil et applis) : neige légère sur les paysages du 1er décembre au 6 janvier.
+- **Décors de saison** (Réglages › Fonds et veille › Paysages Lumen) : neige légère sur les paysages du 1er décembre au 6 janvier.
 
 ## Pexels (facultatif)
 - Pexels propose des vidéos libres de droits de grande qualité (villes en 4K, cheminées longues…). Crée une clé gratuite sur pexels.com/api, puis colle-la depuis le téléphone (onglet Pexels).
 - Les vidéos Pexels apparaissent alors dans les écrans de choix, à côté du catalogue Wikimedia ; rien n'est téléchargé sans être coché.
-- Sans clé, Lumen ne contacte jamais Pexels. Réglages › Fond d'écran › Avancé › Pexels pour retirer la clé.
+- Sans clé, Lumen ne contacte jamais Pexels. Réglages › Fonds et veille › Avancé › Pexels pour retirer la clé.
 
 ## Téléphone et Reprendre
 - **Réglages depuis le téléphone** (Réglages, première ligne) : un QR code s'affiche ; scanne-le avec le téléphone connecté au même Wi-Fi. Cinq onglets en bas :
@@ -132,9 +130,9 @@ Bouton Réglages (ou touche Menu) : Fond d'écran, Accueil et applis, Veille et 
     adb shell appops set fr.lumen.accueil GET_USAGE_STATS allow
 
 ## Accueil
-- **Bandeau d'accueil** : une ligne au-dessus des favoris — salutation selon l'heure, météo (si une ville est réglée) et dernier épisode en cours. Réglages › Accueil et applis › Bandeau d'accueil pour le masquer. Quelques conseils sur les gestes s'affichent aux premiers démarrages, un à la fois (Réglages › Système › Diagnostic › Revoir les conseils pour les revoir).
+- **Bandeau d'accueil** : une ligne au-dessus des favoris — salutation selon l'heure, météo (si une ville est réglée) et dernier épisode en cours. Réglages › Accueil et applis › Avancé › Bandeau d'accueil pour le masquer. Quelques conseils sur les gestes s'affichent aux premiers démarrages, un à la fois (Réglages › Système › Diagnostic › Revoir les conseils pour les revoir).
 - L'appli que tu ouvres d'habitude à cette heure est sélectionnée au démarrage et entourée d'un liseré qui respire doucement.
-- Les **boutons ronds** du haut affichent leur nom juste dessous quand on les sélectionne. Chaque bouton s'affiche ou se masque dans Réglages › Accueil et applis › Boutons de l'accueil (par profil). Le bouton Sons (haut-parleur, pour couper les sons de Lumen d'un appui) et le bouton Maison sont masqués par défaut. Bouton Réglages masqué : touche Menu, ou ▼ puis rechercher « réglages ». Le bouton Entrées n'apparaît que si la TV a des entrées (HDMI, chaînes).
+- Les **boutons ronds** du haut affichent leur nom juste dessous quand on les sélectionne. Chaque bouton s'affiche ou se masque dans Réglages › Accueil et applis › Boutons de l'accueil (par profil). Par défaut : Rechercher, Ambiances, Maison (une fois Home Assistant relié) et Réglages, plus la cloche et Profils quand ils servent. Bouton Réglages masqué : touche Menu, ou ▼ puis rechercher « réglages ». Le bouton Entrées n'apparaît que si la TV a des entrées (HDMI, chaînes).
 - La **date** sous l'horloge suit la langue de Lumen, même si Android est réglé dans une autre langue.
 - **État de la TV**, sous l'horloge, seulement quand quelque chose mérite un mot : pas de réseau, pile de la télécommande faible (Android 12 et plus, télécommandes Bluetooth qui l'annoncent), mise à jour prête. Rien quand tout va bien.
 
@@ -175,7 +173,9 @@ Bouton Réglages (ou touche Menu) : Fond d'écran, Accueil et applis, Veille et 
 - Lumen ne remplit jamais la TV : il garde au moins 2 Go libres avant de télécharger une vidéo, et 500 Mo avant une photo. S'il manque de place, il réduit ses vidéos, met les téléchargements en pause et le dit à l'écran (détail dans Réglages › Système › Stockage). Les téléchargements interrompus sont effacés au démarrage.
 
 ## Maison (Home Assistant)
-- Bouton **Maison** en haut de l'accueil, à côté de « Toutes les applications » (masqué par défaut : Réglages › Accueil et applis › Boutons de l'accueil › Maison ; il apparaît aussi tout seul dès que Home Assistant est relié) : tes lumières, prises, scènes, volets et lecteurs Home Assistant, en plein écran. Chaque appareil est une tuile de verre : allumée, une lumière éclaire sa tuile dans sa vraie couleur (ambrée, blanche, colorée) et une jauge montre son intensité ; les scènes sont des pastilles en haut. OK pour allumer, éteindre ou lancer une scène ; l'état se met à jour tout seul.
+- Bouton **Maison** en haut de l'accueil, dès que Home Assistant est relié : tes lumières, prises, scènes, volets et lecteurs Home Assistant, en plein écran. Chaque appareil est une tuile de verre : allumée, une lumière éclaire sa tuile dans sa vraie couleur (ambrée, blanche, colorée) et une jauge montre son intensité ; les scènes sont des pastilles en haut. OK pour allumer, éteindre ou lancer une scène ; l'état se met à jour tout seul.
+- **Soirée film** (première icône de la rangée Maison) : dans la pièce de la TV, les lumières allumées baissent à 10 % (ou s'éteignent si elles ne varient pas), les volets ouverts se ferment et l'appli de films s'ouvre. Rien ne bouge dans les autres pièces, ni garage ni portail. Au retour sur l'accueil, la lumière revient comme avant. Une scène « film » choisie depuis le téléphone remplace le réglage des lumières. Pièce, appli et volets : Réglages › Maison.
+- **Caméra quand on sonne** : si Home Assistant connaît ta sonnette et une caméra, son image s'affiche 30 secondes en haut à droite. « Automatique » prend la caméra de la porte d'après son nom, jamais une autre au hasard ; Réglages › Maison pour la choisir, l'essayer ou couper. Par-dessus une autre appli, il faut « Lumen télécommande » (Réglages › Système › Télécommande). Lumen lit la sonnette toutes les 5 secondes : l'image peut donc arriver quelques secondes après le coup de sonnette.
 - **Page Maison** (4.38) : la maison en une phrase, la météo dehors et l'heure ; les scènes en pastilles avec « Tout éteindre » ; les pièces en grandes cartes (température, ce qui s'y passe) ; dessous, les appareils de la pièce choisie. Une lumière allumée éclaire sa tuile de sa couleur, avec une barre d'intensité ; le chauffage a une grande tuile à cadran, et OK ouvre sa carte (− / +, préréglages du thermostat, Allumer/Éteindre).
 - **Régler** : OK maintenu sur une lumière à intensité variable, un volet ou un ventilateur, puis ◀ ▶ pour l'intensité, la position ou la vitesse (par pas de 10 %) ; OK ou Retour pour terminer.
 - **Pièces** : si tes appareils sont rangés par pièce dans Home Assistant, un onglet par pièce apparaît en haut (Toute la maison, Salon, Cuisine…) ; se poser dessus l'ouvre.
@@ -187,11 +187,11 @@ Bouton Réglages (ou touche Menu) : Fond d'écran, Accueil et applis, Veille et 
 - **Cinéma** : sur le téléphone, Plus › Home Assistant › Cinéma, choisis la scène « film » (ex. lumières tamisées) et, si tu veux, la scène « pause ». Quand un film démarre dans une appli cochée (Netflix, Plex…), ouverte depuis Lumen, la scène se lance ; après 15 s de pause ou au retour sur l'accueil, la seconde. Lumen sait seulement si un son de type film est en cours : il ne lit rien d'autre.
 
 ## Mode veille et économiseur d'écran
-- **Mode veille** : après quelques minutes sans activité (réglable : 1, 3, 5, 10 min ou jamais), les applis disparaissent ; il reste le fond en plein écran et une seule ligne discrète en bas : heure, date, météo, lever et coucher du soleil, phase de la Lune, et à droite la légende de l'image. La ligne se déplace de quelques pixels chaque minute pour protéger l'écran. Un appui sur la télécommande revient à l'accueil. Réglages › Mode veille › Lancer le mode veille pour l'essayer tout de suite.
-- **Écran de nuit** (Réglages › Mode veille) : de 22 h, 23 h (par défaut) ou minuit jusqu'à 7 h, le mode veille devient presque noir avec une grande horloge très douce qui se déplace lentement. Le reste du temps, la lumière des images suit l'heure (dorée le matin, chaude le soir) et, le soir, la ligne du bas donne aussi la météo du lendemain.
-- **Images du mode veille** (Réglages › Mode veille) : par défaut, l'image du fond d'écran, sans vidéo (si le fond est une vidéo, ce sont les paysages Lumen). On peut aussi choisir des images précises : paysages Lumen ou animés, espace, nature, animaux, mélange, mes photos, photo du jour — ou « Comme l'accueil » pour garder les vidéos.
-- **Météo** : Réglages › Mode veille › Météo, puis tape le nom de ta ville. Seul ce nom est envoyé à Open-Meteo (gratuit, sans compte). La même ville sert à la météo du volet de l'accueil (▲ depuis les boutons du haut).
-- **Économiseur d'écran de la TV** (le mode veille par-dessus n'importe quelle appli) : Réglages › Mode veille › Économiseur d'écran de la TV. Si Google TV cache ce choix, donne une seule fois l'autorisation depuis un ordinateur, puis appuie à nouveau sur cette ligne : Lumen se règle tout seul.
+- **Mode veille** : après quelques minutes sans activité (réglable : 1, 3, 5, 10 min ou jamais), les applis disparaissent ; il reste le fond en plein écran et une seule ligne discrète en bas : heure, date, météo, lever et coucher du soleil, phase de la Lune, et à droite la légende de l'image. La ligne se déplace de quelques pixels chaque minute pour protéger l'écran. Un appui sur la télécommande revient à l'accueil. Réglages › Fonds et veille › Mode veille › Lancer le mode veille pour l'essayer tout de suite.
+- **Écran de nuit** (Réglages › Fonds et veille › Mode veille) : de 22 h, 23 h (par défaut) ou minuit jusqu'à 7 h, le mode veille devient presque noir avec une grande horloge très douce qui se déplace lentement. Le reste du temps, la lumière des images suit l'heure (dorée le matin, chaude le soir) et, le soir, la ligne du bas donne aussi la météo du lendemain.
+- **Images du mode veille** (Réglages › Fonds et veille › Mode veille) : par défaut, l'image du fond d'écran, sans vidéo (si le fond est une vidéo, ce sont les paysages Lumen). On peut aussi choisir des images précises : paysages Lumen ou animés, espace, nature, animaux, mélange, mes photos, photo du jour — ou « Comme l'accueil » pour garder les vidéos.
+- **Météo** : Réglages › Fonds et veille › Mode veille › Météo, puis tape le nom de ta ville. Seul ce nom est envoyé à Open-Meteo (gratuit, sans compte). La même ville sert à la météo du volet de l'accueil (▲ depuis les boutons du haut).
+- **Économiseur d'écran de la TV** (le mode veille par-dessus n'importe quelle appli) : Réglages › Fonds et veille › Mode veille › Économiseur d'écran de la TV. Si Google TV cache ce choix, donne une seule fois l'autorisation depuis un ordinateur, puis appuie à nouveau sur cette ligne : Lumen se règle tout seul.
 
     adb shell pm grant fr.lumen.accueil android.permission.WRITE_SECURE_SETTINGS
 
@@ -225,10 +225,10 @@ Chaque personne peut avoir son profil : ses favoris, ses applis masquées, son f
 Réglages › Système › Code PIN. Une fois activé, le code est demandé pour ouvrir les réglages, masquer ou désinstaller une appli, et pour les applis verrouillées (appui long › Verrouiller par code). Code oublié : Paramètres de la TV › Applis › Lumen › Effacer les données.
 
 ## Applis selon l'heure
-Lumen retient, sur la TV seulement, ce que tu ouvres à chaque moment de la journée : en revenant à l'accueil, l'appli habituelle est déjà sélectionnée, et la page Applications commence par une rangée « Ce soir », « Ce matin »… Réglages › Accueil et applis › Applis selon l'heure pour désactiver (l'historique est alors effacé).
+Lumen retient, sur la TV seulement, ce que tu ouvres à chaque moment de la journée : en revenant à l'accueil, l'appli habituelle est déjà sélectionnée, et la page Applications commence par une rangée « Ce soir », « Ce matin »… Réglages › Accueil et applis › Avancé › Applis selon l'heure pour désactiver (l'historique est alors effacé).
 
 ## Lisibilité
-Réglages › Accueil et applis › Lisibilité : taille du texte (normale, grande, très grande) et contraste renforcé (panneaux plus opaques, textes plus blancs).
+Réglages › Système › Langue et lisibilité : taille du texte (normale, grande, très grande) et contraste renforcé (panneaux plus opaques, textes plus blancs).
 
 ## Sauvegarde des réglages
 Page du téléphone › Plus › Télécharger la sauvegarde (un petit fichier .json) ; Restaurer… pour le renvoyer sur la TV, par exemple après une remise à zéro. Le code PIN et la clé Pexels n'y sont jamais inclus.
@@ -241,7 +241,7 @@ Page du téléphone › Plus › Télécharger la sauvegarde (un petit fichier .
 ## Mesures et journal d'erreurs
 - Réglages › Système › Diagnostic › Mesures : affiche en haut à gauche le temps de démarrage, les images par seconde, la mémoire et le processeur utilisés par Lumen, et le type de fond. Utile pour repérer ce qui ralentit la TV.
 - Journal d'erreurs : si Lumen plante, l'erreur est notée sur la TV (jamais envoyée). Elle est visible depuis le téléphone (onglet Plus) et s'efface dans Réglages › Système. Après deux plantages de suite au démarrage, Lumen repart en mode sans échec (paysages fixes, sans vidéo).
-- Les vidéos sont en HD par défaut (plus légères pour la TV) ; la 4K reste disponible dans Réglages › Fond d'écran.
+- Les vidéos sont en HD par défaut (plus légères pour la TV) ; la 4K reste disponible dans Réglages › Fonds et veille.
 
 ## Vie privée et sécurité
 Aucune publicité, aucun compte, aucune télémétrie. Internet sert uniquement à télécharger, en HTTPS et depuis une liste fermée de serveurs (NASA, Wikimedia Commons, Open-Meteo), des contenus sous licence libre. Les fichiers sont vérifiés et les photos réécrites avant affichage. Détails complets dans SECURITE.md.

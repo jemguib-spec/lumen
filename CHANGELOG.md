@@ -2,6 +2,20 @@
 
 Chaque version a sa section « ## version ». `tools/publish.sh` publie le texte de la section dans la GitHub Release et dans `dist/latest.json` : c'est ce que la TV affiche dans Réglages › Système › Nouveautés.
 
+## 4.53.0
+
+**Les icônes reviennent, en verre mat.**
+
+- **L'accueil retrouve ses icônes** : du verre fumé et le logo de l'appli en blanc. Une seule prend ses couleurs, celle que tu choisis. Le sol sous elle prend sa lumière.
+- **L'icône s'ouvre sur ta vidéo en cours** : reste un instant sur Netflix, elle s'élargit et montre le titre, l'épisode et le temps restant. Le fond de l'épisode est toujours là.
+- **Reprendre et À l'affiche en images** : chaque épisode avec son image et son avancement, chaque film avec son affiche.
+- **Maison en icônes** : l'état et l'intensité de chaque appareil se lisent sans ouvrir la page.
+- **Toutes les applis** : une grille d'icônes, six par rangée.
+- **Moins de boutons en haut** : Rechercher, Ambiances, Maison et Réglages. La cloche et Profils s'ajoutent quand ils servent. Les autres se réactivent dans Réglages › Accueil et applis › Boutons de l'accueil.
+- **On sonne à la porte ?** L'image de la caméra s'affiche en haut à droite, sur l'accueil ou pendant ton film. Retour la ferme. Il faut une sonnette et une caméra dans Home Assistant et, pendant une autre appli, le service « Lumen télécommande ».
+- **Soirée film** : un appui dans la rangée Maison baisse la lumière du salon, ferme ses volets et ouvre ton appli. La lumière revient au retour sur l'accueil. Pièce, appli et volets se règlent dans Réglages › Maison.
+- **Des réglages plus courts** : sept rubriques au lieu de neuf. Fonds, veille et ambiances sont réunis, et ce qui sert rarement passe dans « Avancé ».
+
 ## 4.52.0
 
 **La ligne : une nouvelle interface.**

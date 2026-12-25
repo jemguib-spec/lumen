@@ -20,7 +20,7 @@ import java.util.concurrent.Executors;
 final class Immersive {
     private static final long DWELL_MS = 700, TITLE_MS = 350;
     /** Petite TV (peu de mémoire par appli) : images plus légères. */
-    private static final boolean SMALL = Runtime.getRuntime().maxMemory() < 160L << 20;
+    static final boolean SMALL = Runtime.getRuntime().maxMemory() < 160L << 20;
 
     /** Une image de fond possible. */
     abstract static class Art {
@@ -87,6 +87,12 @@ final class Immersive {
 
     /** La sélection est sur autre chose : le paysage revient. */
     void leave() { focus(null, null, 0); }
+
+    /** L'image d'un programme en cours, pour la rangée Reprendre ; mêmes règles que le fond. Hors de l'écran. */
+    Bitmap still(WatchNext.Entry e) {
+        Art x = entryArt(e);
+        return x == null ? null : x.load();
+    }
 
     private Art entryArt(final WatchNext.Entry e) {
         if (e == null || e.poster == null || e.poster.isEmpty()) return null;
