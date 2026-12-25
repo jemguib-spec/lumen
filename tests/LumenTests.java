@@ -136,7 +136,7 @@ public class LumenTests {
         check("profils : 8 au plus", full.size() == Profiles.MAX);
         // réglages personnels / communs
         check("profils : favoris personnels", Profiles.key("favorites", 3).equals("p3.favorites") && Profiles.key("favorites", 0).equals("favorites"));
-        for (String shared : new String[]{"tmdb_key", "pexels_key", "ha_url", "ha_token", "pin", "pin_fails", "locked_apps", "trusted_phones", "phone_link", "update_from", Profiles.LIST_KEY, Profiles.ACTIVE_KEY})
+        for (String shared : new String[]{"tmdb_key", "pexels_key", "ha_url", "ha_token", "pin", "pin_fails", "locked_apps", "trusted_phones", "phone_link", "tv_remote", "update_from", Profiles.LIST_KEY, Profiles.ACTIVE_KEY})
             check("profils : « " + shared + " » partagé", Profiles.key(shared, 3).equals(shared));
         check("profils : propriétaire d'un réglage", Profiles.ownerOf("p3.favorites") == 3 && Profiles.ownerOf("favorites") == -1
                 && Profiles.ownerOf("p3.tmdb_key") == -1 && Profiles.ownerOf("p0.favorites") == -1 && Profiles.ownerOf("pin") == -1);
@@ -189,7 +189,7 @@ public class LumenTests {
                 && SyncState.synced("habits") && SyncState.synced("video_ok") && SyncState.synced("tmdb_key") && SyncState.synced("ha_token")
                 && SyncState.synced("weather:city") && SyncState.synced("locked_apps"));
         check("synchro entre TV : profil affiché, tentatives de code et téléphones restent sur la TV", !SyncState.synced("profile_active")
-                && !SyncState.synced("pin_fails") && !SyncState.synced("trusted_phones") && !SyncState.synced("phone_link") && Backup.typeOf("phone_link") == Backup.NONE && SyncState.local("refresh_space"));
+                && !SyncState.synced("pin_fails") && !SyncState.synced("trusted_phones") && !SyncState.synced("phone_link") && !SyncState.synced("tv_remote") && Backup.typeOf("phone_link") == Backup.NONE && SyncState.local("refresh_space"));
         check("synchro entre TV : réglages des profils (personnels seulement)", SyncState.synced("p3.favorites") && SyncState.base("p3.favorites").equals("favorites")
                 && !SyncState.synced("p3.pin") && !SyncState.synced("p3.remote_keys") && !SyncState.synced(null) && !SyncState.synced("inconnu"));
         // valeurs

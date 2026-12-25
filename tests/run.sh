@@ -46,6 +46,10 @@ if [ -n "$AJ" ]; then
   javac -nowarn -encoding UTF-8 -cp "$T/dbl:$T/out:$AJ" -d "$T/out" tests/TelephoneRelie.java
   java -cp "$T/dbl:$T/out:$AJ" com.lumen.launcher.TelephoneRelie
 fi
+# chaînes, chiffres, couleurs : GoogleRemote face à un faux service de télécommande de Google
+mkdir -p "$OUT/touches"
+javac -encoding UTF-8 -d "$OUT/touches" $S/GoogleRemote.java $S/Signer.java $S/PhoneGate.java $S/HttpRequest.java $S/RateLimit.java $S/WsFrames.java $S/Seal.java $S/RemoteKeys.java $S/L.java tests/GoogleRemoteTest.java
+java -cp "$OUT/touches" com.lumen.launcher.GoogleRemoteTest
 if command -v python3 >/dev/null; then python3 -I tools/i18n_check.py; python3 -I tools/sync_check.py; fi
 if command -v node >/dev/null; then
   GOT=$(node tests/phone_crypto.js "cle-du-qr" "jeton secret é")

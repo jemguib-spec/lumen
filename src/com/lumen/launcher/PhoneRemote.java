@@ -11,12 +11,33 @@ import android.view.View;
 final class PhoneRemote {
     private PhoneRemote() { }
 
+    /** Réponse de press : la touche est pour l'appli à l'écran, à envoyer par GoogleRemote (hors du fil d'affichage). */
+    static final String TO_TV = "tv";
+
+    /**
+     * Chaînes, chiffres, couleurs dans Lumen : comme sur la vraie télécommande, la touche tape un code ou
+     * lance la fonction qu'on lui a reliée. Sans rôle ici, on le dit au lieu de ne rien faire.
+     */
+    private static String tvKey(MainActivity a, int code) {
+        if (!a.resumedNow) return TO_TV;
+        String id = RemoteKeys.id(code, 0), action = RemoteKeys.find(a.prefs.remoteKeys(), id);
+        if (action == null) action = RemoteService.defaultAction(a, id, true);
+        boolean linked = action != null && !RemoteKeys.NONE.equals(action);
+        if (!linked && a.overlay == null && a.ambiance == null && !a.ambientOn) return "{\"ok\":false,\"home\":true}";
+        long t = android.os.SystemClock.uptimeMillis();
+        a.dispatchKeyEvent(new KeyEvent(t, t, KeyEvent.ACTION_DOWN, code, 0));
+        a.dispatchKeyEvent(new KeyEvent(t, t + 40, KeyEvent.ACTION_UP, code, 0));
+        return "{\"ok\":true}";
+    }
+
     /**
      * Télécommande du téléphone. Lumen à l'écran : la touche est rejouée dans Lumen (toutes versions).
      * Autre appli : service d'accessibilité « Lumen télécommande » s'il est activé. Volume et lecture :
      * toujours, par le système audio (aucune autorisation nécessaire).
      */
     static String press(MainActivity a, String k) {
+        int tv = PhoneGate.tvCode(k);
+        if (tv > 0) return tvKey(a, tv);
         android.media.AudioManager am = (android.media.AudioManager) a.getSystemService(Context.AUDIO_SERVICE);
         switch (k) {
             case "sleep":

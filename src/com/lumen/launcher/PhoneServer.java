@@ -502,7 +502,7 @@ final class PhoneServer {
                 String reply = null;
                 if (m.startsWith("k ")) {
                     final String k = m.substring(2).trim();
-                    reply = onMain(new Callable<String>() { @Override public String call() { return host.phoneKey(k); } });
+                    reply = key(k);
                     if (reply != null && !reply.contains("\"ok\":false")) reply = null;
                     else if (reply != null) reply = reply.replaceFirst("\\{", "{\"for\":\"k\",");
                 } else if (m.startsWith("t0 ") || m.startsWith("t1 ") || m.equals("t0") || m.equals("t1")) {
@@ -755,9 +755,12 @@ final class PhoneServer {
             case "/api/key": {
                 final String k = r.query.get("k");
                 if (k == null || !PhoneGate.KEYS.contains(k)) { json(out, 400, "{\"ok\":false}"); return; }
-                json(out, 200, onMain(new Callable<String>() { @Override public String call() { return host.phoneKey(k); } }));
+                json(out, 200, key(k));
                 return;
             }
+            // touches de télévision : la TV affiche un code, recopié une fois sur le téléphone
+            case "/api/tvlink/start": json(out, 200, tvAnswer(tvKeys().startPairing())); return;
+            case "/api/tvlink/code": json(out, 200, tvAnswer(tvKeys().finishPairing(new String(HttpRequest.readBody(in, bodyLen, 32), "UTF-8").trim()))); return;
             case "/api/bye":
                 json(out, 200, "{\"ok\":true}");
                 main.post(new Runnable() { @Override public void run() { disconnect(); } });
@@ -875,6 +878,7 @@ final class PhoneServer {
                 tv.put("profile", pr.activeProfile());
                 tv.put("remote", RemoteService.connected());
                 tv.put("dpadOutside", RemoteService.connected() && RemoteService.dpadSupported());
+                tv.put("tvKeys", !hasGoogleRemote() ? 0 : pr.tvRemote().startsWith("1|") ? 2 : 1);
                 o.put("tv", tv);
                 o.put("lang", L.lang());
                 return null;
@@ -1450,6 +1454,39 @@ final class PhoneServer {
     }
 
     // ------------------------------------------------------------------ outils
+
+    private GoogleRemote tvKeys;
+
+    /** Chaînes, chiffres et couleurs : le service de télécommande de Google, sur cette TV. */
+    private synchronized GoogleRemote tvKeys() throws Exception {
+        if (tvKeys == null) {
+            tvKeys = new GoogleRemote(new GoogleRemote.Store() {
+                @Override public String load() { return host.prefs().tvRemote(); }
+                @Override public void save(String v) { host.prefs().setTvRemote(v); }
+            }, GoogleRemote.KEY_PORT, GoogleRemote.PAIR_PORT, InetAddress.getByName("127.0.0.1"), localAddress());
+        }
+        return tvKeys;
+    }
+
+    private boolean hasGoogleRemote() {
+        try { return ctx.getPackageManager().getApplicationInfo("com.google.android.tv.remote.service", 0).enabled; }
+        catch (Exception e) { return false; }
+    }
+
+    /** Joue une touche du téléphone et renvoie la réponse JSON. */
+    private String key(final String k) throws Exception {
+        String r = onMain(new Callable<String>() { @Override public String call() { return host.phoneKey(k); } });
+        return PhoneRemote.TO_TV.equals(r) ? tvAnswer(tvKeys().press(PhoneGate.tvCode(k))) : r;
+    }
+
+    private static String tvAnswer(GoogleRemote.Result r) {
+        switch (r) {
+            case OK: return "{\"ok\":true}";
+            case UNPAIRED: return "{\"ok\":false,\"tvlink\":true}";
+            case BAD_CODE: return "{\"ok\":false,\"badcode\":true}";
+            default: return "{\"ok\":false,\"tvdown\":true}";
+        }
+    }
 
     private <T> T onMain(final Callable<T> c) throws Exception {
         final AtomicReference<T> res = new AtomicReference<>();
