@@ -112,9 +112,10 @@ sea = sea - cap
 h = np.where(sea > 0, -4 - 40 * smooth(0, 160, sea), np.minimum(h, 2 + (-sea) * .55 + (h - 2) * smooth(60, 520, -sea)))
 h = np.where((sea <= 0) & (h < 2.2), 2.2 + .02 * (-sea).clip(0, 60), h)
 
-# des îlots sur la route du fjord
+# des îlots sur la route du fjord, bossus et crevassés
+bosses = ridged(N, 60, 4, r)
 for ix, iz, ir, ih in [(1330, 5250, 70, 16), (1465, 5300, 34, 7), (1180, 4985, 24, 5), (3560, 5230, 130, 34), (3380, 5330, 40, 8), (2790, 5075, 22, 5), (5250, 5060, 120, 26), (5450, 5200, 50, 9), (300, 5330, 60, 12)]:
-    e = np.hypot(xx - ix, yy - iz) / ir * (1 + .5 * fbm(N, 40, 4, r)); h = np.maximum(h, np.where(e < 1.6, -5 + (ih + 5) * (1 - (e / 1.35).clip(0, 1) ** 2) ** .8 + rel * .05 * (e < 1), -99))
+    e = np.hypot(xx - ix, yy - iz) / ir * (1 + .6 * fbm(N, 40, 4, r)); h = np.maximum(h, np.where(e < 1.6, -5 + (ih + 5) * (1 - (e / 1.45).clip(0, 1)) ** .9 * (.70 + .9 * bosses), -99))
 
 # le lac
 e = np.hypot((xx - 1960) / 700, (yy - 1500) / 430) + fbm(N, 9, 5, r) * .20

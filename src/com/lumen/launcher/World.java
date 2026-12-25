@@ -6,6 +6,7 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.opengl.GLES20;
+import android.opengl.GLES30;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -33,6 +34,8 @@ final class World {
     private final boolean small;
     /** La puce sait garder nettes les textures vues de biais. */
     private final boolean sharp;
+    /** La puce sait relire la profondeur d'une image : on peut tisser les passes entre elles (voir weave). */
+    private final boolean weaves;
     private final Context ctx;
     final Flight flight;
     private final float lake;
@@ -62,6 +65,8 @@ final class World {
         ctx = c;
         this.small = small;
         String ext = GLES20.glGetString(GLES20.GL_EXTENSIONS);
+        String gl = GLES20.glGetString(GLES20.GL_VERSION);
+        weaves = gl != null && gl.contains("OpenGL ES 3");
         sharp = !small && ext != null && ext.contains("texture_filter_anisotropic");
         Map<String, List<float[]>> plan = plan(new String(read("plan.txt"), "UTF-8"));
         lake = plan.get("lac").get(0)[0];
@@ -176,7 +181,9 @@ final class World {
         progs.put("fiche", link(plant, "#define FICHE\n" + common + src.get("fiche.frag")));
         progs.put("porteeArbre", link(wind + src.get("porteeArbre.vert"), src.get("porteeArbre.frag")));
         progs.put("pres", link(src.get("terrain.vert"), "#define PRES\n" + common + src.get("terrain.frag")));
-        for (String n : new String[]{"lueur", "flocon", "voile", "portee"}) progs.put(n, link(src.get(n + ".vert"), src.get(n + ".frag")));
+        progs.put("oiseau", link(src.get("objet.vert"), "#define OISEAU\n" + common + src.get("objet.frag")));
+        for (String n : new String[]{"tisse", "affiche"}) progs.put(n, link(src.get("voile.vert"), src.get(n + ".frag")));
+        for (String n : new String[]{"lueur", "flocon", "portee"}) progs.put(n, link(src.get(n + ".vert"), src.get(n + ".frag")));
     }
 
     private static Prog link(String vert, String frag) {
@@ -669,7 +676,8 @@ final class World {
     private static void drop(int[] f) {
         GLES20.glDeleteFramebuffers(1, new int[]{f[0]}, 0);
         GLES20.glDeleteTextures(1, new int[]{f[1]}, 0);
-        GLES20.glDeleteRenderbuffers(1, new int[]{f[2]}, 0);
+        if (f.length > 3) GLES20.glDeleteTextures(1, new int[]{f[3]}, 0);
+        else if (f[2] != 0) GLES20.glDeleteRenderbuffers(1, new int[]{f[2]}, 0);
     }
 
     // ------------------------------------------------------------------ une image
@@ -683,14 +691,23 @@ final class World {
     private FilmLight l;
     private float clock, portee, flash;
 
+    /** Une passe, son image et sa profondeur ; les deux images tissées, l'une servant à faire l'autre. */
+    private int[] pass;
+    private final int[][] woven = new int[2][];
+    private int passW, passH, wovenW, wovenH, turn;
+    private boolean fresh;
+    private final float[] clean = new float[16], old = new float[16], back = new float[16];
+
     /**
-     * Dessine l'instant présent. fine : grande qualité (forêts lointaines, reflets complets) ; t : le temps qui passe.
+     * Dessine l'instant présent dans l'image ouverte, large de w. outH : finesse de l'image tissée ; baseH : finesse de
+     * chaque passe. fine : grande qualité (forêts lointaines, reflets complets) ; t : le temps qui passe.
      * Flight.at() doit avoir été appelé.
      */
-    void frame(FilmLight light, Mood mood, double t, int w, int h, boolean fine) {
+    void frame(FilmLight light, Mood mood, double t, int w, int h, int outH, int baseH, boolean fine) {
         l = light;
         clock = (float) (t % 20000); // au-delà, les vagues perdraient en précision
         float reach = fine ? 600 : small ? 330 : 430;
+        int bh = baseH, bw = Math.round(w * (bh / (float) h));
         sparks(mood, t);
         nearest();
         cards();
@@ -708,13 +725,14 @@ final class World {
         java.util.Arrays.fill(proj, 0);
         proj[0] = f * h / w; proj[5] = f; proj[10] = (far + near) / (near - far); proj[11] = -1; proj[14] = 2 * far * near / (near - far);
         look(flight.cam, flight.dir, flight.roll);
-        multiply(vp, proj, view);
+        multiply(clean, proj, view);
+        System.arraycopy(clean, 0, vp, 0, 16);
         boolean overLake = inLake(flight.cam[0], flight.cam[2], 1.5f);
         float level = overLake ? lake : 0;
         cull(vp, flight.cam, -999);
         boolean water = overLake ? seesLake : seesSea;
         if (water) { // le monde retourné, vu à travers la surface de l'eau
-            int rw = Math.max(1, fine ? w / 2 : w / 3), rh = Math.max(1, fine ? h / 2 : h / 3);
+            int rw = Math.max(1, fine ? bw / 2 : bw / 3), rh = Math.max(1, fine ? bh / 2 : bh / 3);
             target(rw, rh);
             GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, reflFbo);
             GLES20.glViewport(0, 0, rw, rh);
@@ -725,23 +743,154 @@ final class World {
             cull(mvp, eye, level - .15f);
             scene(mvp, eye, level - .15f, level, fine ? reach : reach * .6f, true, mood);
             glow(mvp, rh);
-            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0);
             cull(vp, flight.cam, -999);
             seesLake = a; seesSea = b;
         }
         close(fine ? 62 : small ? 26 : 44);
-        GLES20.glViewport(0, 0, w, h);
+        passes(bw, bh, Math.round(w * (outH / (float) h)), outH);
+        turn++;
+        float jx = 0, jy = 0;
+        if (weaves) { // la passe regarde un cheveu à côté de la précédente
+            jx = halton(turn % 16 + 1, 2) - .5f; jy = halton(turn % 16 + 1, 3) - .5f;
+            proj[8] = -2 * jx / bw; proj[9] = -2 * jy / bh;
+            multiply(vp, proj, view);
+        }
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, pass[0]);
+        GLES20.glViewport(0, 0, bw, bh);
         scene(vp, flight.cam, -999, level, reach, false, mood);
-        glow(vp, h);
-        if (l.rain > 0 || l.snow > 0) falling(h);
-        // les coins s'assombrissent à peine
-        GLES20.glDisable(GLES20.GL_DEPTH_TEST);
-        GLES20.glEnable(GLES20.GL_BLEND);
-        GLES20.glBlendFunc(GLES20.GL_ZERO, GLES20.GL_SRC_COLOR);
-        Prog p = progs.get("voile");
-        GLES20.glUseProgram(p.id);
-        quad(p);
+        glow(vp, bh);
+
         GLES20.glDisable(GLES20.GL_BLEND);
+        GLES20.glDisable(GLES20.GL_DEPTH_TEST);
+        if (weaves) weave(bw, bh, jx, jy);
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0);
+        GLES20.glViewport(0, 0, w, h);
+        GLES20.glClear(GLES20.GL_DEPTH_BUFFER_BIT | GLES20.GL_COLOR_BUFFER_BIT);
+        show(weaves ? .27f : 0, 1);
+        if (weaves) flock(w, h);
+        if (l.rain > 0 || l.snow > 0) falling(h);
+        System.arraycopy(clean, 0, old, 0, 16);
+    }
+
+    private static float halton(int i, int b) {
+        float f = 1, r = 0;
+        for (; i > 0; i /= b) { f /= b; r += f * (i % b); }
+        return r;
+    }
+
+    /** Les images intermédiaires, refaites quand la finesse change. */
+    private void passes(int bw, int bh, int ow, int oh) {
+        if (pass == null || bw != passW || bh != passH) {
+            if (pass != null) drop(pass);
+            passW = bw; passH = bh;
+            pass = weaves ? deep(bw, bh) : frameBuffer(bw, bh, GLES20.GL_LINEAR);
+            fresh = true;
+        }
+        if (!weaves || woven[0] != null && ow == wovenW && oh == wovenH) return;
+        for (int i = 0; i < 2; i++) {
+            if (woven[i] != null) drop(woven[i]);
+            int[] id = new int[1], o = new int[3];
+            o[1] = image(GLES30.GL_RGB10_A2, ow, oh, GLES20.GL_RGBA, GLES30.GL_UNSIGNED_INT_2_10_10_10_REV, GLES20.GL_LINEAR);
+            GLES20.glGenFramebuffers(1, id, 0);
+            o[0] = id[0];
+            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, o[0]);
+            GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0, GLES20.GL_TEXTURE_2D, o[1], 0);
+            woven[i] = o;
+        }
+        wovenW = ow; wovenH = oh;
+        fresh = true;
+    }
+
+    private static int image(int inside, int w, int h, int format, int type, int filter) {
+        int[] id = new int[1];
+        GLES20.glGenTextures(1, id, 0);
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, id[0]);
+        GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, inside, w, h, 0, format, type, null);
+        for (int k : new int[]{GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_TEXTURE_MAG_FILTER}) GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, k, filter);
+        for (int k : new int[]{GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_TEXTURE_WRAP_T}) GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, k, GLES20.GL_CLAMP_TO_EDGE);
+        return id[0];
+    }
+
+    /** Un tampon dont la profondeur se relit : {tampon, couleur, profondeur}. */
+    private static int[] deep(int w, int h) {
+        int[] id = new int[1], o = new int[4];
+        o[1] = image(GLES20.GL_RGBA, w, h, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, GLES20.GL_NEAREST);
+        o[3] = image(GLES30.GL_DEPTH_COMPONENT24, w, h, GLES20.GL_DEPTH_COMPONENT, GLES20.GL_UNSIGNED_INT, GLES20.GL_NEAREST);
+        GLES20.glGenFramebuffers(1, id, 0);
+        o[0] = id[0];
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, o[0]);
+        GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0, GLES20.GL_TEXTURE_2D, o[1], 0);
+        GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_DEPTH_ATTACHMENT, GLES20.GL_TEXTURE_2D, o[3], 0);
+        if (GLES20.glCheckFramebufferStatus(GLES20.GL_FRAMEBUFFER) != GLES20.GL_FRAMEBUFFER_COMPLETE) throw new IllegalStateException("tampon refusé");
+        return o;
+    }
+
+    private static void sample(Prog p, String n, int unit, int tex) {
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0 + unit);
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tex);
+        GLES20.glUniform1i(p.uniform(n), unit);
+    }
+
+    /** Tisse la nouvelle passe dans l'image des précédentes, ramenée à sa place d'après le mouvement de la caméra. */
+    private void weave(int bw, int bh, float jx, float jy) {
+        int[] to = woven[turn & 1], from = woven[turn + 1 & 1];
+        invert(inv, clean);
+        multiply(back, old, inv);
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, to[0]);
+        GLES20.glViewport(0, 0, wovenW, wovenH);
+        Prog p = progs.get("tisse");
+        GLES20.glUseProgram(p.id);
+        sample(p, "scene", 0, pass[1]); sample(p, "profondeur", 1, pass[3]); sample(p, "avant", 2, from[1]);
+        p.m("retour", back);
+        p.v2("passe", bw, bh); p.v2("sortie", wovenW, wovenH); p.v2("pas", jx, jy);
+        p.f("neuf", fresh ? 1 : 0);
+        fresh = false;
+        quad(p);
+    }
+
+    /** Pose l'image finie dans le tampon ouvert. */
+    private void show(float crisp, float veil) {
+        Prog p = progs.get("affiche");
+        GLES20.glUseProgram(p.id);
+        sample(p, "scene", 0, weaves ? woven[turn & 1][1] : pass[1]);
+        p.v2("passe", weaves ? wovenW : passW, weaves ? wovenH : passH);
+        p.f("vif", crisp); p.f("voile", veil);
+        quad(p);
+    }
+
+    /** Les oiseaux, posés à part sur l'image finie : ils bougent trop vite pour être tissés. */
+    private void flock(int w, int h) {
+        GLES20.glEnable(GLES20.GL_DEPTH_TEST);
+        GLES20.glDepthFunc(GLES20.GL_LESS);
+        Prog p = use("oiseau", clean, flight.cam, -999);
+        p.v2("off", 0, 0); p.v2("taille", w, h);
+        sample(p, "profondeur", 7, pass[3]);
+        flockMesh(p);
+        GLES20.glDisable(GLES20.GL_DEPTH_TEST);
+    }
+
+    private void flockMesh(Prog p) {
+        GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, bufBirds);
+        body(p);
+        GLES20.glBindBuffer(GLES20.GL_ELEMENT_ARRAY_BUFFER, bufBirdIdx);
+        GLES20.glDrawElements(GLES20.GL_TRIANGLES, birdCount, GLES20.GL_UNSIGNED_SHORT, 0);
+        done(p, "pos", "nor", "col");
+    }
+
+    /** La dernière image, en petit, ligne du bas d'abord : pour le verre de l'interface et le prochain démarrage. */
+    ByteBuffer shot(int w, int h) {
+        if (pass == null) return null;
+        int[] f = frameBuffer(w, h, GLES20.GL_LINEAR);
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, f[0]);
+        GLES20.glViewport(0, 0, w, h);
+        GLES20.glDisable(GLES20.GL_BLEND);
+        GLES20.glDisable(GLES20.GL_DEPTH_TEST);
+        show(0, 1);
+        ByteBuffer b = ByteBuffer.allocateDirect(w * h * 4).order(ByteOrder.nativeOrder());
+        GLES20.glReadPixels(0, 0, w, h, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, b);
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0);
+        drop(f);
+        return b;
     }
 
     private void target(int w, int h) {
@@ -789,7 +938,7 @@ final class World {
         GLES20.glUniform4f(p.uniform("moon"), l.moon[0], l.moon[1], l.moon[2], l.moon[3]);
         p.f("fogD", l.fogD); p.f("time", clock); p.f("couv", l.couv); p.f("nuages", l.clouds); p.f("hiver", l.winter); p.f("automne", l.autumn);
         p.f("lit", l.lamps); p.f("eclair", flash); p.f("clip", clip); p.f("portee", portee);
-        p.f("vent", l.wind); p.f("pres", branches);
+        p.f("vent", l.wind); p.f("pres", branches); p.f("tour", turn % 16);
         GLES20.glUniform4fv(p.uniform("lamp"), 4, near4, 0);
         p.m("versOmbre", cast); p.f("force", castForce);
         GLES20.glUniform4fv(p.uniform("socle"), 3, nearPlot, 0);
@@ -869,11 +1018,8 @@ final class World {
         body(p);
         p.v2("off", 0, 0);
         buildings(m, c, mood, mirror ? 160 : 320);
-        GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, bufBirds);
-        body(p);
-        GLES20.glBindBuffer(GLES20.GL_ELEMENT_ARRAY_BUFFER, bufBirdIdx);
-        GLES20.glDrawElements(GLES20.GL_TRIANGLES, birdCount, GLES20.GL_UNSIGNED_SHORT, 0);
-        done(p, "pos", "nor", "col");
+        if (mirror || !weaves) flockMesh(p);
+        else done(p, "pos", "nor", "col");
 
         if (!mirror && (seesLake || seesSea)) {
             p = use("eau", m, c, clip);
@@ -919,7 +1065,7 @@ final class World {
         boolean rain = l.rain > 0;
         Prog p = progs.get("flocon");
         GLES20.glUseProgram(p.id);
-        p.m("vp", vp); p.v3("cam", flight.cam);
+        p.m("vp", clean); p.v3("cam", flight.cam);
         p.f("t", clock + 50); p.f("ph", h * .5f * Flight.FOCAL); p.f("rain", rain ? 1 : 0); p.f("vent", l.drift);
         float g = (float) Math.pow(Math.min(1, (l.amb[0] + l.amb[1] + l.amb[2]) / 3 * 1.6f + .05f), 1 / 2.2);
         GLES20.glUniform3f(p.uniform("k"), g * .95f, g * .98f, g);

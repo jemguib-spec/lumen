@@ -5,7 +5,7 @@ const { chromium } = require('playwright'), fs = require('fs'), path = require('
 const [w, h, dir, aa] = process.argv.slice(2);
 function page(w, h, aa) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; document.body.appendChild(c);
-  const gl = c.getContext('webgl', { antialias: aa, preserveDrawingBuffer: true, alpha: false }), o = { 0: null }, fin = gl.getExtension('EXT_texture_filter_anisotropic'), loc = {};
+  const gl = c.getContext('webgl2', { antialias: aa, preserveDrawingBuffer: true, alpha: false }), o = { 0: null }, fin = gl.getExtension('EXT_texture_filter_anisotropic'), loc = {};
   const bytes = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
   const errs = [];
   const f = {

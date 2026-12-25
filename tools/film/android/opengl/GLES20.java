@@ -13,6 +13,7 @@ public class GLES20 {
     public static final int GL_STATIC_DRAW = 35044, GL_TEXTURE0 = 33984, GL_TEXTURE_2D = 3553, GL_TEXTURE_MAG_FILTER = 10240, GL_TEXTURE_MIN_FILTER = 10241;
     public static final int GL_TEXTURE_WRAP_S = 10242, GL_TEXTURE_WRAP_T = 10243, GL_TRIANGLES = 4, GL_UNPACK_ALIGNMENT = 3317, GL_UNSIGNED_BYTE = 5121;
     public static final int GL_UNSIGNED_SHORT = 5123, GL_VERTEX_SHADER = 35633, GL_ZERO = 0;
+    public static final int GL_VERSION = 7938, GL_DEPTH_COMPONENT = 6402, GL_UNSIGNED_INT = 5125, GL_FRAMEBUFFER_COMPLETE = 36053;
     public static final StringBuilder out = new StringBuilder(1 << 20);
     private static int next = 1;
     private static final Map<Integer, String> src = new HashMap<>();
@@ -42,7 +43,9 @@ public class GLES20 {
     public static void glGetProgramiv(int s, int n, int[] a, int o) { a[o] = 1; }
     public static String glGetShaderInfoLog(int s) { return ""; }
     public static String glGetProgramInfoLog(int s) { return ""; }
-    public static String glGetString(int n) { return "GL_EXT_texture_filter_anisotropic"; }
+    public static int glCheckFramebufferStatus(int t) { return GL_FRAMEBUFFER_COMPLETE; }
+    public static void glReadPixels(int x, int y, int w, int h, int f, int t, Buffer b) { }
+    public static String glGetString(int n) { return n == GL_VERSION ? (Boolean.getBoolean("es2") ? "OpenGL ES 2.0" : "OpenGL ES 3.0") : "GL_EXT_texture_filter_anisotropic"; }
     public static int glGetError() { return 0; }
     private static int place(int p, String n, String kind) {
         String k = p + kind + n;

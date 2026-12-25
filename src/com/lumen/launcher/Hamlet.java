@@ -34,7 +34,7 @@ final class Hamlet {
     private static final float WOOD = 0, STONE = .1f, SHINGLE = .2f;
     private static final float[] LOG = {.125f, .070f, .038f, WOOD}, BEAM = {.070f, .040f, .024f, WOOD}, DARK = {.045f, .028f, .020f, WOOD}, GREY = {.150f, .125f, .100f, WOOD}, PILE = {.085f, .068f, .054f, WOOD},
             ROCK = {.165f, .155f, .145f, STONE}, ROOF = {.082f, .066f, .056f, SHINGLE}, SHUTTER = {.055f, .085f, .062f, WOOD}, FRAME = {.21f, .165f, .115f, WOOD},
-            CHALK = {.55f, .54f, .51f, STONE}, RED = {.36f, .055f, .04f, STONE}, FIR = {.012f, .026f, .016f, SHINGLE}, LEAF = {.030f, .055f, .018f, SHINGLE}, BLOOM = {.36f, .045f, .040f, SHINGLE}, REED = {.10f, .105f, .040f, SHINGLE};
+            CHALK = {.55f, .54f, .51f, STONE}, RED = {.36f, .055f, .04f, STONE}, FIR = {.012f, .026f, .016f, .24f}, LEAF = {.030f, .055f, .018f, SHINGLE}, BLOOM = {.36f, .045f, .040f, SHINGLE}, REED = {.10f, .105f, .040f, SHINGLE};
 
     Hamlet(float lake, Ground ground) { this.lake = lake; this.ground = ground; }
 

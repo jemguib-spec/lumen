@@ -50,6 +50,8 @@ float portee3(vec3 p, float biais) {
           + dot(w, vec3(lu(i + vec2(0., 2. * e), s.z), lu(i + vec2(e, 2. * e), s.z), lu(i + vec2(2. * e, 2. * e), s.z))) * f.y;
   return 1. - (1. - a * .25) * bord * force;
 }
+// l'image finale est plus fine que chaque passe : les textures gardent les détails d'un cran de plus
+vec4 net(sampler2D t, vec2 u) { return texture2D(t, u, -.7); }
 float ombre(sampler2D hor, vec2 u, float bas) { return smoothstep(-.03, .05, lum.y - texture2D(hor, u).r * 2. - bas); }
 
 //== terrain.vert
@@ -66,21 +68,21 @@ uniform float clip, eauY, portee;
 void main() {
   if (P.y < clip) discard;
   vec2 u = P.xz / 6144.;
-  vec4 a = texture2D(pente, u); vec3 s = texture2D(sol, u).rgb;
+  vec4 a = net(pente, u); vec3 s = net(sol, u).rgb;
   float L = length(P - cam);
   vec3 n; n.xz = a.rg * 2. - 1.; n.y = sqrt(max(1. - dot(n.xz, n.xz), .02));
   vec3 w = pow(abs(n), vec3(4.)); w /= w.x + w.y + w.z;
-  vec3 gx = texture2D(grain, P.zy / 46.).rgb, gz = texture2D(grain, P.xy / 46.).rgb, gy = texture2D(grain, P.xz / 46.).rgb;
-  vec3 far = texture2D(grain, (P.xz + P.y * vec2(.5, .8)) / 260.).rgb;
+  vec3 gx = net(grain, P.zy / 46.).rgb, gz = net(grain, P.xy / 46.).rgb, gy = net(grain, P.xz / 46.).rgb;
+  vec3 far = net(grain, (P.xz + P.y * vec2(.5, .8)) / 260.).rgb;
   vec3 g = gx * w.x + gz * w.z + gy * w.y;
-  vec3 t1 = texture2D(tapis, P.xz / 38.).rgb, t3 = texture2D(tapis, P.xz / 420.).rgb;
+  vec3 t1 = net(tapis, P.xz / 38.).rgb, t3 = net(tapis, P.xz / 420.).rgb;
   float near = 0.; vec3 g2 = vec3(.5), t2 = vec3(.5), gx2 = vec3(.5), gz2 = vec3(.5);
 #ifdef PRES
   near = 1. - smoothstep(40., 420., L);
-  gx2 = texture2D(grain, P.zy / 9.1).rgb; gz2 = texture2D(grain, P.xy / 9.1).rgb; t2 = texture2D(tapis, P.xz / 7.3).rgb;
+  gx2 = net(grain, P.zy / 9.1).rgb; gz2 = net(grain, P.xy / 9.1).rgb; t2 = net(tapis, P.xz / 7.3).rgb;
   g2 = gx2 * w.x + gz2 * w.z + gy * w.y;
 #endif
-  float recul = smoothstep(500., 1500., L); vec3 loin3 = texture2D(grain, (P.xz * .7 + P.y * vec2(.3, 1.1)) / 1150.).rgb;
+  float recul = smoothstep(500., 1500., L); vec3 loin3 = net(grain, (P.xz * .7 + P.y * vec2(.3, 1.1)) / 1150.).rgb;
   float rockB = (g.b - .5) * 1.5 * (1. - .75 * recul) + (g2.b - .5) * near * 1.2 + (far.b - .5) * 1.1 + (loin3.b - .5) * 1.0;
   // des bancs de roche plus clairs et plus sombres suivent l'altitude
   float banc = sin(P.y * .11 + (t3.g - .5) * 26. + (far.b - .5) * 7.) * .5 + .5;
@@ -90,7 +92,7 @@ void main() {
   rock = mix(rock, vec3(.070, .082, .034) * (.5 + g.b), .60 * smoothstep(.50, .80, n.y + (far.b - .5) * .5) * smoothstep(760., 420., P.y));       // lichens et herbe rase sur les vires
   vec3 grass = mix(vec3(.036, .062, .018), vec3(.118, .132, .044), clamp((t1.g - .3) * 1.3 + (t2.g - .5) * .9 * near, 0., 1.)) * (.65 + .7 * t3.b);
 #ifdef PRES
-  float tout = 1. - smoothstep(12., 95., L); vec3 t4 = texture2D(tapis, P.xz / 1.7).rgb, t5 = texture2D(tapis, P.zx / .61).rgb;
+  float tout = 1. - smoothstep(12., 95., L); vec3 t4 = net(tapis, P.xz / 1.7).rgb, t5 = net(tapis, P.zx / .61).rgb;
   grass *= 1. + tout * ((t4.g - .5) * 1.7 + (t5.g - .5) * 1.3);
 #endif
   grass = mix(grass, grass * vec3(1.45, 1.0, .62), clamp(automne * .75 + (t3.g - .5) * .8, 0., 1.));
@@ -140,16 +142,17 @@ vec3 arbre(vec3 t, vec3 q, float sorte, vec3 P, vec3 n) {
   col = mix(col, mix(vert, roux, clamp(automne * (.55 + .9 * fract(q.z * 3.7 + ton * .4)), 0., 1.)), feuillu);
   vec3 ecorce = mix(mix(vec3(.026, .019, .014), vec3(.048, .040, .033), feuillu), vec3(.26, .245, .22), bouleau * smoothstep(.70, .30, q.y)) * (.35 + 1.3 * t.r);
   col = mix(col, ecorce, bois);
-  col *= mix(mix(.45, 1.12, q.y), mix(.75, 1.08, q.y), feuillu);
+  col *= mix(mix(.40, 1.12, q.y), mix(.50, 1.12, q.y), feuillu);
   float sn = texture2D(sol, u).g;
   col = mix(col, vec3(.72, .77, .84), clamp(smoothstep(.22, .85, t.b) * smoothstep(.2, .7, sn + hiver) * .72 + hiver * t.r * .05 * (1. - bois), 0., 1.));
   float sh = ombre(hor, u, (1. - q.y) * .05); if (distance(P, cam) < 260.) sh *= mix(1., portee3(P + lum * 2.4, .5), .85);
   float thru = pow(max(dot(normalize(P - cam), lum), 0.), 4.) * (1. - bois) * (.4 + .8 * feuillu);
-  vec3 c = col * (lumCol * sh * (max(dot(n, lum), 0.) * 1.05 + .10 + thru * t.r) + amb * (.42 + .62 * q.y) * (1. + eclair) + lampes(P, n) * .8);
+  vec3 c = col * (lumCol * sh * (max(dot(n, lum), 0.) * 1.05 + .10 + thru * t.r) + amb * (.20 + .80 * q.y) * (1. + eclair) + lampes(P, n) * .8);
   return film(haze(c, P));
 }
 // de près, l'arbre cède la place à ses vraies branches, point par point
-float tamis(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
+uniform float tour;
+float tamis(vec2 p) { p += 5.588238 * tour; return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
 
 //== arbre.vert
 attribute vec3 pos; attribute vec4 inf;      // x, altitude, z ; taille, variante, coin
@@ -171,7 +174,7 @@ varying vec3 P; varying vec2 uv; varying vec4 q; varying float fade;
 uniform sampler2D fiches;
 void main() {
   if (P.y < clip) discard;
-  vec4 t = texture2D(fiches, uv, -1.);
+  vec4 t = texture2D(fiches, uv, -1.5);
   if (t.a < mix(.70, .36, fade) || smoothstep(pres - 8., pres, distance(cam.xz, P.xz)) < tamis(gl_FragCoord.xy)) discard;
   vec2 d = normalize(cam.xz - P.xz); vec3 r = vec3(-d.y, 0., d.x);
   gl_FragColor = vec4(arbre(t.rgb, q.xyz, q.w, P, normalize(r * (q.x * 1.3) + vec3(d.x, 0., d.y) * .6 + vec3(0., .25 + .5 * q.y, 0.))), 1.);
@@ -197,7 +200,7 @@ uniform sampler2D feuillage; uniform float feuilles, sorte;
 vec4 point() {
   if (m > .5) {
     if (sorte > 3.5 && fract(m) * 1.11 > feuilles) return vec4(0.);
-    vec4 t = texture2D(feuillage, uv, -.8); float dedans = smoothstep(.0, mix(.24 * (1.08 - q.y), .30, step(3.5, sorte)), q.z);
+    vec4 t = texture2D(feuillage, uv, -1.4); float dedans = smoothstep(.0, mix(.24 * (1.08 - q.y), .30, step(3.5, sorte)), q.z);
     // chaque touffe a sa lumière : le dessus prend le ciel, le dedans reste sombre
     return vec4(t.r * mix(.42, 1.12, dedans) * mix(1., (.55 + .55 * fract(m * 7.3)) * (.80 + .30 * normalize(N).y), .35 + .5 * step(3.5, sorte)), t.g * .55, t.b, t.a);
   }
@@ -310,20 +313,26 @@ void main() { P = pos + vec3(off.x, 0., off.y); N = nor; K = col; gl_Position = 
 //== objet.frag
 varying vec3 P, N; varying vec4 K;
 uniform sampler2D hor, grain; uniform float clip;
+#ifdef OISEAU
+uniform sampler2D profondeur; uniform vec2 taille;
+#endif
 void main() {
+#ifdef OISEAU
+  if (texture2D(profondeur, gl_FragCoord.xy / taille).r < gl_FragCoord.z - .00002) discard;      // derrière une branche, un toit
+#endif
   if (P.y < clip) discard;
   vec3 n = normalize(N), v = normalize(P - cam); if (dot(n, v) > 0.) n = -n;
   float sh = ombre(hor, P.xz / 6144., 0.), al = K.a, L = distance(P, cam), pres = 1. - smoothstep(25., 160., L); vec3 col = K.rgb, c;
   float plume = step(.28, al), pierre = step(.05, al) * step(al, .15);
   vec3 w = abs(n); w /= w.x + w.y + w.z;
-  vec3 g = texture2D(grain, P.zy / 3.1).rgb * w.x + texture2D(grain, P.xy / 3.1).rgb * w.z + texture2D(grain, P.xz / 3.1).rgb * w.y;
+  vec3 g = net(grain, P.zy / 3.1).rgb * w.x + net(grain, P.xy / 3.1).rgb * w.z + net(grain, P.xz / 3.1).rgb * w.y;
   // le bois : des veines dans le sens du rondin ; la pierre : un grain et des creux
   vec2 fil = mix(vec2(P.y, (P.x + P.z) * .06), vec2(P.x * .5 + P.z, (P.x - P.z) * .05), step(.75, w.y));
-  float bois = texture2D(tapis, fil * vec2(.9, .9)).g + (texture2D(tapis, fil * vec2(4.6, 2.2)).b - .5) * 1.5 * pres;
+  float bois = net(tapis, fil * vec2(.9, .9)).g + (net(tapis, fil * vec2(4.6, 2.2)).b - .5) * 1.5 * pres;
   if (plume < .5) { col *= mix(.55 + .85 * bois, .70 + .75 * (g.b - .25), pierre); n = normalize(n + (g - .5) * mix(.18, .75, pierre) * pres * vec3(1., 0., 1.)); }
-  if (al < .28) col = mix(col, vec3(.80, .84, .90), hiver * smoothstep(.42, .72, n.y));
+  if (al < .28) col = mix(col, vec3(.80, .84, .90), hiver * smoothstep(.42, .72, n.y) * (al > .22 ? .30 : 1.));
   if (al > 1.5) {       // une vitre : la lampe derrière, le ciel dessus
-    float feu = al - 1.; vec3 chaud = col * feu * (.78 + .5 * texture2D(tapis, vec2(P.x + P.z, P.y) * .23).g);
+    float feu = al - 1.; vec3 chaud = col * feu * (.78 + .5 * net(tapis, vec2(P.x + P.z, P.y) * .23).g);
     c = mix(vec3(.02, .025, .03), chaud, lit) + skyBase(reflect(v, n)) * (.05 + .5 * pow(1. - abs(dot(n, v)), 4.));
   } else {
     float back = pow(max(dot(v, lum), 0.), 3.) * .35 * al * plume;
@@ -388,9 +397,29 @@ void main() { float r = length(gl_PointCoord - .5) * 2.; float c = rain > .5 ? 1
 
 //== voile.vert
 attribute vec2 pos; varying vec2 s;
-void main() { s = pos * .5; gl_Position = vec4(pos, 0., 1.); }
+void main() { s = pos; gl_Position = vec4(pos, 0., 1.); }
 
-//== voile.frag
-precision mediump float;
-varying vec2 s;
-void main() { gl_FragColor = vec4(vec3(1. - dot(s, s) * .35), 1.); }
+//== tisse.frag
+// Chaque passe voit le monde décalé d'une fraction de point ; tissées ensemble, elles donnent une image bien plus fine.
+precision highp float;
+varying vec2 s; uniform sampler2D scene, profondeur, avant; uniform mat4 retour; uniform vec2 passe, sortie, pas; uniform float neuf;
+void main() {
+  vec2 e = 1. / passe, q = (s * .5 + .5) * passe + pas, i = (floor(q) + .5) * e, d = (q - floor(q) - .5) * sortie * e;
+  vec3 c = texture2D(scene, i).rgb, a = texture2D(scene, i + vec2(e.x, 0.)).rgb, b = texture2D(scene, i - vec2(e.x, 0.)).rgb, h = texture2D(scene, i + vec2(0., e.y)).rgb, g = texture2D(scene, i - vec2(0., e.y)).rgb;
+  vec4 p = retour * vec4(s, texture2D(profondeur, i).r * 2. - 1., 1.); vec2 u = p.xy / p.w * .5 + .5;      // où ce point était à l'image d'avant
+  vec3 bas = min(c, min(min(a, b), min(h, g))), haut = max(c, max(max(a, b), max(h, g)));
+  vec3 v = clamp(texture2D(avant, u).rgb, bas - .015, haut + .015);
+  float k = max(max(neuf, step(.5, max(abs(u.x - .5), abs(u.y - .5)))), mix(.035, .30, exp(-1.4 * dot(d, d))));
+  gl_FragColor = vec4(mix(v, c, k), 1.);
+}
+
+//== affiche.frag
+precision highp float;
+varying vec2 s; uniform sampler2D scene; uniform vec2 passe; uniform float vif, voile;
+void main() {
+  vec2 u = s * .5 + .5, e = 1. / passe; vec3 c = texture2D(scene, u).rgb;
+  if (vif > 0.) c += (4. * c - texture2D(scene, u + vec2(e.x, 0.)).rgb - texture2D(scene, u - vec2(e.x, 0.)).rgb - texture2D(scene, u + vec2(0., e.y)).rgb - texture2D(scene, u - vec2(0., e.y)).rgb) * vif;
+  // les coins s'assombrissent à peine ; un grain invisible évite les marches dans le ciel
+  c *= 1. - dot(s, s) * .0875 * voile;
+  gl_FragColor = vec4(c + (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 255., 1.);
+}

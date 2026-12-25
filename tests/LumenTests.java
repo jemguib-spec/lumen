@@ -211,6 +211,23 @@ public class LumenTests {
         check("l'oiseau suivi ne quitte presque jamais l'écran (" + out * 100 / frames + " %)", out < frames * .03f);
         check("il se pose une bonne demi-minute près de la maison (" + Math.round(perched * dt) + " s)", perched * dt > 30 && perched * dt < 70);
 
+        short[] tri = Flight.triangles();
+        int most = 0;
+        for (short t : tri) most = Math.max(most, t & 0xFFFF);
+        boolean finite = true;
+        for (int i = 0; i < f.size; i++) finite &= !Float.isNaN(f.mesh[i]) && Math.abs(f.mesh[i]) < 1e5;
+        check("chaque plume a sa place dans le dessin (" + tri.length / 3 + " triangles)", finite && f.size == f.mesh.length && most == f.size / Flight.STRIDE - 1);
+        Flora flora = new Flora();
+        boolean whole = true;
+        for (int k = 0; k < Flora.KINDS; k++) {
+            float top = 0, wide = 0;
+            for (int i = flora.first[k] * Flora.STRIDE; i < (flora.first[k] + flora.count[k]) * Flora.STRIDE; i += Flora.STRIDE) { top = Math.max(top, flora.v[i + 1]); wide = Math.max(wide, Math.abs(flora.v[i])); }
+            whole &= top > .9f && top < 1.07f && wide < (k < 4 ? Flora.NARROW : Flora.WIDE) * 1.15f && flora.count[k] < 12000;
+        }
+        check("les huit arbres tiennent dans leur image", whole);
+        check("feuilles : là en juillet, tombées à Noël, à demi en novembre", FilmLight.leaves(196, false) == 1 && FilmLight.leaves(358, false) == 0 && FilmLight.leaves(318, false) > .2f && FilmLight.leaves(318, false) < .8f);
+        check("et à l'inverse dans l'autre hémisphère", FilmLight.leaves(196, true) == 0 && FilmLight.leaves(20, true) == 1);
+
         FilmLight l = new FilmLight();
         java.util.Calendar cal = new java.util.GregorianCalendar(paris);
         boolean smooth = true, sane = true;

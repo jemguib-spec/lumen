@@ -7,7 +7,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
-import android.graphics.SurfaceTexture;
+import android.graphics.Color;
 import android.opengl.EGL14;
 import android.opengl.EGLConfig;
 import android.opengl.EGLContext;
@@ -20,21 +20,25 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
 import android.view.Choreographer;
-import android.view.TextureView;
+import android.view.Display;
+import android.view.SurfaceHolder;
+import android.view.SurfaceView;
+import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.nio.ByteBuffer;
 import java.util.Calendar;
 
 /**
- * Le vol à l'écran : une vue OpenGL qui dessine le monde Lumen (World) trente fois par seconde, sur son propre fil.
- * Elle mesure ce que chaque image coûte à la TV et ajuste la finesse ; si même la plus légère est trop lourde,
- * elle prévient (Host.tooSlow) et Lumen revient à ses paysages peints. Le vol reprend toujours là où il s'était
- * arrêté.
+ * Le vol à l'écran : le monde Lumen (World) dessiné trente fois par seconde, sur son propre fil et sur son propre plan
+ * d'affichage, à la vraie définition de la dalle (4K), même quand Android dessine ses menus en 1080p. Elle mesure ce que
+ * chaque image coûte à la TV et ajuste la finesse ; si même la plus légère est trop lourde, elle prévient
+ * (Host.tooSlow) et Lumen revient à ses paysages peints. Le vol reprend toujours là où il s'était arrêté.
  */
-final class FilmView extends FrameLayout implements TextureView.SurfaceTextureListener {
+final class FilmView extends FrameLayout implements SurfaceHolder.Callback {
 
     /** Tout est appelé sur le fil principal. */
     interface Host {
@@ -47,8 +51,12 @@ final class FilmView extends FrameLayout implements TextureView.SurfaceTextureLi
         void tooSlow();
     }
 
-    /** Du plus fin au plus léger : part de la définition de l'écran ; les deux derniers allègent aussi forêts et reflets. */
-    private static final float[] SCALE = {1, .84f, .70f, .60f, .50f};
+    /**
+     * Du plus fin au plus léger : finesse de l'image et de chaque passe, en part de la dalle (voir World.weave) ;
+     * les dernières marches allègent aussi forêts et reflets. Sur une dalle 4K, l'image reste en 4K jusqu'à la quatrième.
+     */
+    private static final float[][] SHARP = {{1, .667f, 1}, {1, .5f, 1}, {1, .417f, 0}, {1, .333f, 0}, {.667f, .333f, 0}, {.5f, .333f, 0}, {.5f, .25f, 0}},
+            PLAIN = {{1, 1, 1}, {1, .84f, 1}, {1, .70f, 1}, {1, .60f, 0}, {1, .50f, 0}};
     /** Temps visé pour une image, en ms : il en reste pour l'interface, dessinée par la même puce. Au-delà de SLOW, on renonce. */
     private static final float ROOM = 25, SLOW = 60;
     private static final long GLASS_MS = 20_000, KEEP_MS = 20_000;
@@ -60,13 +68,13 @@ final class FilmView extends FrameLayout implements TextureView.SurfaceTextureLi
     private final Host host;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final boolean small;
-    private final TextureView screen;
-    /** Dernière image vue : elle attend à l'écran pendant que le monde se charge. */
+    private final SurfaceView screen;
+    /** Dernière image vue : elle cache le plan du vol pendant que le monde se charge, puis s'efface. */
     private final ImageView last;
     private Engine engine;
-    /** Surface gardée quand l'accueil est caché : au retour, le vol reprend sans rien recharger. */
-    private SurfaceTexture held;
-    private boolean wanted, shown;
+    private boolean wanted, shown, ready;
+    /** Définition de la dalle. */
+    private final int panelW, panelH;
 
     /** last : dernière image du vol (voir lastImage), ou null. */
     FilmView(Context c, Bitmap last, Host host) {
@@ -75,12 +83,39 @@ final class FilmView extends FrameLayout implements TextureView.SurfaceTextureLi
         small = small(c);
         this.last = new ImageView(c);
         this.last.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        this.last.setBackgroundColor(Color.rgb(8, 11, 18));
         if (last != null) this.last.setImageBitmap(last);
-        addView(this.last, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
-        screen = new TextureView(c);
-        screen.setAlpha(0f);
-        screen.setSurfaceTextureListener(this);
+        int[] p = panel(c);
+        panelW = p[0]; panelH = p[1];
+        screen = new SurfaceView(c);
+        screen.getHolder().setFixedSize(panelW, panelH);
+        screen.getHolder().addCallback(this);
         addView(screen, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+        addView(this.last, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)); // par-dessus : le plan du vol perce la fenêtre
+    }
+
+    /**
+     * La définition de la dalle, 3840 x 2160 au plus. Beaucoup de TV 4K annoncent 1920 x 1080 aux applis, la taille de
+     * leurs menus : la vraie est dans une propriété du système (la même que lit le lecteur vidéo d'Android).
+     */
+    @SuppressWarnings("deprecation")
+    static int[] panel(Context c) {
+        Display d = ((WindowManager) c.getSystemService(Context.WINDOW_SERVICE)).getDefaultDisplay();
+        android.graphics.Point real = new android.graphics.Point();
+        d.getRealSize(real);
+        int w = real.x, h = real.y;
+        if (android.os.Build.VERSION.SDK_INT >= 23) { Display.Mode m = d.getMode(); w = Math.max(w, m.getPhysicalWidth()); h = Math.max(h, m.getPhysicalHeight()); }
+        for (String key : new String[]{"vendor.display-size", "sys.display-size"}) {
+            try {
+                String v = (String) Class.forName("android.os.SystemProperties").getMethod("get", String.class).invoke(null, key);
+                String[] q = v.trim().split("x");
+                if (q.length == 2 && Integer.parseInt(q[0]) > w) { w = Integer.parseInt(q[0]); h = Integer.parseInt(q[1]); }
+            } catch (Throwable ignored) { } // propriété absente ou illisible : on garde ce qu'Android annonce
+        }
+        if (c.getPackageManager().hasSystemFeature("com.sony.dtv.hardware.panel.qfhd")) { w = 3840; h = 2160; }
+        if (small(c) && w > 1920) { h = h * 1920 / w; w = 1920; } // trop peu de mémoire pour des images 4K
+        if (w > 3840) { h = h * 3840 / w; w = 3840; }
+        return new int[]{w, h};
     }
 
     private static SharedPreferences memory(Context c) { return c.getSharedPreferences("lumen_vol", Context.MODE_PRIVATE); }
@@ -144,8 +179,6 @@ final class FilmView extends FrameLayout implements TextureView.SurfaceTextureLi
         @Override public void run() {
             if (wanted) return;
             end();
-            shown = false;
-            screen.setAlpha(0f);
         }
     };
 
@@ -166,9 +199,8 @@ final class FilmView extends FrameLayout implements TextureView.SurfaceTextureLi
     void refresh() { if (engine != null) engine.look(host.still(), host.mood()); }
 
     private void begin() {
-        SurfaceTexture st = screen.getSurfaceTexture();
-        if (st == null || screen.getWidth() == 0) return; // onSurfaceTextureAvailable nous rappellera
-        engine = new Engine(st, screen.getWidth(), screen.getHeight());
+        if (!ready) return; // surfaceChanged nous rappellera
+        engine = new Engine(screen.getHolder());
         engine.look(host.still(), host.mood());
         engine.begin();
     }
@@ -176,29 +208,40 @@ final class FilmView extends FrameLayout implements TextureView.SurfaceTextureLi
     private void end() {
         if (engine != null) engine.end();
         engine = null;
-        if (held != null) held.release();
-        held = null;
+        cover();
+    }
+
+    /** Remet la dernière image devant le vol. */
+    private void cover() {
+        shown = false;
+        last.animate().cancel();
+        last.setAlpha(1f);
+        last.setVisibility(VISIBLE);
     }
 
     /** Garde la dernière image, à l'écran et sur le disque, pour le prochain chargement. */
     private void remember() {
         if (!shown) return;
-        final Bitmap b;
-        try { b = screen.getBitmap(960, 540); } catch (Throwable e) { return; } // mémoire : on garde la précédente
-        if (b == null) return;
-        last.setImageBitmap(b);
-        final File f = file(getContext());
-        new Thread(new Runnable() {
-            @Override public void run() {
-                File part = new File(f.getPath() + ".tmp");
-                try {
-                    FileOutputStream o = new FileOutputStream(part);
-                    try { b.compress(Bitmap.CompressFormat.JPEG, 88, o); } finally { o.close(); }
-                    if (!part.renameTo(f)) part.delete();
-                } catch (Exception e) { part.delete(); }
+        engine.shot(960, 540, new Shot() {
+            @Override public void taken(final Bitmap b) {
+                last.setImageBitmap(b);
+                final File f = file(getContext());
+                new Thread(new Runnable() {
+                    @Override public void run() {
+                        File part = new File(f.getPath() + ".tmp");
+                        try {
+                            FileOutputStream o = new FileOutputStream(part);
+                            try { b.compress(Bitmap.CompressFormat.JPEG, 88, o); } finally { o.close(); }
+                            if (!part.renameTo(f)) part.delete();
+                        } catch (Exception e) { part.delete(); }
+                    }
+                }, "lumen-vol-image").start();
             }
-        }, "lumen-vol-image").start();
+        });
     }
+
+    /** Une petite copie de l'image, rendue sur le fil principal. */
+    private interface Shot { void taken(Bitmap b); }
 
     /** Le verre de l'interface suit le paysage, de loin. */
     private final Runnable glass = new Runnable() {
@@ -210,36 +253,30 @@ final class FilmView extends FrameLayout implements TextureView.SurfaceTextureLi
     };
 
     private void glassNow() {
-        try {
-            Bitmap b = screen.getBitmap(320, 180);
-            if (b != null) host.glass(b);
-        } catch (Throwable ignored) { } // mémoire : le verre garde ses couleurs
+        if (engine != null) engine.shot(320, 180, new Shot() { @Override public void taken(Bitmap b) { if (wanted) host.glass(b); } });
     }
 
-    @Override public void onSurfaceTextureAvailable(SurfaceTexture st, int w, int h) {
-        if (held != null && engine != null) { // retour à l'accueil : on rend sa surface à la vue
-            screen.setSurfaceTexture(held);
-            held = null;
-        } else if (wanted && engine == null) begin();
+    @Override public void surfaceCreated(SurfaceHolder s) { }
+
+    @Override public void surfaceChanged(SurfaceHolder s, int format, int w, int h) {
+        ready = true;
+        if (engine != null) engine.surface(true); // retour à l'accueil : le monde est resté chargé
+        else if (wanted) begin();
     }
 
-    @Override public void onSurfaceTextureSizeChanged(SurfaceTexture st, int w, int h) {
-        if (engine == null || w == engine.viewW && h == engine.viewH) return;
-        end();
-        if (wanted) begin();
+    /** Le plan disparaît dès le retour de cette méthode : le fil de dessin doit l'avoir lâché avant. */
+    @Override public void surfaceDestroyed(SurfaceHolder s) {
+        ready = false;
+        if (engine != null) engine.surface(false);
+        cover();
     }
 
-    @Override public boolean onSurfaceTextureDestroyed(SurfaceTexture st) {
-        if (engine == null) return true;
-        held = st;
-        return false;
-    }
-
-    @Override public void onSurfaceTextureUpdated(SurfaceTexture st) {
-        if (shown || engine == null || !wanted) return;
+    /** Une première image est prête sur le plan du vol : la photo qui le cachait s'efface. */
+    private void arrived(Engine e) {
+        if (shown || engine != e || !wanted || !ready) return;
         shown = true;
-        screen.animate().alpha(1f).setDuration(1200).withEndAction(new Runnable() {
-            @Override public void run() { if (shown && wanted) glassNow(); }
+        last.animate().alpha(0f).setDuration(1200).withEndAction(new Runnable() {
+            @Override public void run() { if (shown) { last.setVisibility(INVISIBLE); if (wanted) glassNow(); } }
         }).start();
     }
 
@@ -266,14 +303,14 @@ final class FilmView extends FrameLayout implements TextureView.SurfaceTextureLi
     // ------------------------------------------------------------------ le fil de dessin
 
     private final class Engine implements Choreographer.FrameCallback {
-        private final SurfaceTexture texture;
-        final int viewW, viewH;
-        private final int fullW, fullH;
+        private final SurfaceHolder holder;
+        private final float[][] steps = panelH > 1200 ? SHARP : PLAIN;
         private final HandlerThread thread = new HandlerThread("lumen-vol", android.os.Process.THREAD_PRIORITY_DISPLAY);
         private Handler h;
         private EGLDisplay display = EGL14.EGL_NO_DISPLAY;
         private EGLContext context = EGL14.EGL_NO_CONTEXT;
-        private EGLSurface surface = EGL14.EGL_NO_SURFACE;
+        /** Le plan du vol, ou rien ; idle garde le monde chargé quand il n'y a plus de plan. */
+        private EGLSurface surface = EGL14.EGL_NO_SURFACE, idle = EGL14.EGL_NO_SURFACE;
         private EGLConfig config;
         private World world;
         private final FilmLight light = new FilmLight();
@@ -284,7 +321,7 @@ final class FilmView extends FrameLayout implements TextureView.SurfaceTextureLi
         volatile String report = "chargement";
         private Choreographer clock;
         private boolean ticking, told;
-        private int w, h2, level, frame, slowRuns, fastRuns, drawn;
+        private int level, frame, since, slowRuns, fastRuns, drawn;
         private long before, second;
         private float cost, tau, speed = 1;
         private double t = 100;
@@ -293,7 +330,11 @@ final class FilmView extends FrameLayout implements TextureView.SurfaceTextureLi
         private float shadeAz = 99;
         private volatile boolean shading;
 
-        Engine(SurfaceTexture st, int w, int h) { texture = st; viewW = w; viewH = h; fullW = Math.min(1920, w); fullH = Math.round(h * (fullW / (float) w)); }
+        Engine(SurfaceHolder h) { holder = h; }
+
+        private int sharp() { return Math.round(panelH * steps[level][0] / 4) * 4; }
+        private int pass() { return Math.round(panelH * steps[level][1] / 4) * 4; }
+        private String finesse() { return panelW + "x" + panelH + ", image " + sharp() + ", passes " + pass(); }
 
         void look(Light still, Mood mood) { this.still = still; this.mood = mood; }
 
@@ -307,7 +348,7 @@ final class FilmView extends FrameLayout implements TextureView.SurfaceTextureLi
                         SharedPreferences p = memory(getContext());
                         p.edit().putInt(KEY_TRY, p.getInt(KEY_TRY, 0) + 1).commit(); // effacé dès que le vol tourne
                         tau = p.getFloat(KEY_TAU, 20);
-                        level = Math.max(0, Math.min(SCALE.length - 1, p.getInt(KEY_LEVEL, small ? 3 : 0)));
+                        level = Math.max(0, Math.min(steps.length - 1, p.getInt(KEY_LEVEL, small ? 3 : 1)));
                         open();
                         world = new World(getContext(), small);
                         if (tau < 0 || tau >= world.flight.lap) tau = 20;
@@ -319,7 +360,7 @@ final class FilmView extends FrameLayout implements TextureView.SurfaceTextureLi
                         failed(Engine.this, String.valueOf(e.getMessage() == null ? e : e.getMessage()), false);
                         return;
                     }
-                    Log.i("Lumen", "paysage: vol prêt en " + (SystemClock.uptimeMillis() - from) + " ms, " + w + "x" + h2 + (small ? ", petite TV" : "")); // lu par tools/smoke.sh
+                    Log.i("Lumen", "paysage: vol prêt en " + (SystemClock.uptimeMillis() - from) + " ms, " + finesse() + (small ? ", petite TV" : "")); // lu par tools/smoke.sh
                     clock = Choreographer.getInstance();
                     before = 0;
                     tick();
@@ -330,6 +371,37 @@ final class FilmView extends FrameLayout implements TextureView.SurfaceTextureLi
         void pause(final boolean on) {
             paused = on;
             h.post(new Runnable() { @Override public void run() { if (on) save(); else if (!ticking) { before = 0; tick(); } } });
+        }
+
+        /** Le plan d'affichage est là, ou s'en va : au retour, plus rien n'est dessiné dessus. */
+        void surface(final boolean there) {
+            final java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
+            if (!h.post(new Runnable() {
+                @Override public void run() {
+                    try {
+                        if (display == EGL14.EGL_NO_DISPLAY) return;
+                        closeSurface();
+                        if (there) { openSurface(); since = 0; before = 0; tick(); }
+                    } catch (Throwable e) { ended = true; close(); failed(Engine.this, "plan refusé : " + e.getMessage(), true); }
+                    finally { done.countDown(); }
+                }
+            })) return;
+            if (!there) try { done.await(2, java.util.concurrent.TimeUnit.SECONDS); } catch (InterruptedException ignored) { }
+        }
+
+        void shot(final int w, final int h, final Shot to) {
+            this.h.post(new Runnable() {
+                @Override public void run() {
+                    try {
+                        ByteBuffer px = world == null || EGL14.eglGetCurrentContext() == EGL14.EGL_NO_CONTEXT ? null : world.shot(w, h);
+                        if (px == null) return;
+                        int[] c = new int[w * h];
+                        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { int i = ((h - 1 - y) * w + x) * 4; c[y * w + x] = 0xFF000000 | (px.get(i) & 255) << 16 | (px.get(i + 1) & 255) << 8 | px.get(i + 2) & 255; }
+                        final Bitmap b = Bitmap.createBitmap(c, w, h, Bitmap.Config.ARGB_8888);
+                        ui.post(new Runnable() { @Override public void run() { to.taken(b); } });
+                    } catch (Throwable ignored) { } // mémoire : on garde la précédente
+                }
+            });
         }
 
         void end() {
@@ -381,18 +453,19 @@ final class FilmView extends FrameLayout implements TextureView.SurfaceTextureLi
             v.flight.bats = m.event == Mood.HALLOWEEN;
             v.flight.at(tau, t);
             long from = System.nanoTime();
-            v.frame(light, m, t, w, h2, level < 3);
+            v.frame(light, m, t, panelW, panelH, sharp(), pass(), steps[level][2] > 0);
             boolean measure = frame % (cost > ROOM * 2 ? 3 : 12) == 0;
             if (measure) GLES20.glFinish(); // attend la puce : c'est le vrai coût de l'image
             float ms = (System.nanoTime() - from) / 1e6f;
             if (!EGL14.eglSwapBuffers(display, surface)) throw new IllegalStateException("EGL " + EGL14.eglGetError());
             frame++;
             drawn++;
+            if (++since == 3) ui.post(new Runnable() { @Override public void run() { arrived(Engine.this); } });
             if (measure && frame > 20) adapt(ms);
             if (frame == 60) memory(getContext()).edit().putInt(KEY_TRY, 0).apply();
             long now = SystemClock.uptimeMillis();
             if (now - second >= 1000) {
-                if (second != 0) report = w + "x" + h2 + ", " + Math.round(drawn * 1000f / (now - second)) + " i/s, " + Math.round(cost) + " ms";
+                if (second != 0) report = finesse() + ", " + Math.round(drawn * 1000f / (now - second)) + " i/s, " + Math.round(cost) + " ms";
                 if (frame > 300 && !told) { told = true; Log.i("Lumen", "vol: " + report); }
                 second = now;
                 drawn = 0;
@@ -403,23 +476,24 @@ final class FilmView extends FrameLayout implements TextureView.SurfaceTextureLi
         private void adapt(float ms) {
             cost = cost == 0 ? ms : cost * .6f + ms * .4f;
             if (cost > ROOM) { slowRuns++; fastRuns = 0; }
-            else { slowRuns = 0; fastRuns = level > 0 && cost * SCALE[level - 1] * SCALE[level - 1] / (SCALE[level] * SCALE[level]) < ROOM * .62f ? fastRuns + 1 : 0; }
+            else { slowRuns = 0; fastRuns = level > 0 && cost * weight(level - 1) / weight(level) < ROOM * .72f ? fastRuns + 1 : 0; }
             if (slowRuns >= 4) {
                 slowRuns = 0;
-                if (level < SCALE.length - 1) { level = cost > ROOM * 3 ? SCALE.length - 1 : level + 1; resize(); }
+                if (level < steps.length - 1) { level = cost > ROOM * 3 ? steps.length - 1 : level + 1; resized(); }
                 else if (cost > SLOW) { ended = true; close(); memory(getContext()).edit().putInt(KEY_OFF, version(getContext())).putInt(KEY_TRY, 0).apply(); failed(this, "trop lent, " + Math.round(cost) + " ms par image", false); }
             } else if (fastRuns >= 40) { // une bonne quinzaine de secondes de marge : on ne change pas d'avis sans cesse
                 fastRuns = 0;
                 level--;
-                resize();
+                resized();
             }
         }
 
-        private void resize() {
+        /** Ce que pèse une marche : tous les points des passes, et un peu ceux de l'image finie. */
+        private float weight(int i) { return steps[i][1] * steps[i][1] + .22f * steps[i][0] * steps[i][0]; }
+
+        private void resized() {
             cost = 0;
-            closeSurface();
-            openSurface();
-            Log.i("Lumen", "vol: finesse " + w + "x" + h2);
+            Log.i("Lumen", "vol: finesse " + finesse());
         }
 
         /** L'ombre des montagnes suit le soleil : une nouvelle carte tous les deux degrés, calculée sans gêner le dessin. */
@@ -442,37 +516,38 @@ final class FilmView extends FrameLayout implements TextureView.SurfaceTextureLi
             display = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY);
             int[] v = new int[2];
             if (!EGL14.eglInitialize(display, v, 0, v, 1)) throw new IllegalStateException("EGL absent");
-            config = config(small ? 2 : 4);
-            if (config == null) config = config(0);
-            if (config == null) throw new IllegalStateException("aucun format d'image");
-            context = EGL14.eglCreateContext(display, config, EGL14.EGL_NO_CONTEXT, new int[]{EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, EGL14.EGL_NONE}, 0);
-            if (context == null || context == EGL14.EGL_NO_CONTEXT) throw new IllegalStateException("OpenGL ES 2 refusé");
+            for (int gl = 3; gl >= 2 && context == EGL14.EGL_NO_CONTEXT; gl--) { // la version 3 sait tisser les passes ; la 2 dessine d'un trait
+                config = config(gl, small ? 0 : 4);
+                if (config == null) config = config(gl, 0);
+                if (config == null) continue;
+                context = EGL14.eglCreateContext(display, config, EGL14.EGL_NO_CONTEXT, new int[]{EGL14.EGL_CONTEXT_CLIENT_VERSION, gl, EGL14.EGL_NONE}, 0);
+                if (context == null) context = EGL14.EGL_NO_CONTEXT;
+            }
+            if (context == EGL14.EGL_NO_CONTEXT) throw new IllegalStateException("OpenGL ES refusé");
+            idle = EGL14.eglCreatePbufferSurface(display, config, new int[]{EGL14.EGL_WIDTH, 1, EGL14.EGL_HEIGHT, 1, EGL14.EGL_NONE}, 0);
             openSurface();
             int[] range = new int[2], bits = new int[1];
             GLES20.glGetShaderPrecisionFormat(GLES20.GL_FRAGMENT_SHADER, GLES20.GL_HIGH_FLOAT, range, 0, bits, 0);
             if (bits[0] < 16) throw new IllegalStateException("calculs trop peu précis"); // vieilles puces : tout tremblerait
         }
 
-        private EGLConfig config(int samples) {
-            int[] want = {EGL14.EGL_RENDERABLE_TYPE, EGL14.EGL_OPENGL_ES2_BIT, EGL14.EGL_SURFACE_TYPE, EGL14.EGL_WINDOW_BIT, EGL14.EGL_RED_SIZE, 8, EGL14.EGL_GREEN_SIZE, 8, EGL14.EGL_BLUE_SIZE, 8,
-                    EGL14.EGL_DEPTH_SIZE, 24, EGL14.EGL_SAMPLE_BUFFERS, samples > 0 ? 1 : 0, EGL14.EGL_SAMPLES, samples, EGL14.EGL_NONE};
+        private EGLConfig config(int gl, int samples) {
+            int[] want = {EGL14.EGL_RENDERABLE_TYPE, gl == 3 ? 0x40 : EGL14.EGL_OPENGL_ES2_BIT, EGL14.EGL_SURFACE_TYPE, EGL14.EGL_WINDOW_BIT | EGL14.EGL_PBUFFER_BIT, EGL14.EGL_RED_SIZE, 8, EGL14.EGL_GREEN_SIZE, 8, EGL14.EGL_BLUE_SIZE, 8,
+                    EGL14.EGL_DEPTH_SIZE, 16, EGL14.EGL_SAMPLE_BUFFERS, samples > 0 ? 1 : 0, EGL14.EGL_SAMPLES, samples, EGL14.EGL_NONE};
             EGLConfig[] c = new EGLConfig[1];
             int[] n = new int[1];
             return EGL14.eglChooseConfig(display, want, 0, c, 0, 1, n, 0) && n[0] > 0 ? c[0] : null;
         }
 
         private void openSurface() {
-            w = Math.round(fullW * SCALE[level] / 8) * 8;
-            h2 = Math.round(w * fullH / (float) fullW);
-            texture.setDefaultBufferSize(w, h2);
-            surface = EGL14.eglCreateWindowSurface(display, config, texture, new int[]{EGL14.EGL_NONE}, 0);
+            surface = EGL14.eglCreateWindowSurface(display, config, holder.getSurface(), new int[]{EGL14.EGL_NONE}, 0);
             if (surface == null || surface == EGL14.EGL_NO_SURFACE) throw new IllegalStateException("surface refusée");
             if (!EGL14.eglMakeCurrent(display, surface, surface, context)) throw new IllegalStateException("EGL " + EGL14.eglGetError());
             EGL14.eglSwapInterval(display, 0); // si l'écran ne prend pas l'image, on passe à la suivante sans attendre
         }
 
         private void closeSurface() {
-            EGL14.eglMakeCurrent(display, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT);
+            if (idle == null || idle == EGL14.EGL_NO_SURFACE || !EGL14.eglMakeCurrent(display, idle, idle, context)) EGL14.eglMakeCurrent(display, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT);
             if (surface != EGL14.EGL_NO_SURFACE) EGL14.eglDestroySurface(display, surface);
             surface = EGL14.EGL_NO_SURFACE;
         }
@@ -482,6 +557,9 @@ final class FilmView extends FrameLayout implements TextureView.SurfaceTextureLi
             world = null;
             if (display == EGL14.EGL_NO_DISPLAY) return;
             closeSurface();
+            EGL14.eglMakeCurrent(display, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT);
+            if (idle != null && idle != EGL14.EGL_NO_SURFACE) EGL14.eglDestroySurface(display, idle);
+            idle = EGL14.EGL_NO_SURFACE;
             if (context != EGL14.EGL_NO_CONTEXT) EGL14.eglDestroyContext(display, context);
             context = EGL14.EGL_NO_CONTEXT;
             display = EGL14.EGL_NO_DISPLAY; // l'affichage EGL est partagé avec le reste de l'appli : on n'y touche pas
