@@ -54,7 +54,7 @@ final class SettingsIndex {
             new Entry("Relier à une autre TV (réglages identiques)", S, SYNC, "synchro synchroniser synchronisation autres autre tv televiseur televiseurs relier lier delier copier envoyer recevoir reglages identiques pareils meme reseau maison"),
             new Entry("À propos et licences", S, ABOUT, "a propos version licences"),
             new Entry("Réglages d'À l'affiche", A, AFFICHE, "affiche tmdb films series plateformes selection type historique pour toi"),
-            new Entry("Reprendre au-dessus des applis", A, REPRENDRE, "reprendre episodes en cours affiches historique"),
+            new Entry("Rangée Reprendre", A, REPRENDRE, "reprendre episodes en cours affiches historique"),
             new Entry("Paysages Lumen animés et météo", F, PAYSAGES, "paysages animes meteo pluie neige saison decors"),
             new Entry("Qualité et espace des vidéos", F, FOND_AVANCE, "qualite 4k hd espace go videos theme villes telecharger"),
             new Entry("Journal d'erreurs et mesures", S, DIAG, "journal erreurs mesures diagnostic redemarrer parametres tv conseils"),

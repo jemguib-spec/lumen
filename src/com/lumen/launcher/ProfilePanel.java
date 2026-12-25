@@ -303,7 +303,9 @@ final class ProfilePanel {
         a.addInputsOnce();
         a.phoneHost.onSettingsChangedFromPhone(false);
         SettingsPanel.applyWallChange(a);
-        a.buildRow(null);
+        a.lineRows.resume(); // et les applis
+        a.lineRows.screen();
+        a.refreshHouse();
         a.markAppsDirty();
         a.updateProfileButton();
     }

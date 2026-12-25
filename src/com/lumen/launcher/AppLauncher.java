@@ -46,6 +46,8 @@ final class AppLauncher {
      */
     void launchUnlocked(final AppRepo.App app, Tile from) {
         Sounds.get(a).open();
+        final boolean onLine = from != null && from.isLine();
+        if (onLine) a.line.fill(); // la ligne s'allume d'un bord à l'autre
         if (a.zoomView != null) { a.root.removeView(a.zoomView); a.zoomView = null; }
         if (a.root.getWidth() == 0) { launch(app); return; }
         // avec « Lumen télécommande » : l'écran lumen s'affiche par-dessus l'appli, qui se charge
@@ -84,7 +86,7 @@ final class AppLauncher {
         name.setAlpha(0f);
         name.setTranslationY(a.u(8));
         name.animate().alpha(1f).translationY(0).setStartDelay(100).setDuration(Motion.MEDIUM).setInterpolator(di).start();
-        if (from != null) from.animate().scaleX(1.12f).scaleY(1.12f).alpha(0f).setDuration(Motion.FAST).setInterpolator(di).start();
+        if (from != null && !onLine) from.animate().scaleX(1.12f).scaleY(1.12f).alpha(0f).setDuration(Motion.FAST).setInterpolator(di).start();
         final Tile src = from;
         a.zoomView = z;
         a.h.postDelayed(new Runnable() {
@@ -95,7 +97,7 @@ final class AppLauncher {
         }, LAUNCH_AFTER_MS);
         // la vignette reprend sa place pour le retour, une fois cachée sous l'écran « lumen »
         if (src != null) a.h.postDelayed(new Runnable() {
-            @Override public void run() { src.restoreAfterLaunch(); }
+            @Override public void run() { src.restoreAfterLaunch(); a.line.settle(); }
         }, Motion.MEDIUM);
         // filet de sécurité si l'appli ne s'ouvre pas
         a.h.postDelayed(new Runnable() {

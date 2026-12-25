@@ -332,17 +332,6 @@ final class Onboarding {
         }, new GlassUi.IntSetter() {
             @Override public void set(int i) { a.prefs.setSource(i); SettingsPanel.applyWallChange(a); }
         }), a.rowLp());
-        final int[] styles = {Prefs.TILE_WORD, Prefs.TILE_MONO, Prefs.TILE_BANNER};
-        col.addView(a.ui.choiceRow(L.t("Vignettes"), new String[]{L.t("Nom de l'appli"), L.t("Icône et nom"), L.t("Bannières officielles")}, new GlassUi.IntValue() {
-            @Override public int get() { return indexOf(styles, a.prefs.tileStyle()); }
-        }, new GlassUi.IntSetter() {
-            @Override public void set(int i) { a.prefs.setTileStyle(styles[i]); a.dirtyRow = true; a.markAppsDirty(); }
-        }), a.rowLp());
-        col.addView(a.ui.choiceRow(L.t("Applis par ligne"), new String[]{"3", "4", "5", "6", "7"}, new GlassUi.IntValue() {
-            @Override public int get() { return a.prefs.homeCols() - 3; }
-        }, new GlassUi.IntSetter() {
-            @Override public void set(int i) { a.prefs.setHomeCols(i + 3); a.dirtyRow = true; }
-        }), a.rowLp());
         col.addView(a.ui.choiceRow(L.t("Taille du texte"), L.all(Prefs.TEXT_SCALE_NAMES), new GlassUi.IntValue() {
             @Override public int get() { return a.prefs.textScale(); }
         }, new GlassUi.IntSetter() {
@@ -368,7 +357,7 @@ final class Onboarding {
     // ------------------------------------------------------------------ 3. boutons
 
     private static View buttons(final MainActivity a, LinearLayout col) {
-        title(a, col, L.t("Boutons de l'accueil"), L.t("Les boutons ronds du haut de l'accueil : garde ceux qui te servent."));
+        title(a, col, L.t("Boutons de l'accueil"), L.t("Les mots au-dessus de tes applis (▲) : garde ceux qui te servent."));
         View first = null;
         for (int i = 0; i < HomeButtons.IDS.length; i++) {
             final String id = HomeButtons.IDS[i];

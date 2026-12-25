@@ -2,6 +2,19 @@
 
 Chaque version a sa section « ## version ». `tools/publish.sh` publie le texte de la section dans la GitHub Release et dans `dist/latest.json` : c'est ce que la TV affiche dans Réglages › Système › Nouveautés.
 
+## 4.51.0
+
+**La ligne : un nouvel accueil.**
+
+- **Tes applis en grands mots**, posés sur une ligne de lumière, le paysage en plein écran derrière. Plus de vignettes ni de boutons ronds.
+- **Une rangée à la fois** : ▲ ▼ passe de Lumen (Rechercher, Ambiances, Réglages…) à Applis, Reprendre, À l'affiche et Maison. Le bas de l'écran montre la suivante. Une rangée vide ne s'affiche pas.
+- **La ligne dit où tu en es** : elle souligne le mot choisi, montre l'avancement d'un épisode dans Reprendre et l'intensité d'une lumière dans Maison. OK allume ou éteint la lumière, la ligne répond tout de suite.
+- **Le fond de la vidéo en cours** arrive plus vite (0,7 s), et plus net quand l'appli fournit une grande image. Il suit aussi les titres de Reprendre et d'À l'affiche.
+- **Une réponse immédiate** : les flèches font glisser des mots déjà dessinés, sans rien recalculer.
+- **Plus de bandeau en bas de l'accueil** : les messages s'écrivent au-dessus de la ligne, puis laissent la place.
+- « Applis par ligne » et « Nombre de lignes » disparaissent des réglages. Le style des vignettes ne concerne plus que Toutes les applis.
+- Corrigé : au démarrage, les flocons partaient tous du coin de l'écran.
+
 ## 4.50.2
 
 **Un message de moins en bas de l'écran.**

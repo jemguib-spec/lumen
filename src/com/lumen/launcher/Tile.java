@@ -144,14 +144,7 @@ final class Tile extends FrameLayout {
         return t;
     }
 
-    /** Bouton rond en verre (toutes les applis, réglages). */
-    /** Change le pictogramme et le nom d'un bouton rond (bouton Sons : allumé ou coupé). */
-    void setGlyph(int glyphType, String newTitle) {
-        if (glyph != null) glyph.setType(glyphType);
-        title = newTitle;
-        setContentDescription(newTitle);
-    }
-
+    /** Bouton rond en verre (micro de la recherche). */
     static Tile button(Context c, int glyphType, String title, int size) {
         Tile t = new Tile(c, size, size, size / 2f, true, 1f);
         t.title = title;
@@ -165,6 +158,53 @@ final class Tile extends FrameLayout {
         int g = (int) (size * 0.42f);
         t.card.addView(iv, new LayoutParams(g, g, Gravity.CENTER));
         return t;
+    }
+
+    /** Mot de la ligne (sans vignette). */
+    private boolean line;
+
+    boolean isLine() { return line; }
+
+    /** Mot de l'accueil « La ligne » : le nom en grand, sans vignette. L'éclairage vient de LineHome (setLit). */
+    static Tile line(Context c, String title, float px, int maxWidth) {
+        Tile t = new Tile(c, LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, 0, true, 1f);
+        t.line = true;
+        t.focusScale = 1f;
+        t.card.setClipToOutline(false);
+        noHighlight(t);
+        t.label = new TextView(c);
+        t.label.setTextColor(0xFFFFFFFF);
+        t.label.setTextSize(TypedValue.COMPLEX_UNIT_PX, px);
+        t.label.setTypeface(Fonts.get("sans-serif-light", Typeface.NORMAL));
+        t.label.setLetterSpacing(-0.039f);
+        t.label.setSingleLine(true);
+        t.label.setEllipsize(TextUtils.TruncateAt.END);
+        t.label.setMaxWidth(maxWidth);
+        t.label.setIncludeFontPadding(false);
+        t.card.addView(t.label, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
+        t.rename(title);
+        return t;
+    }
+
+    /** Android 8 et plus pose un voile gris sur la vue sélectionnée : le mot allumé suffit. (Absent du SDK 23 utilisé pour compiler.) */
+    private static void noHighlight(View v) {
+        if (android.os.Build.VERSION.SDK_INT < 26) return;
+        try { View.class.getMethod("setDefaultFocusHighlightEnabled", boolean.class).invoke(v, false); } catch (Exception ignored) { }
+    }
+
+    /** Change le nom d'un mot de la ligne. false s'il était déjà bon. */
+    boolean rename(String newTitle) {
+        if (newTitle.equals(title)) return false;
+        title = newTitle;
+        setContentDescription(newTitle);
+        if (label != null) label.setText(newTitle);
+        return true;
+    }
+
+    /** Mot de la ligne : plein (1) sous le point d'ancrage, estompé ailleurs. Une opacité, rien n'est redessiné. */
+    void setLit(float to, boolean animate) {
+        if (animate) label.animate().alpha(to).setDuration(Motion.FOCUS).setInterpolator(Motion.EASE).start();
+        else { label.animate().cancel(); label.setAlpha(to); }
     }
 
     private Tile(Context c, int w, int h, float radius, boolean round, float restAlpha) {
@@ -210,66 +250,6 @@ final class Tile extends FrameLayout {
         if (favDot != null) favDot.setVisibility(fav ? VISIBLE : GONE);
     }
 
-    private TextView badge;
-
-    /**
-     * Bouton rond « vivant » : n > 0 affiche le nombre en petit et éclaire légèrement le verre
-     * (lumières allumées dans la maison) ; 0 le remet au repos.
-     */
-    void setBadge(int n) {
-        if (glass != null) glass.setVeil(n > 0 ? 0x4DFFD9A0 : 0x1FFFFFFF);
-        if (n <= 0) { if (badge != null) badge.setVisibility(GONE); return; }
-        int size = card.getLayoutParams().width;
-        if (badge == null) {
-            badge = new TextView(getContext());
-            badge.setTypeface(Fonts.get("sans-serif-medium", Typeface.BOLD));
-            badge.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * 0.19f);
-            badge.setTextColor(Palette.ON_SELECTED);
-            badge.setGravity(Gravity.CENTER);
-            badge.setIncludeFontPadding(false);
-            GradientDrawable d = new GradientDrawable();
-            d.setCornerRadius(size); // arrondi complet (Radius.PILL)
-            d.setColor(Palette.SELECTED_NEUTRAL);
-            badge.setBackground(d);
-            int h = Math.round(size * 0.32f);
-            badge.setMinWidth(h);
-            badge.setPadding(h / 4, 0, h / 4, 0);
-            badge.setElevation(dp(getContext(), 20));
-            badge.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-            addView(badge, new LayoutParams(LayoutParams.WRAP_CONTENT, h, Gravity.TOP | Gravity.END));
-        }
-        badge.setText(String.valueOf(Math.min(n, 99)));
-        badge.setVisibility(VISIBLE);
-    }
-
-    private View usualRing;
-
-    /** Appli habituelle à cette heure : un liseré lumineux qui respire doucement, puis reste discret. */
-    void setUsual(boolean on) {
-        if (!on) { if (usualRing != null) { usualRing.animate().cancel(); card.removeView(usualRing); usualRing = null; } return; }
-        if (usualRing != null) return;
-        usualRing = new View(getContext());
-        GradientDrawable ring = new GradientDrawable();
-        int rw = (int) dp(getContext(), 2);
-        ring.setCornerRadius(Radius.stroke(radius, rw));
-        ring.setStroke(rw, 0xCCFFFFFF);
-        usualRing.setBackground(ring);
-        usualRing.setAlpha(0f);
-        card.addView(usualRing, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
-        breathe(usualRing, 3);
-    }
-
-    private static void breathe(final View v, final int left) {
-        if (v.getParent() == null) return;
-        v.animate().alpha(left > 0 ? 0.9f : 0.32f).setDuration(1100).withEndAction(new Runnable() {
-            @Override public void run() {
-                if (left > 0) v.animate().alpha(0.15f).setDuration(1100).withEndAction(new Runnable() {
-                    @Override public void run() { breathe(v, left - 1); }
-                }).start();
-            }
-        }).start();
-    }
-
     /** Opacité au repos (sélectionnée ou non). */
     float restingAlpha() { return isFocused() ? 1f : restAlpha; }
 
@@ -284,6 +264,10 @@ final class Tile extends FrameLayout {
     }
 
     void setMoving(boolean moving) {
+        if (line) { // le mot se soulève au-dessus de la ligne
+            animate().translationY(moving ? -dp(getContext(), 10) : 0).setDuration(Motion.FAST).start();
+            return;
+        }
         if (moving) {
             GradientDrawable b = new GradientDrawable();
             int bw = (int) dp(getContext(), 2);
@@ -301,6 +285,11 @@ final class Tile extends FrameLayout {
     void refreshGlass() { card.invalidate(); }
 
     private void animateFocus(boolean f) {
+        if (line) {
+            Sounds s = f ? Sounds.peek() : null;
+            if (s != null) s.tick();
+            return;
+        }
         float s = f ? focusScale : 1f;
         // léger rebond à la sélection, retour sans rebond ; l'ombre monte et descend avec
         animate().scaleX(s).scaleY(s).alpha(f ? 1f : restAlpha)

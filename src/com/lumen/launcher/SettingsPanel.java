@@ -36,7 +36,8 @@ final class SettingsPanel {
                 a.clockBox.setVisibility(a.prefs.showClock() ? View.VISIBLE : View.GONE);
                 Sounds.get(a).apply(a.prefs);
                 a.updateSoundButton();
-                if (!a.prefs.appGlow()) a.glow.fade();
+                a.lineRows.screen(); // clé TMDB ajoutée ou retirée
+                a.line.settle(); // le halo de la ligne suit « Effets visuels »
                 if (!a.prefs.immersive()) a.immersive.clear(true);
                 a.backdropChanged(); // « Couleurs accordées au fond » a pu changer
                 SyncLink.stopFinding(a); // plus de recherche des autres TV une fois les réglages fermés
@@ -91,7 +92,7 @@ final class SettingsPanel {
             NOTIFS = 25, NOTIF_APPS = 26, BOUTONS = 27, SYNC = 28, MAJ = 29;
     private static final String[] TITLES = {"Réglages", "Fond d'écran", "Accueil et applis", "Veille et ambiances", "Ambiances",
             "Système", "À propos", "À propos et licences", "Crédits des fonds", "Police Inter", "Villes", "Applis masquées", "Économiseur d'écran", "Licence de Lumen", "Installation",
-            "Paysages Lumen", "Avancé", "Vignettes et disposition", "Reprendre", "Langue et lisibilité", "Diagnostic", "À l'affiche", "Télécommande", "Fonction de la touche", "Sons",
+            "Paysages Lumen", "Avancé", "Vignettes des applis", "Reprendre", "Langue et lisibilité", "Diagnostic", "À l'affiche", "Télécommande", "Fonction de la touche", "Sons",
             "Notifications", "Applis qui notifient", "Boutons de l'accueil", "Autres TV", "Mises à jour"};
     // Ambiances sous la veille, Télécommande dans Système, Langue et lisibilité à la racine, À propos sous les licences
     private static final int[] PARENT = {ROOT, ROOT, ROOT, ROOT, VEILLE, ROOT, LICENCES, SYSTEME, LICENCES, LICENCES, FOND, ACCUEIL, VEILLE, LICENCES, DIAG,
@@ -483,8 +484,11 @@ final class SettingsPanel {
                         return n + L.t(" sur ") + HomeButtons.IDS.length;
                     }
                 }, BOUTONS), a.rowLp());
-                col.addView(rubric(a, card, Glyph.GRID, L.t("Vignettes et disposition"), new MainActivity.Value() {
-                    @Override public String get() { return a.prefs.homeCols() + " × " + a.prefs.homeRows(); }
+                col.addView(rubric(a, card, Glyph.GRID, L.t("Vignettes des applis"), new MainActivity.Value() {
+                    @Override public String get() {
+                        int s = a.prefs.tileStyle();
+                        return s == Prefs.TILE_WORD ? L.t("Nom de l'appli") : s == Prefs.TILE_MONO ? L.t("Icône et nom") : L.t("Bannières officielles");
+                    }
                 }, VIGNETTES), a.rowLp());
                 col.addView(rubric(a, card, Glyph.RESTART, L.t("Reprendre"), new MainActivity.Value() {
                     @Override public String get() { return a.prefs.topShelf() ? "Activé" : "Désactivé"; }
@@ -549,16 +553,6 @@ final class SettingsPanel {
                 }, new GlassUi.IntSetter() {
                     @Override public void set(int i) { a.prefs.setTileStyle(styles[i]); }
                 }), a.rowLp());
-                col.addView(a.ui.choiceRow(L.t("Applis par ligne"), new String[]{"3", "4", "5", "6", "7"}, new GlassUi.IntValue() {
-                    @Override public int get() { return a.prefs.homeCols() - 3; }
-                }, new GlassUi.IntSetter() {
-                    @Override public void set(int i) { a.prefs.setHomeCols(i + 3); a.dirtyRow = true; }
-                }), a.rowLp());
-                col.addView(a.ui.choiceRow(L.t("Nombre de lignes"), new String[]{"1", "2", "3"}, new GlassUi.IntValue() {
-                    @Override public int get() { return a.prefs.homeRows() - 1; }
-                }, new GlassUi.IntSetter() {
-                    @Override public void set(int i) { a.prefs.setHomeRows(i + 1); a.dirtyRow = true; }
-                }), a.rowLp());
                 col.addView(toggle(a, L.t("Icônes des applis"), new GlassUi.Bool() {
                     @Override public boolean get() { return a.prefs.showIcons(); }
                 }, new Runnable() {
@@ -579,7 +573,7 @@ final class SettingsPanel {
                 break;
             }
             case REPRENDRE: {
-                col.addView(toggle(a, L.t("Reprendre au-dessus des applis"), new GlassUi.Bool() {
+                col.addView(toggle(a, L.t("Rangée Reprendre"), new GlassUi.Bool() {
                     @Override public boolean get() { return a.prefs.topShelf(); }
                 }, new Runnable() {
                     @Override public void run() { a.prefs.setTopShelf(!a.prefs.topShelf()); a.shelf.reload(); }

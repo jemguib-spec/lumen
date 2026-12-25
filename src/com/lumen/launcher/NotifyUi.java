@@ -165,7 +165,7 @@ final class NotifyUi implements NotifyService.Listener {
         Tile b = a.bellButton;
         if (b == null) return;
         int n = pending();
-        b.setGlyph(Glyph.BELL, n == 1 ? L.t("1 notification") : n + L.t(" notifications"));
+        b.rename(n == 1 ? L.t("1 notification") : n + L.t(" notifications"));
         a.updateButtons();
     }
 

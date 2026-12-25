@@ -61,6 +61,11 @@ final class WeatherFx extends View {
 
     int kind() { return kind; }
 
+    /** Au démarrage, la météo arrive avant la mise en page : les flocons, tous nés dans le coin, se répartissent ici. */
+    @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
+        if (w > 0 && h > 0) for (int i = 0; i < count; i++) seed(i, w, h, true);
+    }
+
     void setRunning(boolean r) {
         running = r;
         last = SystemClock.uptimeMillis();
