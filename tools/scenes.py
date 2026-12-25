@@ -8,7 +8,7 @@ animées sur la TV par LivingScene.java, qui glisse d'une lumière à l'autre av
 
 Écrit assets/paysages/<scène>/ :
   <moment>_0.webp (lointain) … <moment>_n.webp (proche), <moment>_nuages.webp, neige_<k>.webp (manteau
-  d'hiver, à teinter), plan.txt (ce que la TV doit connaître : soleil, lune, eau, fenêtres, couleurs du ciel)
+  d'hiver, en gris, à teinter), plan.txt (ce que la TV doit connaître : soleil, lune, eau, fenêtres, couleurs du ciel)
 Le ciel lui-même est peint sur la TV : le soleil s'y déplace.
 """
 import os, sys
@@ -17,10 +17,11 @@ import numpy as np
 from PIL import Image
 from numba import njit
 from scipy.ndimage import gaussian_filter, gaussian_filter1d, map_coordinates
-from terrain import noise, fbm, ridged, carve, grow, shadow, view
+from terrain import noise, fbm, ridged, carve, grow, shadow, view, grain, woods
 
 W, H = 1920, 1080
 S = int(os.environ.get('FINESSE', 2))     # rendu en double, réduit ensuite : bords nets sans escalier (1 pour un essai rapide)
+OW, OH = 2560, 1440      # taille des images gardées : la caméra s'approche sur la TV, il faut de la réserve (SceneArt.DETAIL)
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'paysages')
 CACHE = os.environ.get('LUMEN_RELIEF', '/tmp/lumen-relief')
 PERIODS = ['aube', 'jour', 'soir', 'nuit', 'bleue']     # bleue : l'heure bleue, avant l'aube et après le soir
@@ -93,12 +94,12 @@ def sun_glow(p, w, h, wide):
 
 def milky_way():
     """La Voie lactée, à peine : un voile en travers du ciel, creusé de poussières sombres."""
-    y, x = np.mgrid[0:H, 0:W].astype(np.float32) / H; r = np.random.default_rng(77)
+    y, x = np.mgrid[0:OH, 0:OW].astype(np.float32) / OH; r = np.random.default_rng(77)
     a = (x - .42) * .80 - (.52 - y) * .60; l = (x - .42) * .60 + (.52 - y) * .80          # a : écart à la bande ; l : le long
-    f = np.asarray(Image.fromarray(fbm(1024, 6, 7, r, .6).astype(np.float32)).resize((W, W), 3))[:H]
+    f = np.asarray(Image.fromarray(fbm(1024, 6, 7, r, .6).astype(np.float32)).resize((OW, OW), 3))[:OH]
     band = np.exp(-((a + f * .05) / (.105 + .03 * np.sin(l * 4))) ** 2)
     dust = smooth(.0, .5, f + .55 * np.exp(-((a - .012 + f * .06) / .030) ** 2))
-    star = gaussian_filter((r.random((H, W)) > .982 - .03 * band) * r.random((H, W)) ** 3, .55) * band
+    star = gaussian_filter((r.random((OH, OW)) > .986 - .03 * band) * r.random((OH, OW)) ** 3, .62) * band
     v = band * (.55 + f * .5).clip(0) * (1 - .72 * dust) * smooth(.56, .30, y)
     return v[..., None] * rgb(62, 66, 92) * .72 + star[..., None] * smooth(.52, .3, y)[..., None] * rgb(200, 212, 255) * .8
 
@@ -110,7 +111,7 @@ CLOUD = {  # lumière reçue, ombre propre
 }
 # hauteur de l'horizon des nuages, taille, étirement, seuil, douceur, sens des traînées
 KINDS = {'cretes': (.50, .17, 1.5, .10, .62, .5), 'lac': (.56, .30, 2.2, .04, .60, -.35), 'horizon': (.60, .11, 3.4, .06, .70, .25), 'vallee': (.52, .13, 4.5, .06, .80, -.6)}
-CW, CH = 1440, 440                       # nuages : 1,1 fois la largeur de l'écran, aux deux tiers des pixels (ils sont doux)
+CW, CH = 1920, 586                       # nuages : 1,1 fois la largeur de l'écran
 
 
 def clouds(p, scene, q, seed):
@@ -143,7 +144,7 @@ def clouds(p, scene, q, seed):
 
 def save_jpg(img, path, seed, q=88):
     r = np.random.default_rng(seed)       # un grain très fin : pas de bandes dans les dégradés
-    a = img * 255 + r.normal(0, 1.1, (len(img), W, 1))
+    a = img * 255 + r.normal(0, 1.1, (*img.shape[:2], 1))
     Image.fromarray(a.clip(0, 255).astype(np.uint8)).save(path, quality=q, progressive=True, optimize=True)
 
 
@@ -152,21 +153,25 @@ def down(a):
     return a[:h * S, :w * S].reshape(h, S, w, S, -1).mean((1, 3))
 
 
+def fine(a, y0, y1):
+    """Réduit à la taille gardée, lignes y0 à y1 (repère 1080)."""
+    a = a.astype(np.float32) if a.ndim == 3 else a.astype(np.float32)[..., None]
+    c = [np.asarray(Image.fromarray(a[..., k]).resize((OW, OH), Image.HAMMING)) for k in range(a.shape[2])]
+    return np.dstack(c)[y0 * OH // H:y1 * OH // H]
+
+
 def save_layer(col, a, path, q=82, end=H):
     """Calque avec transparence ; rend la première ligne utile (les lignes vides du haut sont coupées)."""
-    c = down(col * a[..., None]); a = down(a[..., None])[..., 0]
-    c = c / np.maximum(a, 1e-4)[..., None]
-    top = int(np.argmax(a.max(1) > .004)); top -= top % 2
-    px = np.dstack([c, a])[top:end]
-    Image.fromarray((px.clip(0, 1) * 255 + .5).astype(np.uint8), 'RGBA').save(path, quality=q, method=6, alpha_quality=90)
+    top = int(np.argmax(down(a[..., None])[..., 0].max(1) > .004)); top -= top % 6
+    c = fine(col * a[..., None], top, end); a = fine(a, top, end)
+    px = np.dstack([c / np.maximum(a, 1e-4), a])
+    Image.fromarray((px.clip(0, 1) * 255 + .5).astype(np.uint8), 'RGBA').save(path, quality=q, method=6, alpha_quality=88)
     return top
 
 
 def save_mask(a, top, path, end=H):
-    a = down(a[..., None])[..., 0][top:end]
-    im = Image.fromarray((a.clip(0, 1) * 255).astype(np.uint8)).resize((W // 2, len(a) // 2), 1)
-    w = Image.new('L', im.size, 255)
-    Image.merge('RGBA', (w, w, w, im)).save(path, quality=60, method=6, alpha_quality=88)
+    """Un masque en gris (blanc = couvert), aussi fin que le relief : une neige floue rend tout flou."""
+    Image.fromarray((fine(a, top, end)[..., 0].clip(0, 1) * 255).astype(np.uint8)).save(path, quality=74, method=6)
 
 
 # ------------------------------------------------------------------ relief
@@ -201,7 +206,7 @@ class Ground:
         s = gaussian_filter(h, 2. * r, mode='wrap'); gy, gx = np.gradient(s); slope = np.hypot(gx, gy) * r / zs
         hollow = ((gaussian_filter(h, 5 * r, mode='wrap') - h) / (m * .02)).clip(-1, 1)     # la neige tient dans les couloirs
         forest = ((.42 - k + t * .09 - (slope - 1.0).clip(0) * .25) * 11).clip(0, 1)
-        h = h + forest * np.abs(fine) * 3.2 * zs                                    # la cime des arbres accroche la lumière
+        h = h + forest * np.abs(fine) * 1.2 * zs                                    # la cime des arbres accroche la lumière
         self.h = h = h.astype(np.float32); gy, gx = np.gradient(h); gx = gx * r; gy = gy * r
         n = np.dstack([-gx, -gy, np.ones_like(gx)]); self.n = (n / np.linalg.norm(n, axis=2, keepdims=True)).astype(np.float32)
         self.snow = ((k - snowline + t * .10 + np.where(hollow > 0, hollow * .07, hollow * .26)) * 11 - (slope - .85) * 3.4 + fine * .5).clip(0, 1)
@@ -212,17 +217,77 @@ class Ground:
         grass = smooth(.62, .46, k + t * .06) * smooth(1.05, .7, slope)
         rock += (rgb(74, 82, 52) - rock) * grass[..., None] * .75
         wood = rgb(24, 40, 33) * (1 + t * .30 + fine * .55)[..., None]
-        self.c = rock * (1 - forest[..., None]) + wood * forest[..., None]
-        self.c = (self.c * (1 - self.snow[..., None]) + rgb(240, 244, 252) * self.snow[..., None]).astype(np.float32)
+        self.rock = rock.astype(np.float32); self.forest = forest.astype(np.float32); self.zs = zs
         self.autumn = (forest * (1 - self.snow) * smooth(-.05, .35, t + fine * .6) * (.80 + fine * .6)).clip(0, 1)
         self.ao = (1 + (h - gaussian_filter(h, 24 * r, mode='wrap')) / (m * .40) + (h - gaussian_filter(h, 4 * r, mode='wrap')) / (m * .10)).clip(.25, 1.25)[..., None].astype(np.float32)
 
-    def lit(self, p):
+    def shade(self, p):
+        """Les ombres portées du moment, sur la carte."""
         L = np.array(p['light']); L = L / np.linalg.norm(L); q = np.hypot(L[0], L[1])
-        sh = gaussian_filter(shadow(self.h, L[0] / q * 2.2, L[1] / q * 2.2, L[2] / q * 2.2, .14), 1.2, mode='wrap')
-        d = (self.n @ L.astype(np.float32)).clip(0) * sh
-        sky = (.62 + .38 * self.n[..., 2])[..., None]                       # le ciel éclaire surtout ce qui le regarde
-        return (self.c * (d[..., None] * p['sunc'] + p['amb'] * self.ao * sky * 1.1)).astype(np.float32)
+        return gaussian_filter(shadow(self.h, L[0] / q * 2.2, L[1] / q * 2.2, L[2] / q * 2.2, .14), 1., mode='wrap').astype(np.float32)
+
+
+def tilt(n, g, k):
+    """Penche la normale selon le grain : c'est la lumière qui dessine ensuite chaque pierre."""
+    g = np.dstack([g[..., 1], g[..., 3], g[..., 2]])
+    m = n - k * (g - n * (g * n).sum(2, keepdims=True))
+    return m / np.maximum(np.linalg.norm(m, axis=2, keepdims=True), 1e-6)
+
+
+class Shot:
+    """Un plan du relief vu par la caméra : matières, normales et grain par pixel. La lumière se pose ensuite, à chaque moment."""
+    def __init__(self, g, cam, z0, z1):
+        self.g, self.cam, self.cut = g, cam, (z0, z1); f = cam['f'] * W * S; persp = cam.get('persp', 1)
+        rock, self.dist, self.alt = self.see(g.rock); d = self.dist; on = d > 0
+        a, _, _ = self.see(np.dstack([g.forest, g.snow, g.winter])); n, _, _ = self.see(g.n); b, _, _ = self.see(np.dstack([g.autumn, g.ao[..., 0], g.forest]))
+        n = n / np.maximum(np.linalg.norm(n, axis=2, keepdims=True), 1e-6)
+        X, Y = np.meshgrid(np.arange(W * S, dtype=np.float32), np.arange(H * S, dtype=np.float32))
+        x = (cam['x'] + (X - W * S / 2) / f * d) if persp else X / (W * S) * 2048
+        y = cam['y'] * g.max + (cam['hor'] * H * S - Y) / f * d                   # hauteur exacte du pixel, même sur une paroi
+        px = np.where(on, d / f if persp else np.maximum(d / f, 2048 / (W * S)), 0).astype(np.float32)
+        e = grain(x.astype(np.float32), y.astype(np.float32) * 1.4, (d + cam['z']).astype(np.float32), px, 16., .125, 7)
+        v = e[..., 0]; wood = a[..., 0]
+        snow = smooth(.30, .62, a[..., 1] + v * .20 * smooth(0, .25, a[..., 1]))
+        small = grain(x.astype(np.float32), y.astype(np.float32) * 1.4, (d + cam['z']).astype(np.float32), px, 4., .125, 19)[..., 0]
+        fall = smooth(.36, .58, a[..., 2] + small * .17 + n[..., 2] * .10 - .04)      # la neige tient sur les replats, la pierre perce ailleurs
+        stone = rock * (1 + .42 * v[..., None])
+        floor = rgb(24, 40, 33) * (.7 + .35 * v[..., None])
+        c = stone * (1 - wood[..., None]) + floor * wood[..., None]
+        c = c * (1 - snow[..., None]) + rgb(240, 244, 252) * snow[..., None]
+        rough = (.30 * (1 - snow) + .07 * snow) * (1 - .5 * wood)
+        m = tilt(n, e, rough[..., None]); self.nw = tilt(n, e, (.09 + .12 * (1 - fall))[..., None])
+        # teinte, normale, ombre propre, (libre), neige d'hiver, or des mélèzes, arbre
+        gb = np.dstack([c, m, b[..., 1:2] * (1 + .16 * v[..., None]) , snow, fall * (1 - .72 * snow) * (1 - .55 * wood), b[..., 0] * .5, v * 0]).astype(np.float32)
+        self.idx = np.arange(d.size, dtype=np.int64).reshape(d.shape)
+        r = np.random.default_rng(12); tall = 2.7 / np.maximum(px, 1e-6) * on
+        p = smooth(.30, .75, wood + v * .12) * smooth(2.5, 4.5, tall) * 1.7 / np.maximum(tall * tall * .36, 2)
+        ys, xs = np.nonzero(r.random(d.shape) < p); o = np.argsort(-d[ys, xs] + r.random(len(ys)) * .5); ys, xs = ys[o], xs[o]
+        woods(self.idx, d, gb, xs, ys, (tall[ys, xs] * r.uniform(.5, 1.35, len(xs))).astype(np.float32), 5)
+        self.alt = self.alt.ravel()[self.idx]; self.gb = gb; self.tree = gb[..., 10]
+        self.on = (d > 0).astype(np.float32)
+        self.nw = np.where(self.tree[..., None] > 0, gb[..., 3:6], self.nw)
+
+    def see(self, m):
+        c, g = self.cam, self.g; f = W * S
+        if m.dtype != np.float32: m = m.astype(np.float32)
+        return view(g.h, np.ascontiguousarray(m), W * S, H * S, c['x'], c['z'], c['y'] * g.max, c['hor'] * H * S, c['f'] * f, *self.cut, c.get('persp', 1), c.get('rise', 260.))
+
+    def lit(self, p, sh):
+        L = np.array(p['light']); L = (L / np.linalg.norm(L)).astype(np.float32); gb = self.gb
+        s, _, _ = self.see(np.repeat(sh[..., None], 3, 2)); s = s[..., 0].ravel()[self.idx]
+        n = gb[..., 3:6]; t = self.tree
+        d = (n @ L); d = np.where(t > 0, (d * .7 + .3), d).clip(0) * s * np.where(t > 0, gb[..., 6] * 1.5, 1)
+        sky = .62 + .38 * n[..., 2]                                         # le ciel éclaire surtout ce qui le regarde
+        return (gb[..., :3] * (d[..., None] * p['sunc'] + p['amb'] * (gb[..., 6] * sky * 1.1)[..., None])).astype(np.float32)
+
+
+_shots = {}
+
+
+def shots(g, cam, cuts):
+    key = id(g), repr(sorted(cam.items())), repr(cuts)
+    if key not in _shots: _shots[key] = [Shot(g, cam, *c) for c in cuts]
+    return _shots[key]
 
 
 # ------------------------------------------------------------------ sapins
@@ -315,23 +380,21 @@ def air(p, img, dist, alt, reach, low, lowk, even=False):
 
 
 def layers_of(g, p, cam, cuts, floor=None):
-    lit = g.lit(p); out = []
-    for z0, z1 in cuts:
-        col, dist, alt = view(g.h, lit, W * S, H * S, cam['x'], cam['z'], cam['y'] * g.max, cam['hor'] * H * S, cam['f'] * W * S, z0, z1, cam.get('persp', 1), cam.get('rise', 260.))
-        if floor is not None: col = col + (floor - col) * smooth(z0 + 70, z0 + 4, dist)[..., None]    # sous le bord de la carte
-        out.append((air(p, col, dist, alt, cam['reach'], cam['low'] * g.max, cam['lowk'], not cam.get('persp', 1)), (dist > 0).astype(np.float32), dist, alt))
+    sh = g.shade(p); out = []
+    for (z0, z1), v in zip(cuts, shots(g, cam, cuts)):
+        col = v.lit(p, sh)
+        if floor is not None: col = col + (floor - col) * smooth(z0 + 70, z0 + 4, v.dist)[..., None]    # sous le bord de la carte
+        out.append((air(p, col, v.dist, v.alt, cam['reach'], cam['low'] * g.max, cam['lowk'], not cam.get('persp', 1)), v.on.copy(), v.dist, v.alt))
     return out
 
 
 def masks_of(g, cam, cuts, scene):
     """Manteau de neige et or des mélèzes, vus par la même caméra : (hiver, automne) par plan. Le relief y garde ses ombres."""
-    L = np.array(pal(scene, 'jour')['light']); L = (L / np.linalg.norm(L)).astype(np.float32)
-    s = ((g.n @ L).clip(0) * .95 + .30 * g.ao[..., 0]).clip(0, 1.1)
-    w = np.dstack([g.winter * (.55 + .5 * s), g.autumn * (.22 + .85 * s), g.winter * 0]).astype(np.float32); out = []
-    for z0, z1 in cuts:
-        col, dist, alt = view(g.h, w, W * S, H * S, cam['x'], cam['z'], cam['y'] * g.max, cam['hor'] * H * S, cam['f'] * W * S, z0, z1, cam.get('persp', 1), cam.get('rise', 260.))
-        f = np.exp(-(dist / cam['reach']) ** 1.5) * smooth(z0 + 4, z0 + 70, dist)
-        out.append((col[..., 0] * f, col[..., 1] * f))
+    L = np.array(pal(scene, 'jour')['light']); L = (L / np.linalg.norm(L)).astype(np.float32); out = []
+    for (z0, z1), v in zip(cuts, shots(g, cam, cuts)):
+        s = ((v.nw @ L).clip(0) * .95 + .30 * v.gb[..., 6]).clip(0, 1.1)
+        f = np.exp(-(v.dist / cam['reach']) ** 1.5) * smooth(z0 + 4, z0 + 70, v.dist)
+        out.append((v.gb[..., 8] * (.45 + .6 * s) * f, v.gb[..., 9] * (.22 + .85 * s) * f))
     return out
 
 
@@ -350,11 +413,11 @@ def write(name, period, lay, plan):
     alphas = [down(a[..., None])[..., 0] for _, a, _, _ in lay]; front = int(plan.get('devant', 0))
     for k in range(len(lay) - 1, -1, -1):
         seen = alphas[k] * (1 if k >= len(lay) - front else 1 - hid)
-        rows = np.nonzero(seen.max(1) > .01)[0]; ends.insert(0, min(H, int(rows[-1]) + 13) // 2 * 2)
+        rows = np.nonzero(seen.max(1) > .01)[0]; ends.insert(0, min(H, int(rows[-1]) + 85) // 6 * 6)
         a = np.repeat(alphas[k].min(1)[:, None], W, 1) if plan.get('defile') else alphas[k]
         if k < len(lay) - front: hid = 1 - (1 - hid) * (1 - a)
     rows = np.nonzero((1 - hid).max(1) > .01)[0]
-    plan['ciel'] = min(H, int(rows[-1]) + 13)            # au-dessous, le relief cache toujours le ciel
+    plan['ciel'] = min(H, int(rows[-1]) + 70)            # la caméra bouge : une marge est gardée. Au-dessous, le relief cache toujours le ciel
     tops = []
     for k, (c, a, s, o) in enumerate(lay):
         top = save_layer(c, a, f'{d}/{period}_{k}.webp', end=ends[k]); tops.append(top)
@@ -445,7 +508,9 @@ def sea(p, name, wy):
         a = ((x / ww - .5) * z * k * 1024).astype(int) % 1024; b = (z * k * sq * 1024).astype(int) % 1024
         return f[b, a]
     sl = (at(f1, .55, 2.6) + .6 * at(f2, 1.7, 2.4)) * (t ** .35)
-    sl = gaussian_filter(sl, (1, 2))
+    sl = gaussian_filter(sl, (.5 * S, S))
+    for k, sq, w, near in ((5.1, 2.1, .42, .06), (13., 1.9, .34, .16), (31., 1.7, .26, .34)):        # rides de plus en plus fines vers nous
+        sl += gaussian_filter(at(f2, k, sq), (.3, .6)) * w * smooth(near, near * 2.6, t)
     up = (.50 - .50 * (t * .55 + sl * .16 + .05)).clip(0, .52)          # hauteur de ciel reflétée
     c = ramp(p['sky'], up); fres = (.62 - .42 * t + sl * .10).clip(.08, .8)[..., None]
     out = c * fres * .88 + p['dark'] * .55 * (1 - fres)
@@ -462,7 +527,7 @@ def horizon(periods):
     yy, xx = np.mgrid[0:4096, 0:4096].astype(np.float32) / 2; wy = .56
     b = lambda x, z, rx, rz: np.exp(-(((xx - x) / rx) ** 2 + ((yy - z) / rz) ** 2) ** 1.4)
     g = Ground(3, .85, shape=np.maximum.reduce([b(1640, 900, 330, 200), .55 * b(1240, 1010, 60, 50), .8 * b(330, 1750, 260, 120), .6 * b(760, 1900, 160, 90)]))
-    g.h -= g.max * .055; g.snow *= 0
+    g.h -= g.max * .055
     cam = dict(x=1024., z=0., y=.10, hor=wy, f=.80, reach=2300., low=.05, lowk=.35, rise=1.)
     cuts = [(1300, 2040), (560, 1300)]
     m = masks_of(g, cam, cuts, 'horizon')
@@ -479,7 +544,8 @@ def horizon(periods):
                 plan['phare'] = [X, (Y - h - 2.5 * S) / H / S]
             lay.append((c, a, w, o))
         write('horizon', q, lay, plan); clouds(p, 'horizon', q, 3)
-        s = down(sea(p, q, wy)); Image.fromarray((s.clip(0, 1) * 255).astype(np.uint8)).save(f'{OUT}/horizon/{q}_eau.webp', quality=80, method=6)
+        s = sea(p, q, wy); hh = round(OH * (1 - wy)); s = np.dstack([np.asarray(Image.fromarray(s[..., k].astype(np.float32)).resize((OW, hh), Image.HAMMING)) for k in range(3)])
+        Image.fromarray((s.clip(0, 1) * 255).astype(np.uint8)).save(f'{OUT}/horizon/{q}_eau.webp', quality=80, method=6)
     write_plan('horizon', plan)
 
 
@@ -539,8 +605,22 @@ def sheet(seed, w, h, fx, sq):
     return f[y][:, x]
 
 
+def rides():
+    """Les reflets qui courent sur l'eau : des milliers de petits traits de lumière, fins au loin, larges vers nous. Se raccorde en x."""
+    w, h = 2048, 640; a = np.zeros((h, w), np.float32); r = np.random.default_rng(15)
+    for _ in range(15000):
+        d = r.random() ** 1.5; y = d * h; l = (4 + 60 * d) * r.uniform(.4, 1.6); e = (.55 + 2.4 * d) * r.uniform(.6, 1.3); x = r.random() * w; v = r.uniform(.15, 1) ** 2; bend = r.uniform(-.06, .06)
+        xs = np.arange(int(x - l), int(x + l) + 1); u = (xs - x) / l
+        y0 = y + bend * l * u * u; hh = e * np.sqrt((1 - u * u).clip(0))
+        for yy in range(max(0, int(y - e * 2 - 2)), min(h, int(y + e * 2 + 3))):
+            a[yy, xs % w] += v * (hh + .5 - abs(yy - y0)).clip(0, 1) * (1 - u * u).clip(0)
+    v = np.arange(h)[:, None] / h
+    Image.fromarray(((1 - np.exp(-a * .8)) * smooth(0, .03, v) * smooth(1, .8, v) * 255).astype(np.uint8)).save(f'{OUT}/rides.webp', quality=72, method=6)
+
+
 def ciel(_):
-    save_jpg(milky_way()[:620], f'{OUT}/voie.jpg', 4, 84)          # ajoutée au ciel quand il fait vraiment nuit
+    rides()
+    save_jpg(milky_way()[:826], f'{OUT}/voie.jpg', 4, 84)          # ajoutée au ciel quand il fait vraiment nuit
     def put(l, a, name, q=70):
         px = np.dstack([l, l, l, a]).clip(0, 1); Image.fromarray((px * 255).astype(np.uint8), 'RGBA').save(f'{OUT}/{name}.webp', quality=q, method=6, alpha_quality=80)
     w, h = 1280, 480; v = np.linspace(0, 1, h)[:, None]

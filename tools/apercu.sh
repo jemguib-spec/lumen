@@ -3,6 +3,7 @@
 # d'Android (tools/apercu) et écrit une image, ou une vidéo si l'on demande plusieurs images.
 #   tools/apercu.sh lac nuit 71 -2 10 2026-12-24T21 20 1 1 /tmp/noel
 #   tools/apercu.sh lac 24 1 9 10 2026-10-20T04 0 480 30 /tmp/journee 0.6666667      (une journée en 16 s)
+#   VISITE=12 tools/apercu.sh cretes,lac,horizon,vallee soir 1 9 10 2026-07-20T21 0 2400 30 /tmp/visite 0.6666667      (la caméra passe de l'un à l'autre)
 #   (scène, moment ou « soleil » ou nombre d.heures, code météo ou -1, °C, km/h, date, instant en s, nombre d'images, images/s, sortie, échelle)
 # Demande un JDK, python3 avec Pillow (lecture du WebP) et, pour les vidéos, ffmpeg.
 set -e
@@ -29,7 +30,7 @@ P
 fi
 [ "${10}" ] || exit 0
 K=${11:-1}
-run() { java -Djava.awt.headless=true -Dassets="$T/assets" -cp "$T/classes" com.lumen.launcher.Apercu "$@"; }
+run() { java -Djava.awt.headless=true -Dassets="$T/assets" -Dvisite="${VISITE:-10}" -cp "$T/classes" com.lumen.launcher.Apercu "$@"; }
 if [ "$8" = 1 ]; then run "${@:1:10}" "$K"
 else run "${@:1:10}" "$K" | ffmpeg -loglevel error -y -f rawvideo -pix_fmt bgr24 -s "$(python3 -c "print('%dx%d' % (round(1920*$K), round(1080*$K)))")" -r "$9" -i - -c:v libx264 -preset fast -crf 19 -pix_fmt yuv420p -movflags +faststart "${10}.mp4"
 fi

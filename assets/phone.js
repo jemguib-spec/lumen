@@ -1059,7 +1059,7 @@ function renderSettings() {
   if (!SET) return;
   const w = $('setWall'); clear(w);
   w.appendChild(selRow(t('Source'), 'source', SET.sources.map((_, i) => i), SET.sources));
-  w.appendChild(selRow(t('Changement'), 'interval', SET.intervals, null, fmtInterval));
+  if (SET.source === 1) w.appendChild(selRow(t('Changement'), 'interval', SET.intervals, null, fmtInterval));
   w.appendChild(tgRow(t('Paysages selon l’heure'), 'follow'));
   w.appendChild(tgRow(t('Paysages animés'), 'living'));
   w.appendChild(tgRow(t('Effets météo'), 'weatherFx'));

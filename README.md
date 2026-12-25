@@ -48,7 +48,7 @@ Réglages › Fonds et veille, au choix :
 | **Paysages Lumen** | Haute vallée, lac, cap et son phare, sommets en îles sur une mer de nuages qui défile : relief et nuages calculés par Lumen (`tools/scenes.py`), un ciel propre à chacun. La lumière suit le vrai soleil de ta ville et glisse sans marche de la nuit à l'heure bleue, à l'aube, au plein jour et au soir ; le soleil et la Lune se déplacent, les fenêtres s'allument une à une ; vraie phase de la Lune ; brume, pluie, neige au sol, orage selon la météo réelle ; touches discrètes à Noël, au Nouvel An, à Halloween, le 14 juillet, mi-août et les soirs de juin ; mélèzes dorés en automne. |
 | **Mes photos et vidéos** | Celles envoyées depuis le téléphone. |
 
-Changement de fond toutes les 15 s à 5 min ou jamais, galerie pour cocher chaque image, « Masquer ce fond ». Aucun fond n'est téléchargé : les paysages sont dans l'appli.
+Les paysages Lumen forment une seule visite : la caméra y avance lentement, passe dans les nuages et redescend sur le suivant. Tes photos et vidéos changent toutes les 15 s à 5 min ou jamais ; galerie pour cocher chaque image, « Masquer ce fond ». Aucun fond n'est téléchargé : les paysages sont dans l'appli.
 
 Les paysages Lumen sont générés par `tools/scenes.py` :
 
@@ -101,7 +101,7 @@ Bouton Réglages ou touche Menu. Les réglages à deux états ont un interrupteu
 
 | Rubrique | Ce qu'on y règle |
 |---|---|
-| **Fonds et veille** | Source, rythme de changement, Paysages Lumen (animés, météo, décors de saison), galerie ; Mode veille (délai, images, écran de nuit, ville de la météo, économiseur d'écran de la TV) ; Ambiances (vidéos, son, 4K/HD, clé Pexels) ; Avancé : suivre l'heure de la journée, fonds masqués |
+| **Fonds et veille** | Source, rythme de changement de tes photos et vidéos, Paysages Lumen (animés, météo, décors de saison), galerie ; Mode veille (délai, images, écran de nuit, ville de la météo, économiseur d'écran de la TV) ; Ambiances (vidéos, son, 4K/HD, clé Pexels) ; Avancé : suivre l'heure de la journée, fonds masqués |
 | **Accueil et applis** | Boutons de l'accueil ; Reprendre (affiches, fond de l'épisode en cours) ; À l'affiche (clé TMDB, historique) ; Avancé : bandeau d'accueil, horloge, estomper l'interface au repos, applis selon l'heure, effets visuels, applis masquées |
 | **Maison** | Caméra quand on sonne, alertes de la maison, soirée film (pièce, appli, volets) |
 | **Notifications** | Afficher les notifications sur l'accueil, accès aux notifications, durée à l'écran, applis qui notifient |

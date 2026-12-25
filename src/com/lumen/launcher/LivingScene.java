@@ -21,8 +21,10 @@ import java.util.Random;
 /**
  * Un paysage Lumen qui vit : nuages et brume qui glissent entre les montagnes, eau qui ondule,
  * étoiles, vraie lune, fenêtres allumées le soir ; la météo et la date y ajoutent leur part (voir
- * Mood). Les images viennent de SceneArt ; ici, on ne fait que les poser au bon endroit, 20 fois par
- * seconde (30 quand quelque chose va vite), sans rien allouer. S'arrête dès que le fond est caché.
+ * Mood). Les images viennent de SceneArt ; ici, on ne fait que les poser au bon endroit, 30 fois par
+ * seconde (60 quand quelque chose va vite ; moins sur une petite TV). S'arrête dès que le fond est caché.
+ * Une caméra avance dans le paysage : chaque plan bouge selon sa distance. Pour en visiter un autre, elle
+ * se lève vers le ciel, traverse les nuages et redescend (travel()) : jamais de coupure ni d'image qui change.
  * La lumière du jour avance de deux façons : le soleil, la lune, les étoiles et les fenêtres à chaque
  * light(), les images par glide(), quelques secondes de fondu toutes les quelques minutes.
  */
@@ -30,7 +32,8 @@ final class LivingScene extends View {
     /** Pause globale (Lumen en arrière-plan, appli ouverte…). */
     static volatile boolean paused;
 
-    private static final long SLOW_MS = 50, FAST_MS = 33;
+    /** Durée de la visite d'un paysage, puis du passage au suivant. */
+    static final long STAY_MS = 180_000, TRIP_MS = 15_000;
     private static final float W = SceneArt.W, H = SceneArt.H;
     /** Mer de nuages : défilement des calques, du lointain au proche, en pixels d'origine par seconde. */
     private static final float[] SCROLL = {1f, 1.9f, 2.9f, 5.2f, 8f};
@@ -47,7 +50,7 @@ final class LivingScene extends View {
     private Light l;
     private final boolean animated;
     private boolean night;
-    private final long t0 = SystemClock.uptimeMillis();
+    private long t0 = SystemClock.uptimeMillis();
     private final Paint img = new Paint(Paint.FILTER_BITMAP_FLAG);
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint sun = new Paint(), lamp = new Paint(), shade = new Paint(), gleam = new Paint();
@@ -64,6 +67,14 @@ final class LivingScene extends View {
     private int burstTint = 0xFFF3DC;
     private float t;
     private boolean fast;
+    // la caméra : approche, balancement de gauche à droite, regard levé vers le ciel (0 à 1)
+    private float zoom = 1, side, bob, lift;
+    /** Le paysage où l'on va, et ce qu'il faut faire une fois dans les nuages. */
+    private SceneArt to;
+    private Runnable onArrival;
+    private long tripAt;
+    private boolean trip, landed;
+    private int zenithFrom, zenithTo;
 
     LivingScene(Context c, SceneArt art, boolean animated) {
         super(c);
@@ -141,12 +152,13 @@ final class LivingScene extends View {
     /** Libère toutes les images. */
     void recycle() {
         if (was != null) was.recycle();
-        was = null;
+        if (to != null) to.recycle();
+        was = to = null;
         a.recycle();
     }
 
     /** Reprend l'animation après une pause. */
-    void resume() { if (animated && isShown()) again(SLOW_MS); }
+    void resume() { if (animated && isShown()) again(pace()); }
 
     private final Runnable redraw = new Runnable() { @Override public void run() { invalidate(); } };
 
@@ -161,6 +173,8 @@ final class LivingScene extends View {
             glide = Light.ease(0, 1, (SystemClock.uptimeMillis() - glideAt) / (float) GLIDE_MS);
             if (glide >= 1) finishGlide();
         }
+        if (trip) fly();
+        camera();
         float s = Math.max(w / W, h / H);
         c.save();
         c.translate((w - W * s) / 2, (h - H * s) / 2);
@@ -168,7 +182,98 @@ final class LivingScene extends View {
         fast = false;
         scene(c);
         c.restore();
-        if (animated && !paused && isShown()) again(fast ? FAST_MS : SLOW_MS);
+        if (animated && !paused && isShown()) again(pace());
+    }
+
+    // ------------------------------------------------------------------ caméra
+
+    /** Temps entre deux images. Une petite TV en dessine moitié moins. */
+    private long pace() { return (fast || trip ? 16 : 33) * (a.k < .9f ? 2 : 1); }
+
+    boolean travelling() { return trip; }
+
+    /**
+     * Vers un autre paysage, d'un seul mouvement : la caméra se lève, passe dans les nuages, redescend.
+     * arrival est appelé quand le nouveau paysage a pris la place de l'ancien, encore caché.
+     */
+    void travel(SceneArt next, Runnable arrival) {
+        finishGlide();
+        if (to != null) to.recycle();
+        to = next;
+        onArrival = arrival;
+        landed = false;
+        trip = true;
+        tripAt = SystemClock.uptimeMillis();
+        zenithFrom = a.zenith();
+        zenithTo = next.zenith();
+        invalidate();
+    }
+
+    private void fly() {
+        float q = (SystemClock.uptimeMillis() - tripAt) / (float) TRIP_MS;
+        if (q >= .5f && !landed) {
+            landed = true;
+            final SceneArt old = a;
+            a = to;
+            to = null;
+            for (int i = 2; i < rings.length; i += 3) rings[i] -= t;
+            t0 = SystemClock.uptimeMillis(); // l'horloge repart de zéro : après des jours, elle resterait trop imprécise
+            t = 0;
+            shootAt = 20; flockAt = 22; burstAt = 12; flashAt = 12;
+            light(a.light);
+            postDelayed(new Runnable() { @Override public void run() { old.recycle(); } }, 200);
+            if (onArrival != null) post(onArrival);
+            onArrival = null;
+        }
+        if (q >= 1) { trip = false; lift = 0; return; }
+        lift = soft(q / .47f) * (1 - soft((q - .53f) / .47f));
+    }
+
+    /** Départ et arrivée en douceur, sans à-coup d'accélération. */
+    private static float soft(float x) {
+        x = Math.max(0, Math.min(1, x));
+        return x * x * x * (x * (x * 6 - 15) + 10);
+    }
+
+    private void camera() {
+        if (!animated) return;
+        double s = (SystemClock.uptimeMillis() - t0) / 1000.0, turn = 2 * Math.PI;
+        zoom = 1.08f + .09f * (float) (1 - Math.cos(turn * s / 2 / ((STAY_MS + TRIP_MS) / 1000.0)));
+        side = (float) (.78 * Math.sin(turn * s / 170) + .22 * Math.sin(turn * s / 71));
+        bob = 7 * (float) Math.sin(turn * s / 53);
+    }
+
+    /** Le repère d'un plan : 0 = à l'infini, 1 = tout près. À refermer par c.restore(). */
+    private void plan(Canvas c, float near) {
+        float s = 1 + (zoom - 1) * near, y = pivot();
+        c.save();
+        c.translate(W / 2 + side * (s - 1) * W / 2, y + bob * near * (zoom - 1) * 5 + lift * RISE);
+        c.scale(s, s);
+        c.translate(-W / 2, -y);
+    }
+
+    private static final float RISE = 1.6f * H;
+    /** Hauteur de l'horizon : ce que la caméra vise. */
+    private float pivot() { return (a.waterY > 0 ? a.waterY : .5f) * H; }
+
+    /** Distance d'un calque. L'eau et ce qu'elle reflète avancent ensemble. */
+    private float near(int i) {
+        int n = a.layers.length;
+        if (a.waterY > 0) return i >= n - a.front ? 1 : .62f;
+        return n < 2 ? 1 : .45f + .55f * i / (n - 1);
+    }
+
+    /** Haut du ciel dans le repère du paysage : regard levé, le ciel et ses nuages s'étirent au-dessus de nos têtes. */
+    private float roof() { return -lift * RISE * 1.03f; }
+
+    /** Le banc de nuages que l'on traverse, à mi-chemin. */
+    private void bank(Canvas c) {
+        float q = (SystemClock.uptimeMillis() - tripAt) / (float) TRIP_MS, thick = soft((q - .17f) / .22f) * (1 - soft((q - .61f) / .22f));
+        if (thick <= .004f) return;
+        for (int i = 0; i < 4; i++) { // le plus proche passe le plus vite
+            float y = -420 + 270 * i - (1 - lift) * RISE * (.8f + .35f * i);
+            sheet(c, a.mist, a.mistTone, 26 + 22 * i, 700 * i, 3600 + 500 * i, y, 900 + 120 * i, thick * (1 - .1f * i));
+        }
     }
 
     /** Pose l'image du moment dans dst ; pendant un fondu, l'ancienne est dessous et la nouvelle vient. */
@@ -186,25 +291,39 @@ final class LivingScene extends View {
     }
 
     private void scene(Canvas c) {
+        plan(c, .25f);
         sky(c);
+        flock(c);
+        c.restore();
+        if (lift > .5f) { // tout en haut, une seule couleur : le nouveau ciel peut prendre la place de l'ancien
+            p.setColor(SceneArt.mix(zenithFrom, zenithTo, Light.ease(.4f, .6f, (SystemClock.uptimeMillis() - tripAt) / (float) TRIP_MS)) & 0xFFFFFF | (int) (255 * Light.ease(.72f, .985f, lift)) << 24);
+            c.drawRect(0, 0, W, H, p);
+        }
         int n = a.layers.length;
         for (int i = 0; i < n; i++) {
             if (i == n - a.front && a.water != null) water(c);
+            plan(c, near(i));
             if (i == n - 1 && a.waterY < 0) valley(c);
             layer(c, i);
             if (i == n - a.front - 1) lights(c);
             if (i < n - 1 && a.waterY < 0) mist(c, i);
+            c.restore();
         }
         if (a.front == 0 && a.water != null) water(c);
-        if (a.waterY > 0) mist(c, 0);
-        flock(c);
-        if (a.mood.event == Mood.LUCIOLES && l.alt < 1 && a.mood.falling == Mood.DRY) fireflies(c);
+        if (a.waterY > 0) { plan(c, .62f); mist(c, 0); c.restore(); }
+        if (a.mood.event == Mood.LUCIOLES && l.alt < 1 && a.mood.falling == Mood.DRY) { plan(c, 1); fireflies(c); c.restore(); }
+        if (trip) {
+            bank(c);
+            shade.setAlpha((int) (255 * lift)); // les mots de l'accueil restent lisibles sur le ciel
+            c.drawRect(0, .62f * H, W, H, shade);
+            shade.setAlpha(255);
+        }
     }
 
     // ------------------------------------------------------------------ ciel
 
     private void sky(Canvas c) {
-        dst.set(0, 0, W, a.sky.getHeight() / a.k);
+        dst.set(0, roof(), W, a.sky.getHeight() / a.k);
         both(c, was == null ? null : was.sky, was == null ? null : was.skyTone, a.sky, a.skyTone, 1);
         float open = 1 - a.mood.overcast;
 
@@ -240,14 +359,18 @@ final class LivingScene extends View {
         float v = .6f + 3.4f * a.mood.wind;
         if (a.clouds != null) {
             // la nappe éclairée par le soleil du moment : un lent va-et-vient, pour que la lumière reste du bon côté
-            float x = -.05f * W * (1 + (float) Math.sin(t * .012f * v));
-            dst.set(x, 0, x + 1.1f * W, a.cloudBase * H);
-            both(c, was == null ? null : was.clouds, was == null ? null : was.skyTone, a.clouds, a.skyTone, a.veil());
+            nuages(c);
         }
         if (a.cover != null) {
             sheet(c, a.cover, a.cloudTone, 5f * v, 300, 2700, -40, 640, Math.min(1, a.mood.overcast * 1.05f));
             if (a.mood.falling == Mood.STORM) lightning(c);
         }
+    }
+
+    private void nuages(Canvas c) {
+        float x = -.05f * W * (1 + (float) Math.sin(t * .012f * (.6f + 3.4f * a.mood.wind)));
+        dst.set(x, roof(), x + 1.1f * W, a.cloudBase * H);
+        both(c, was == null ? null : was.clouds, was == null ? null : was.skyTone, a.clouds, a.skyTone, a.veil() * (1 - Light.ease(.66f, .98f, lift)));
     }
 
     /** Une image qui se raccorde sur elle-même et glisse sans fin, étirée à la largeur tile. */
@@ -387,9 +510,12 @@ final class LivingScene extends View {
     // ------------------------------------------------------------------ eau
 
     private void water(Canvas c) {
+        plan(c, .62f);
         if (was != null && was.water != null) waves(c, was, 1);
         waves(c, a, glide);
+        ripples(c);
         surface(c);
+        c.restore();
     }
 
     /** L'image de l'eau en bandes qui ondulent, avec la transparence alpha. */
@@ -406,11 +532,22 @@ final class LivingScene extends View {
             int s0 = Math.round(prev * bh), s1 = Math.max(s0 + 1, Math.round(next * bh));
             float amp = (1.2f + 7 * next) * gust * (a.sea ? .8f : 1);
             float dx = amp * (float) (Math.sin(t * 1.1f + i * .42f) + .5 * Math.sin(t * .63f - i * .71f));
-            int dy = Math.round((1 + 5 * next) * a.k * (float) Math.sin(t * .8f - i * .28f));
-            src.set(0, clamp(s0 + dy, 0, bh - (s1 - s0)), bw, clamp(s0 + dy, 0, bh - (s1 - s0)) + s1 - s0);
-            dst.set(dx - 14, y0 + s0 * h / bh, W + 14 + dx, y0 + s1 * h / bh + (i < STRIPS - 1 ? .6f : 0));
+            float dy = i == 0 ? 0 : (.8f + 4 * next) * (float) Math.sin(t * .8f - i * .28f), u = h / bh;
+            int end = Math.min(bh, s1 + 4); // chaque bande déborde un peu sous la suivante : aucun jour entre elles
+            src.set(0, s0, bw, end);
+            dst.set(dx - 14, y0 + s0 * u + dy, W + 14 + dx, y0 + end * u + dy + (i == STRIPS - 1 ? 8 : 0));
             c.drawBitmap(a.water, src, dst, img);
             prev = next;
+        }
+    }
+
+    /** Deux nappes de rides lumineuses qui se croisent : là où elles se rencontrent, l'eau scintille. */
+    private void ripples(Canvas c) {
+        if (a.ripples == null) return;
+        float y0 = a.waterY * H, h = H - y0, gust = .7f + 1.1f * a.mood.wind, on = l.pick(.16f, .20f, .26f, .28f, .24f) * (a.sea ? 1.25f : 1) * gust * (.45f + .55f * (1 - a.mood.overcast));
+        for (int i = 0; i < 2; i++) {
+            float swell = .5f + .5f * (float) Math.sin(t * (.55f + .2f * i) + i * 2.4f); // elles enflent et retombent, chacune à son rythme
+            sheet(c, a.ripples, null, i == 0 ? 9 * gust : 5 * gust, i * 900, i == 0 ? 2048 : 2600, y0 + 2 * swell, h * (i == 0 ? 1.02f : 1.12f), on * (.55f + .6f * swell));
         }
     }
 
@@ -429,7 +566,7 @@ final class LivingScene extends View {
             stretch(c, sun, sx, y0 + h * .30f, 90, h * .62f, .30f * power * open);
             c.restore();
         }
-        for (int i = 0; i < glint.length; i += 4) {
+        if (a.sea) for (int i = 0; i < glint.length; i += 4) { // sur le lac, les rides suffisent
             float q = (float) Math.sin(t * (1.3f + (i % 5) * .3f) + glint[i + 2]);
             if (q < .25f || power * open < .05f) continue;
             float d = glint[i + 1], x = sx + glint[i] * W, y = y0 + d * h, half = glint[i + 3];
@@ -539,48 +676,94 @@ final class LivingScene extends View {
 
     // ------------------------------------------------------------------ passages
 
-    /** Un vol au loin, rare : des oiseaux à l'aube, le jour et le soir ; à Halloween, des chauves-souris qui passent devant la lune. */
+    /**
+     * Un vol au loin, rare : des oiseaux à l'aube, le jour et le soir ; à Halloween, des chauves-souris.
+     * Rien n'y est régulier : la troupe suit une courbe, accélère en descendant et ralentit en montant ;
+     * chacun reprend le geste de celui qui le précède avec un peu de retard, bat des ailes puis plane.
+     */
     private void flock(Canvas c) {
         boolean bats = a.mood.event == Mood.HALLOWEEN && l.alt < 2;
         if (l.alt < -4 && !bats || a.mood.overcast > .8f) return;
-        float dur = bats ? 13 : 46, q = (t - flockAt) / dur;
-        if (q > 1) { flockAt = t + (bats ? 14 + rnd.nextFloat() * 20 : 60 + rnd.nextFloat() * 90); return; }
-        if (q < 0) { flockY = bats ? a.moonY(l) + .01f + rnd.nextFloat() * .04f : .12f + rnd.nextFloat() * .14f; flockDir = rnd.nextBoolean() ? 1 : -1; return; }
+        float dur = bats ? 15 : 34, q = (t - flockAt) / dur;
+        if (q > 1.25f) { flockAt = t + (bats ? 14 + rnd.nextFloat() * 20 : 45 + rnd.nextFloat() * 70); return; }
+        if (q < 0) { flockY = bats ? a.moonY(l) + .01f + rnd.nextFloat() * .04f : .20f + rnd.nextFloat() * .10f; flockDir = rnd.nextBoolean() ? 1 : -1; flockTurn = rnd.nextFloat() * 6.28f; return; }
         fast = true;
-        float x0 = flockDir > 0 ? -160 + q * (W + 320) : W + 160 - q * (W + 320), y0 = flockY * H - (bats ? 60 : 36) * q;
-        p.setColor(bats ? 0xE60A0A12 : (l.alt > 8 ? 0x9A22303C : 0xB41C1826));
-        p.setStyle(bats ? Paint.Style.FILL : Paint.Style.STROKE);
-        p.setStrokeWidth(1.7f);
-        int n = bats ? 9 : 11;
+        p.setStyle(Paint.Style.FILL);
+        int n = bats ? 9 : 13;
         for (int i = 0; i < n; i++) {
-            float x, y, flap, r;
-            if (bats) { // chacune volette pour son compte
-                x = x0 + (float) (Math.sin(i * 12.9) * 120 + Math.sin(t * 1.3 + i * 2) * 26);
-                y = y0 + (float) (Math.cos(i * 7.7) * 52 + Math.sin(t * 2.1 + i * 1.3) * 16);
-                flap = (float) Math.sin(t * 13 + i * 2.1); r = 9 + 5 * ((i * 37) % 10) / 10f;
-            } else {    // en V
-                int side = i % 2 == 0 ? 1 : -1, rank = (i + 1) / 2;
-                x = x0 - flockDir * rank * 17; y = y0 + side * rank * 8 + (float) Math.sin(t * .9 + i) * 2;
-                flap = (float) Math.sin(t * 5.2 + i * .8); r = 6.5f;
-            }
-            wing.rewind();
-            if (bats) {
-                float up = flap * r * .55f;
-                wing.moveTo(x, y - r * .16f);
-                wing.quadTo(x - r * .45f, y - up - r * .30f, x - r, y - up);
-                wing.quadTo(x - r * .62f, y - up * .4f + r * .02f, x - r * .5f, y + r * .20f);
-                wing.quadTo(x - r * .24f, y + r * .04f, x, y + r * .30f);
-                wing.quadTo(x + r * .24f, y + r * .04f, x + r * .5f, y + r * .20f);
-                wing.quadTo(x + r * .62f, y - up * .4f + r * .02f, x + r, y - up);
-                wing.quadTo(x + r * .45f, y - up - r * .30f, x, y - r * .16f);
-            } else {
-                wing.moveTo(x - r, y - flap * 2.6f - .5f);
-                wing.quadTo(x - r * .4f, y - 1.6f - flap, x, y);
-                wing.quadTo(x + r * .4f, y - 1.6f - flap, x + r, y - flap * 2.6f - .5f);
-            }
-            c.drawPath(wing, p);
+            float own = i * 2.399f; // une phase à chacun
+            if (bats) { bat(c, i, own, q, dur); continue; }
+            int s = i % 2 == 0 ? 1 : -1, rank = (i + 1) / 2;
+            float late = rank * .55f + .12f * (float) Math.sin(own), u = q - late / dur;
+            along(u);
+            float x = pathX, y = pathY, slope = pathSlope, size = 6f + 4f * soft(1.3f * (float) Math.sin(Math.PI * Math.max(0, Math.min(1, u)))); // il s'approche, puis s'éloigne
+            // le V respire : il s'ouvre et se resserre, et chacun flotte un peu autour de sa place
+            float open = 1 + .28f * (float) Math.sin(t * .37f + flockTurn);
+            y += s * rank * size * 1.15f * open + 2.6f * (float) Math.sin(t * .83f + own) + 1.4f * (float) Math.sin(t * 1.9f + own * 2);
+            x -= flockDir * rank * size * .55f * (2 - open) + 3 * (float) Math.sin(t * .61f + own * 1.7f);
+            // élan (quelques battements), puis vol plané ; en montée, on bat davantage
+            float effort = Math.max(0, Math.min(1, .5f + 1.35f * (float) Math.sin((t - late) * 1.05f + flockTurn) - slope * 2.2f));
+            float beat = (t - late * .4f) * 9.2f + own * .35f;
+            bird(c, x, y, size, beat, soft(effort), slope);
         }
         p.setStyle(Paint.Style.FILL);
+    }
+
+    private float flockTurn, pathX, pathY, pathSlope;
+
+    /** Le chemin du vol : une grande courbe, plus rapide dans les descentes. */
+    private void along(float q) {
+        float speed = q + .045f * (float) Math.sin(q * 9.4f + flockTurn);
+        float x = -.12f + 1.24f * speed;
+        pathX = (flockDir > 0 ? x : 1 - x) * W;
+        pathY = flockY * H + 46 * (float) Math.cos(q * 9.4f + flockTurn) - 60 * (float) Math.sin(Math.PI * q) + 14 * (float) Math.sin(q * 21 + flockTurn);
+        pathSlope = -.11f * (float) Math.sin(q * 9.4f + flockTurn) - .05f * (float) Math.cos(Math.PI * q); // positif : il descend
+    }
+
+    /** Un oiseau : l'épaule mène, le bout de l'aile suit avec retard ; l'aile s'abat vite et remonte repliée. */
+    private void bird(Canvas c, float x, float y, float r, float beat, float effort, float slope) {
+        double w = beat + .5 * Math.sin(beat);
+        float up = (float) Math.sin(w) * effort, tip = (float) Math.sin(w - .85) * effort;
+        float rest = 1 - effort, elbow = r * (.36f * up + .20f * rest + .06f), end = r * (.62f * tip + .06f * rest);
+        float span = r * (1 - .16f * Math.max(0, (float) Math.cos(w)) * effort); // repliée en remontant
+        y += .16f * r * up;                                                       // le corps répond à l'aile
+        p.setColor(l.alt > 8 ? 0xB422303C : 0xC41C1826);
+        c.save();
+        c.translate(x, y);
+        c.rotate(flockDir * slope * 70);
+        wing.rewind();
+        wing.moveTo(0, -.10f * r);
+        wing.quadTo(-.26f * span, -elbow - .16f * r, -.48f * span, -elbow - .04f * r);
+        wing.quadTo(-.78f * span, -(elbow + end) * .55f - .10f * r, -span, -end);
+        wing.quadTo(-.70f * span, -(elbow + end) * .5f + .06f * r, -.44f * span, -elbow + .13f * r);
+        wing.quadTo(-.20f * span, -elbow * .4f + .14f * r, 0, .15f * r);
+        wing.quadTo(.20f * span, -elbow * .4f + .14f * r, .44f * span, -elbow + .13f * r);
+        wing.quadTo(.70f * span, -(elbow + end) * .5f + .06f * r, span, -end);
+        wing.quadTo(.78f * span, -(elbow + end) * .55f - .10f * r, .48f * span, -elbow - .04f * r);
+        wing.quadTo(.26f * span, -elbow - .16f * r, 0, -.10f * r);
+        wing.close();
+        c.drawPath(wing, p);
+        c.restore();
+    }
+
+    /** Une chauve-souris volette pour son compte : des crochets, des chutes, des reprises. */
+    private void bat(Canvas c, int i, float own, float q, float dur) {
+        float u = q - i * .012f, r = 9 + 5 * ((i * 37) % 10) / 10f;
+        along(u);
+        float x = pathX + (float) (Math.sin(i * 12.9) * 120 + Math.sin(t * 1.3 + own) * 26 + Math.sin(t * 3.1 + own * 2) * 9);
+        float y = pathY + (float) (Math.cos(i * 7.7) * 52 + Math.sin(t * 2.1 + own * 1.3) * 16 + Math.abs(Math.sin(t * 1.7 + own)) * -14);
+        double w = t * 13 + own;
+        float up = (float) Math.sin(w + .5 * Math.sin(w)) * r * .55f, tip = (float) Math.sin(w - .7) * r * .55f;
+        p.setColor(0xE60A0A12);
+        wing.rewind();
+        wing.moveTo(x, y - r * .16f);
+        wing.quadTo(x - r * .45f, y - up - r * .30f, x - r, y - tip);
+        wing.quadTo(x - r * .62f, y - up * .4f + r * .02f, x - r * .5f, y + r * .20f);
+        wing.quadTo(x - r * .24f, y + r * .04f, x, y + r * .30f);
+        wing.quadTo(x + r * .24f, y + r * .04f, x + r * .5f, y + r * .20f);
+        wing.quadTo(x + r * .62f, y - up * .4f + r * .02f, x + r, y - tip);
+        wing.quadTo(x + r * .45f, y - up - r * .30f, x, y - r * .16f);
+        c.drawPath(wing, p);
     }
 
     /** Soirs de juin et juillet : quelques lucioles à la lisière. */

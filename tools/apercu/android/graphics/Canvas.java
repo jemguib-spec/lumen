@@ -16,6 +16,7 @@ public class Canvas {
     public void restore() { g.setTransform(stack.pop()); g.setClip(clips.pop().orElse(null)); }
     public boolean clipRect(float l, float t, float r, float bo) { g.clip(new Rectangle2D.Float(l, t, r - l, bo - t)); return true; }
     public void translate(float x, float y) { g.translate(x, y); }
+    public void rotate(float d) { g.rotate(Math.toRadians(d)); }
     public void scale(float x, float y) { g.scale(x, y); }
     public void drawColor(int c) { g.setColor(new Color(c, true)); g.fillRect(0, 0, b.getWidth(), b.getHeight()); }
     /** Seul mode utile ici, DST_IN : garde la part a de ce qui est déjà peint. */

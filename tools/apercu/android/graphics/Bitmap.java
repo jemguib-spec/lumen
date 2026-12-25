@@ -25,6 +25,8 @@ public class Bitmap {
     BufferedImage with(ColorFilter f) {
         if (f == null) return im;
         if (f != last) {
+            int[] q = raw(); // Java2D laisse parfois une couleur dépasser sa transparence : des points criards, qu'Android n'a pas
+            for (int i = 0; i < q.length; i++) { int v = q[i], al = v >>> 24; if (al < 255) q[i] = al << 24 | Math.min(al, v >> 16 & 255) << 16 | Math.min(al, v >> 8 & 255) << 8 | Math.min(al, v & 255); }
             int w = im.getWidth(), h = im.getHeight(); int[] p = im.getRGB(0, 0, w, h, null, 0, w);
             for (int i = 0; i < p.length; i++) if (p[i] >>> 24 != 0) p[i] = f.apply(p[i]);
             tinted = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB_PRE); tinted.setRGB(0, 0, w, h, p, 0, w); last = f;

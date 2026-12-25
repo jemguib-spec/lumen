@@ -14,6 +14,7 @@ public class View {
     public void postInvalidateOnAnimation() { }
     public void invalidate() { }
     public boolean postDelayed(Runnable r, long ms) { return true; }
+    public boolean post(Runnable r) { r.run(); return true; }
     public boolean removeCallbacks(Runnable r) { return true; }
     protected void onDraw(android.graphics.Canvas c) { }
     public Anim animate() { return new Anim(); }
