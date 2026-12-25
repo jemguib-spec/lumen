@@ -18,7 +18,9 @@ final class Veille {
         a.h.removeCallbacks(a.idleRun);
         WallItem cur = a.wall.current();
         a.ambient.setCaption(cur);
-        a.veilleOwn = a.prefs.veilleSource() != Prefs.VEILLE_LIVE;
+        boolean flight = a.wall.flying() && Library.veilleSource(a.prefs) == Prefs.SRC_LUMEN; // le vol continue derrière l'horloge : même monde, même endroit
+        a.veilleOwn = a.prefs.veilleSource() != Prefs.VEILLE_LIVE && !flight;
+        if (flight && a.appsOpen) { LivingScene.paused = false; a.wall.resumeLiving(); }
         if (a.veilleOwn) {
             a.wall.stop();               // plus de vidéo derrière la veille
             a.veilleWall.startWith(cur); // même image que l'accueil si c'en est une
@@ -73,6 +75,7 @@ final class Veille {
             a.veilleWall.stop();
             if (a.resumedNow) a.wall.start();
         }
+        if (a.appsOpen) LivingScene.paused = true; // de nouveau caché par la page des applis
         long d = animate ? 400 : 0;
         a.ambient.animate().alpha(0f).setDuration(d).withEndAction(new Runnable() {
             @Override public void run() {

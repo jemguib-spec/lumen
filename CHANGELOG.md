@@ -2,6 +2,20 @@
 
 Chaque version a sa section « ## version ». `tools/publish.sh` publie le texte de la section dans la GitHub Release et dans `dist/latest.json` : c'est ce que la TV affiche dans Réglages › Système › Nouveautés.
 
+## 4.59.0
+
+**Un film sans fin : tu suis les oiseaux.**
+
+- **Un seul paysage, d'un seul tenant** : fjord, forêts, col, lac, vallée. Tout apparaît au fur et à mesure, sans coupure ni changement d'image.
+- **Une mouette se pose** sur le ponton, devant les chalets allumés, reste un moment, puis repart.
+- **C'est l'heure et le temps de chez toi** : la lumière, les ombres, la pluie, la neige et les fenêtres suivent ta ville. Neige et sapin éclairé en décembre.
+- **Le mode veille continue le même vol**, derrière l'horloge.
+- **En 4K sur les TV 4K** : le film a son propre plan d'affichage, à la vraie définition de la dalle.
+- **Des arbres avec leurs branches** : épicéas, bouleaux et érables, qui plient au vent. Les feuilles jaunissent en octobre, tombent en novembre, reviennent en avril.
+- **De vraies ombres** : celles des chalets, des arbres et du ponton tournent avec le soleil.
+- **Des mouettes plume par plume**, des chalets de rondins, des montagnes ravinées.
+- **La finesse s'adapte à ta TV.** Si elle ne suit pas, Lumen garde les paysages d'avant.
+
 ## 4.58.0
 
 **Des paysages nets jusque dans les détails, et un voyage sans coupure.**

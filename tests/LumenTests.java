@@ -162,6 +162,117 @@ public class LumenTests {
         catch (Exception e) { return true; }
     }
 
+    /** Le vol : une boucle sans couture, sans à-coup, et une lumière qui glisse. */
+    static void vol(java.util.TimeZone paris) throws Exception {
+        java.nio.ByteBuffer vb = java.nio.ByteBuffer.wrap(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("assets/monde/vol.bin"))).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        float[] way = new float[vb.remaining() / 4];
+        vb.asFloatBuffer().get(way);
+        float length = 0, lake = 0;
+        float[] post = null, home = null;
+        for (String line : new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("assets/monde/plan.txt")), "UTF-8").split("\n")) {
+            String[] kv = line.split("="), v = kv[1].split(" ");
+            if (kv[0].equals("long")) length = Float.parseFloat(v[0]);
+            if (kv[0].equals("lac")) lake = Float.parseFloat(v[0]);
+            if (kv[0].equals("pieu")) post = new float[]{Float.parseFloat(v[0]), Float.parseFloat(v[1]), Float.parseFloat(v[2])};
+            if (kv[0].equals("maison") && home == null) home = new float[]{Float.parseFloat(v[0]), Float.parseFloat(v[2])};
+        }
+        Flight f = new Flight(way, length, (int) post[0], post[1], post[2], lake, home[0], home[1]);
+        check("un tour du monde dure un bon quart d'heure (" + Math.round(f.lap) + " s)", f.lap > 780 && f.lap < 1100);
+        final float dt = 1 / 30f;
+        float[] cam = null, dir = null, speed = null;
+        float worstTurn = 0, worstJolt = 0;
+        int out = 0, frames = 0, perched = 0;
+        for (double tau = 0; tau < f.lap * 1.05; tau += dt, frames++) { // on dépasse la fin : le raccord compte comme le reste
+            f.at((float) (tau % f.lap), tau);
+            if (cam != null) {
+                float[] v = new float[3];
+                float turn = 0, jolt = 0;
+                for (int k = 0; k < 3; k++) {
+                    float d = f.cam[k] - cam[k];
+                    if (k != 1) d -= 6144 * Math.round(d / 6144); // le monde se répète : passer d'un bord à l'autre ne se voit pas
+                    v[k] = d / dt;
+                    turn += (f.dir[k] - dir[k]) * (f.dir[k] - dir[k]);
+                    if (speed != null) jolt += (v[k] - speed[k]) * (v[k] - speed[k]);
+                }
+                worstTurn = Math.max(worstTurn, (float) Math.toDegrees(Math.sqrt(turn)) / dt);
+                worstJolt = Math.max(worstJolt, (float) Math.sqrt(jolt));
+                speed = v;
+            }
+            cam = f.cam.clone();
+            dir = f.dir.clone();
+            float[] b = {f.bird[0] - cam[0], f.bird[1] - cam[1], f.bird[2] - cam[2]};
+            for (int k = 0; k < 3; k += 2) b[k] -= 6144 * Math.round(b[k] / 6144);
+            float ahead = b[0] * dir[0] + b[1] * dir[1] + b[2] * dir[2], away = (float) Math.sqrt(b[0] * b[0] + b[1] * b[1] + b[2] * b[2]);
+            if (ahead < away * .74f) out++; // hors de l'écran (demi-angle de 49° en largeur)
+            if (f.perched > .99f) perched++;
+        }
+        check("aucun saut de caméra de tout le tour, raccord compris (au pire " + worstJolt + " m/s d'une image à l'autre)", worstJolt < 1.2f);
+        check("la caméra tourne doucement (au pire " + Math.round(worstTurn) + "°/s)", worstTurn < 40);
+        check("l'oiseau suivi ne quitte presque jamais l'écran (" + out * 100 / frames + " %)", out < frames * .03f);
+        check("il se pose une bonne demi-minute près de la maison (" + Math.round(perched * dt) + " s)", perched * dt > 30 && perched * dt < 70);
+
+        short[] tri = Flight.triangles();
+        int most = 0;
+        for (short t : tri) most = Math.max(most, t & 0xFFFF);
+        boolean finite = true;
+        for (int i = 0; i < f.size; i++) finite &= !Float.isNaN(f.mesh[i]) && Math.abs(f.mesh[i]) < 1e5;
+        check("chaque plume a sa place dans le dessin (" + tri.length / 3 + " triangles)", finite && f.size == f.mesh.length && most == f.size / Flight.STRIDE - 1);
+        Flora flora = new Flora();
+        boolean whole = true;
+        for (int k = 0; k < Flora.KINDS; k++) {
+            float top = 0, wide = 0;
+            for (int i = flora.first[k] * Flora.STRIDE; i < (flora.first[k] + flora.count[k]) * Flora.STRIDE; i += Flora.STRIDE) { top = Math.max(top, flora.v[i + 1]); wide = Math.max(wide, Math.abs(flora.v[i])); }
+            whole &= top > .9f && top < 1.07f && wide < (k < 4 ? Flora.NARROW : Flora.WIDE) * 1.15f && flora.count[k] < 12000;
+        }
+        check("les huit arbres tiennent dans leur image", whole);
+        check("feuilles : là en juillet, tombées à Noël, à demi en novembre", FilmLight.leaves(196, false) == 1 && FilmLight.leaves(358, false) == 0 && FilmLight.leaves(318, false) > .2f && FilmLight.leaves(318, false) < .8f);
+        check("et à l'inverse dans l'autre hémisphère", FilmLight.leaves(196, true) == 0 && FilmLight.leaves(20, true) == 1);
+
+        FilmLight l = new FilmLight();
+        java.util.Calendar cal = new java.util.GregorianCalendar(paris);
+        boolean smooth = true, sane = true;
+        for (int[] day : new int[][]{{6, 21}, {12, 21}}) {
+            cal.clear();
+            cal.set(2026, day[0] - 1, day[1], 0, 0);
+            float[] before = null;
+            for (int min = 0; min < 1440; min++, cal.add(java.util.Calendar.MINUTE, 1)) {
+                l.now(cal, null, Mood.of(cal, 1, 12, 5, true));
+                float[] now = {l.zen[0], l.zen[1], l.zen[2], l.horS[0], l.horS[1], l.horA[2], l.amb[0], l.amb[1], l.sunCol[0] / 4, l.lamps, l.stars};
+                for (int k = 0; k < now.length; k++) {
+                    if (!(now[k] >= 0 && now[k] < 20)) sane = false;
+                    if (before != null && Math.abs(now[k] - before[k]) > .06f) smooth = false;
+                }
+                before = now;
+            }
+        }
+        check("dans le vol aussi, la lumière glisse sans marche, minute par minute", smooth && sane);
+        cal.clear();
+        cal.set(2026, 5, 21, 13, 0);
+        l.now(cal, null, Mood.of(cal, 1, 20, 5, true));
+        float clear = l.sunCol[0], far = 1 / l.fogD;
+        l.now(cal, null, Mood.of(cal, 63, 12, 20, true));
+        check("sous la pluie : plus de soleil, l'horizon se rapproche, et il pleut", l.sunCol[0] < clear * .2f && 1 / l.fogD < far && l.rain > 0 && l.snow == 0);
+        float step = 0, before = l.couv;
+        int seconds = 0;
+        for (; seconds < 600 && l.couv > .01f; seconds++, before = l.couv) { // la pluie s'en va
+            l.now(cal, null, Mood.of(cal, 0, 20, 5, true), 1);
+            step = Math.max(step, Math.abs(l.couv - before));
+        }
+        check("le ciel se dégage en douceur (" + seconds + " s, au plus " + step + " par seconde)", step < .08f && seconds > 30 && seconds < 240 && l.rain < .03f);
+        cal.set(2026, 11, 24, 18, 0);
+        l.now(cal, null, Mood.of(cal, 73, -1, 8, true));
+        check("la veille de Noël sous la neige : flocons, sol blanc, fenêtres allumées", l.snow > 0 && l.winter == 1 && l.lamps > 1);
+        float east = Light.azimuth(date(paris, 6, 21, 8), 48.8566, 2.3522), west = Light.azimuth(date(paris, 6, 21, 20), 48.8566, 2.3522);
+        check("le soleil se lève à l'est et se couche à l'ouest", east < -60 && west > 60);
+    }
+
+    private static java.util.Calendar date(java.util.TimeZone zone, int month, int d, int h) {
+        java.util.Calendar c = new java.util.GregorianCalendar(zone);
+        c.clear();
+        c.set(2026, month - 1, d, h, 0);
+        return c;
+    }
+
     static Light light(java.util.TimeZone zone, int y, int month, int d, int h, int min) {
         java.util.Calendar c = new java.util.GregorianCalendar(zone);
         c.clear();
@@ -1460,6 +1571,7 @@ public class LumenTests {
         check("nuit polaire, jour polaire : une lumière quand même", Light.at(cal, 78, 15).from <= Light.BLEUE && Light.at(cal, -78, 15).from >= Light.AUBE);
         check("l'humeur ne change de clé que si l'image change", Mood.of(mai, 2, 12, 10, true).key().equals(Mood.of(mai, 2, 14, 11, true).key())
                 && !Mood.of(mai, 2, 12, 10, true).key().equals(Mood.of(mai, 63, 12, 10, true).key()));
+        vol(paris);
         check("décembre = fêtes", Sky.festive(new java.util.GregorianCalendar(2026, java.util.Calendar.DECEMBER, 15)));
         check("juillet ≠ fêtes", !Sky.festive(new java.util.GregorianCalendar(2026, java.util.Calendar.JULY, 15)));
 

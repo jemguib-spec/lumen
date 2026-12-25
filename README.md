@@ -45,12 +45,12 @@ Réglages › Fonds et veille, au choix :
 
 | Source | Ce que c'est |
 |---|---|
-| **Paysages Lumen** | Haute vallée, lac, cap et son phare, sommets en îles sur une mer de nuages qui défile : relief et nuages calculés par Lumen (`tools/scenes.py`), un ciel propre à chacun. La lumière suit le vrai soleil de ta ville et glisse sans marche de la nuit à l'heure bleue, à l'aube, au plein jour et au soir ; le soleil et la Lune se déplacent, les fenêtres s'allument une à une ; vraie phase de la Lune ; brume, pluie, neige au sol, orage selon la météo réelle ; touches discrètes à Noël, au Nouvel An, à Halloween, le 14 juillet, mi-août et les soirs de juin ; mélèzes dorés en automne. |
+| **Paysages Lumen** | Un seul monde de 6 km de côté, survolé sans fin derrière une troupe de mouettes : fjord et son phare, forêts, col, lac, vallée. Un tour dure un quart d'heure ; une mouette se pose sur le ponton devant les chalets, puis repart. Dessiné en direct par la TV (OpenGL ES), en 4K sur les dalles 4K : chaque image tisse plusieurs passes décalées d'une fraction de point. La lumière suit le vrai soleil de ta ville et glisse sans marche de la nuit à l'heure bleue, à l'aube, au plein jour et au soir ; le soleil et la Lune se déplacent, les fenêtres s'allument une à une ; vraie phase de la Lune ; brume, pluie, neige au sol, orage selon la météo réelle ; touches discrètes à Noël, au Nouvel An, à Halloween, le 14 juillet, mi-août et les soirs de juin ; mélèzes dorés et feuillus roux en automne, branches nues en hiver, vent réel dans les arbres. |
 | **Mes photos et vidéos** | Celles envoyées depuis le téléphone. |
 
-Les paysages Lumen forment une seule visite : la caméra y avance lentement, passe dans les nuages et redescend sur le suivant. Tes photos et vidéos changent toutes les 15 s à 5 min ou jamais ; galerie pour cocher chaque image, « Masquer ce fond ». Aucun fond n'est téléchargé : les paysages sont dans l'appli.
+Le vol adapte sa finesse à la TV ; si elle ne suit pas, ou avec « Paysages Lumen animés » coupé, Lumen montre ses paysages peints (haute vallée, lac, cap, mer de nuages). Tes photos et vidéos changent toutes les 15 s à 5 min ou jamais ; galerie pour cocher chaque image, « Masquer ce fond ». Aucun fond n'est téléchargé : les paysages sont dans l'appli.
 
-Les paysages Lumen sont générés par `tools/scenes.py` :
+Les paysages peints sont générés par `tools/scenes.py` :
 
 ![Les paysages Lumen : haute vallée, lac, cap et mer de nuages, à l'aube, le jour, le soir et la nuit](docs/paysages.jpg)
 
@@ -137,7 +137,7 @@ Sous Ubuntu/Debian :
 
 `tools/i18n_check.py` vérifie que chaque texte de l'interface a sa traduction (`assets/lang/en.tsv`).
 
-`tools/scenes.py` régénère les paysages de `assets/paysages` (Python : numpy, scipy, numba, Pillow) ; `tools/apercu.sh` les dessine sur un ordinateur avec le vrai code de la TV, à l'heure, à la date et par le temps de son choix.
+`tools/monde.py` calcule le monde du vol (`assets/monde`, environ deux minutes) ; `tools/film.sh` filme le vrai moteur sur un ordinateur, à l'endroit, à l'heure et par le temps de son choix. `tools/scenes.py` régénère les paysages peints de `assets/paysages` (Python : numpy, scipy, numba, Pillow) ; `tools/apercu.sh` les dessine sur un ordinateur avec le vrai code de la TV, à l'heure, à la date et par le temps de son choix.
 
 Police : Inter (licence OFL, `assets/fonts/LICENCE-Inter.txt`).
 

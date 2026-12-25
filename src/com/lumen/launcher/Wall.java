@@ -56,6 +56,8 @@ final class Wall {
     private View currentView;
     private Bitmap currentBitmap;
     private LivingScene currentScene;
+    /** Le vol, s'il est à l'écran. */
+    private FilmView film;
     private MediaPlayer player;
     private boolean running;
     private int generation;
@@ -109,13 +111,20 @@ final class Wall {
         generation++;
         repainting = false;
         h.removeCallbacksAndMessages(null);
+        if (film != null) film.pause();
         if (player != null) try { player.pause(); } catch (Exception ignored) { }
     }
+
+    /** Le vol est-il à l'écran ? */
+    boolean flying() { return film != null; }
+    /** Finesse et vitesse du vol, pour l'affichage des performances. */
+    String filmReport() { return film == null ? "" : film.report(); }
 
     /** Relance l'animation du paysage Lumen affiché (après une pause). */
     void resumeLiving() { if (running) resumeScene(); }
 
     private void resumeScene() {
+        if (film != null) film.resume();
         if (currentScene == null) return;
         currentScene.resume();
         FrameLayout f = (FrameLayout) currentView;
@@ -130,12 +139,13 @@ final class Wall {
 
     /** La météo, la date ou un réglage a changé : le même paysage revient en fondu avec sa nouvelle humeur. */
     void moodChanged() {
+        if (film != null) film.refresh();
         if (!running || currentScene == null || current == null || items.isEmpty() || currentScene.travelling()) return;
         if (!mood().key().equals(currentScene.art().mood.key())) show(current);
     }
 
     /** Le temps a tourné tout seul : rien ne presse, le prochain paysage de la visite arrivera avec. */
-    private void moodDrifted() { if (!prefs.livingScenes() || items.size() < 2) moodChanged(); }
+    private void moodDrifted() { if (film != null || !prefs.livingScenes() || items.size() < 2) moodChanged(); }
 
     /** Une TV 720p ou peu dotée en mémoire charge des images plus petites : moins de pixels à garder et à dessiner. */
     private static float sceneScale(Context c) {
@@ -167,6 +177,8 @@ final class Wall {
         h.removeCallbacksAndMessages(null);
         host.removeAllViews();
         if (currentScene != null) currentScene.recycle();
+        if (film != null) film.release();
+        film = null;
         if (player != null) release(player);
         current = null;
         currentView = null;
@@ -183,8 +195,11 @@ final class Wall {
     /** Recharge la liste (changement de source, d'heure, de masquage) et affiche un nouveau fond. */
     void restart() {
         rebuild();
-        if (running) next();
+        if (film != null && isFilm(items.get(0))) { index = 0; current = items.get(0); film.refresh(); } // le vol continue, avec ses nouveaux réglages
+        else if (running) next();
     }
+
+    private static boolean isFilm(WallItem item) { return Library.FILM.equals(item.id); }
 
     /** Recharge la liste sans changer le fond affiché (ex. nouvelles photos téléchargées). */
     void refreshList() {
@@ -196,7 +211,7 @@ final class Wall {
     private void rebuild() {
         items = veille ? Library.buildVeille(ctx, prefs, online) : Library.build(ctx, prefs, online);
         usingFallback = items.isEmpty();
-        if (usingFallback) items = Library.fallback(ctx);
+        if (usingFallback) items = Library.fallback(ctx, prefs);
         index = -1;
     }
 
@@ -216,6 +231,7 @@ final class Wall {
     private void periodChanged() {
         int src = source();
         if (!prefs.followTime() || src != Prefs.SRC_LUMEN && !usingFallback) return;
+        if (film != null) { rebuild(); index = 0; current = items.get(0); film.refresh(); return; }
         String scene = currentScene == null || current == null ? "" : folder(current.path);
         rebuild();
         for (int i = 0; i < items.size(); i++) if (items.get(i).kind == WallItem.SCENE && folder(items.get(i).path).equals(scene)) {
@@ -284,7 +300,7 @@ final class Wall {
 
     private void schedule() {
         h.removeCallbacks(nextRun);
-        if (items.size() < 2 || current == null) return;
+        if (items.size() < 2 || current == null || film != null) return;
         // les paysages Lumen : une seule visite, sans fin ; le réglage ne concerne que les photos et vidéos
         long ms = current.kind == WallItem.SCENE ? LivingScene.STAY_MS : prefs.intervalSeconds() * 1000L;
         if (ms <= 0) return;
@@ -296,6 +312,7 @@ final class Wall {
 
     void next() {
         if (items.isEmpty()) return;
+        if (film != null && isFilm(items.get(0))) { film.hurry(); return; }
         index = (index + 1) % items.size();
         for (int i = 0; i < items.size() && samePlace(items.get(index)); i++) index = (index + 1) % items.size(); // ailleurs, pas ici à une autre heure
         WallItem item = items.get(index);
@@ -361,6 +378,7 @@ final class Wall {
     private void show(final WallItem item) {
         final int gen = ++generation;
         if (item.kind == WallItem.VIDEO_FILE) { showVideo(item, gen); return; }
+        if (isFilm(item)) { showFilm(item, gen); return; }
         final Light light = item.kind == WallItem.SCENE ? light(item) : null;
         new Thread(new Runnable() {
             @Override public void run() {
@@ -380,7 +398,7 @@ final class Wall {
 
     /** Masque le fond affiché et passe au suivant. */
     void hideCurrent() {
-        if (current == null) return;
+        if (current == null || film != null) return; // le vol est d'un seul tenant : rien à masquer
         prefs.hideWall(current.id); // le fichier est gardé : on peut le réafficher depuis la galerie
         items.remove(current);
         if (items.isEmpty()) rebuild();
@@ -517,6 +535,39 @@ final class Wall {
         glassAlt = art.light.alt;
     }
 
+    /** Le vol. Au démarrage, l'image où il s'était arrêté attend à l'écran pendant que le monde se charge. */
+    private void showFilm(final WallItem item, final int gen) {
+        new Thread(new Runnable() {
+            @Override public void run() {
+                final Bitmap last = FilmView.lastImage(ctx);
+                final Bitmap glass = last == null ? null : Bitmap.createScaledBitmap(last, 320, 180, true);
+                h.post(new Runnable() {
+                    @Override public void run() {
+                        if (gen != generation || !running) return;
+                        FilmView f = new FilmView(ctx, last, filmHost);
+                        swapIn(item, f, glass, null, null);
+                        film = f;
+                        f.resume();
+                    }
+                });
+            }
+        }, "lumen-wall").start();
+    }
+
+    private final FilmView.Host filmHost = new FilmView.Host() {
+        @Override public Light still() { return prefs.followTime() ? null : Light.of("jour"); }
+        @Override public Mood mood() { return Wall.this.mood(); }
+        @Override public void glass(Bitmap b) {
+            if (film == null) return;
+            currentBitmap = b;
+            if (listener != null) listener.onLight(b);
+        }
+        @Override public void tooSlow() { // cette TV garde les paysages peints
+            rebuild();
+            if (running) next();
+        }
+    };
+
     // ------------------------------------------------------------------ vidéo
 
     private void showVideo(final WallItem item, final int gen) {
@@ -607,6 +658,9 @@ final class Wall {
         final Bitmap oldBitmap = currentBitmap;
         final LivingScene oldScene = currentScene;
         final MediaPlayer oldPlayer = player;
+        final FilmView oldFilm = film;
+        if (oldFilm != null) oldFilm.pause();
+        film = null;
 
         if (incoming.getParent() == null) {
             host.addView(incoming, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
@@ -631,6 +685,7 @@ final class Wall {
                     host.removeView(outgoing);
                 }
                 if (oldScene != null) oldScene.recycle();
+                if (oldFilm != null) oldFilm.release();
                 if (oldBitmap != null && !oldBitmap.isRecycled() && oldPlayer == null) oldBitmap.recycle();
                 if (oldPlayer != null) release(oldPlayer);
             }
