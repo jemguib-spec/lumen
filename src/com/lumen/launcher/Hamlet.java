@@ -420,7 +420,7 @@ final class Hamlet {
             for (int b = 0; b < 3; b++) {
                 double a = r.nextFloat() * 6.28;
                 float tall = .16f + r.nextFloat() * .26f, lean = .05f + r.nextFloat() * .16f, w = .012f;
-                for (float[] q : new float[][]{p(px - w * sin(a), h - .03f, pz + w * cos(a)), p(px + w * sin(a), h - .03f, pz - w * cos(a)), p(px + lean * cos(a), h + tall, pz + lean * sin(a))}) vertex(q, 0, 1, 0, green); // éclairée comme le pré
+                for (float[] o : new float[][]{p(px - w * sin(a), h - .03f, pz + w * cos(a)), p(px + w * sin(a), h - .03f, pz - w * cos(a)), p(px + lean * cos(a), h + tall, pz + lean * sin(a))}) vertex(o, 0, 1, 0, green); // éclairée comme le pré
             }
             if (i % 7 == 0) boulder(px + jit(.1f), h + .26f + r.nextFloat() * .10f, pz + jit(.1f), .030f, .022f, .030f, 2, shade(i % 3 == 0 ? BLOOM : i % 3 == 1 ? CHALK : FRAME, .2f));
         }
