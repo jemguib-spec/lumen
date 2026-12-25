@@ -44,7 +44,7 @@ final class World {
     private int texSlope, texGround, texGrain, texCarpet, texFir, texDepth, texShade;
     private int bufGround, bufTrees, bufTreeIdx, bufQuad, bufLake, bufSea, bufHouse, bufFlakes, bufBirds, bufBirdIdx, bufGlow;
     private final int[] lodBuf = new int[4], lodCount = new int[4];
-    private int lakeCount, seaCount, houseCount, birdCount;
+    private int lakeCount, seaCount, birdCount;
     private final float[] chunkLow = new float[GRID * GRID], chunkHigh = new float[GRID * GRID];
     private final int[] treeFirst = new int[GRID * GRID], treeCount = new int[GRID * GRID];
     private int reflFbo, reflTex, reflDepth, reflW, reflH;
@@ -66,7 +66,7 @@ final class World {
         Map<String, List<float[]>> plan = plan(new String(read("plan.txt"), "UTF-8"));
         lake = plan.get("lac").get(0)[0];
         houses.addAll(plan.get("maison"));
-        beacon = plan.get("phare").get(0);
+        float[] cape = plan.get("phare").get(0);
         float[] p = plan.get("pieu").get(0), home = houses.get(0);
         ByteBuffer vb = ByteBuffer.wrap(read("vol.bin")).order(ByteOrder.LITTLE_ENDIAN);
         float[] way = new float[vb.remaining() / 4];
@@ -85,7 +85,7 @@ final class World {
         ground();
         trees();
         water();
-        village();
+        village(cape);
         birds = floats(flight.mesh.length);
         glows = floats(glow.length);
         short[] tri = Flight.triangles();
@@ -168,10 +168,10 @@ final class World {
             int nl = s.indexOf('\n');
             if (nl > 0) src.put(s.substring(0, nl).trim(), s.substring(nl + 1));
         }
-        String common = src.get("commun");
+        String common = "#define TAILLE " + (small ? "1024." : "2048.") + "\n" + src.get("commun");
         for (String n : new String[]{"terrain", "arbre", "ciel", "eau", "objet"}) progs.put(n, link(src.get(n + ".vert"), common + src.get(n + ".frag")));
         progs.put("pres", link(src.get("terrain.vert"), "#define PRES\n" + common + src.get("terrain.frag")));
-        for (String n : new String[]{"lueur", "flocon", "voile"}) progs.put(n, link(src.get(n + ".vert"), src.get(n + ".frag")));
+        for (String n : new String[]{"lueur", "flocon", "voile", "portee", "porteeArbre"}) progs.put(n, link(src.get(n + ".vert"), src.get(n + ".frag")));
     }
 
     private static Prog link(String vert, String frag) {
@@ -421,125 +421,137 @@ final class World {
 
     // ------------------------------------------------------------------ chalets, ponton, phare
 
-    /** Un assemblage de triangles, dans un repère posé au sol et tourné. */
-    private static final class Mesh {
-        float[] v = new float[1 << 16];
-        int n;
-        float x, y, z, c = 1, s;
-        void place(float x, float y, float z, float angle) { this.x = x; this.y = y; this.z = z; c = (float) Math.cos(angle); s = (float) Math.sin(angle); }
-        float[] p(float a, float h, float b) { return new float[]{x + a * c - b * s, y + h, z + a * s + b * c}; }
-        void tri(float[] a, float[] b, float[] d, float[] k) {
-            float ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2];
-            float nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
-            if (l < 1e-9f) return;
-            if (n + 30 > v.length) v = java.util.Arrays.copyOf(v, v.length * 2);
-            for (float[] q : new float[][]{a, b, d}) {
-                v[n++] = q[0]; v[n++] = q[1]; v[n++] = q[2]; v[n++] = nx / l; v[n++] = ny / l; v[n++] = nz / l;
-                v[n++] = k[0]; v[n++] = k[1]; v[n++] = k[2]; v[n++] = k[3];
-            }
-        }
-        void quad(float[] a, float[] b, float[] d, float[] e, float[] k) { tri(a, b, d, k); tri(a, d, e, k); }
-        void box(float x0, float y0, float z0, float x1, float y1, float z1, float[] k) {
-            float[][] q = {p(x0, y0, z0), p(x1, y0, z0), p(x1, y1, z0), p(x0, y1, z0), p(x0, y0, z1), p(x1, y0, z1), p(x1, y1, z1), p(x0, y1, z1)};
-            for (int[] f : new int[][]{{0, 1, 2, 3}, {5, 4, 7, 6}, {4, 0, 3, 7}, {1, 5, 6, 2}, {3, 2, 6, 7}, {4, 5, 1, 0}}) quad(q[f[0]], q[f[1]], q[f[2]], q[f[3]], k);
-        }
-        /** Un tronc de cône à douze pans. */
-        void cone(float cx, float cz, float y0, float r0, float y1, float r1, float[] k) {
-            for (int i = 0; i < 12; i++) {
-                double a = i * Math.PI / 6, b = (i + 1) * Math.PI / 6;
-                float ca = (float) Math.cos(a), sa = (float) Math.sin(a), cb = (float) Math.cos(b), sb = (float) Math.sin(b);
-                quad(p(cx + r0 * ca, y0, cz + r0 * sa), p(cx + r0 * cb, y0, cz + r0 * sb), p(cx + r1 * cb, y1, cz + r1 * sb), p(cx + r1 * ca, y1, cz + r1 * sa), k);
-            }
-        }
-    }
-
-    private static final float[] WOOD = {.10f, .055f, .030f, 0}, DARK = {.045f, .028f, .020f, 0}, ROOF = {.060f, .052f, .050f, 0}, STONE = {.17f, .16f, .15f, 0}, PLANK = {.13f, .105f, .085f, 0}, PILE = {.08f, .064f, .052f, 0},
-            CHALK = {.55f, .54f, .51f, 0}, RED = {.36f, .055f, .04f, 0}, FIR = {.012f, .026f, .016f, 0};
     /** Pied et hauteur du sapin des fêtes, à côté du grand chalet. */
     private static final float[] FEAST = {1229, 1474, 8.5f};
+    private Hamlet hamlet;
 
-    private void village() {
-        Mesh m = new Mesh();
-        for (float[] h : houses) house(m, h[0], ground(h[0], h[2]) - .4f, h[2], h[3], h[4]);
-        // le ponton, dans l'axe du grand chalet ; la mouette se pose sur son dernier poteau
-        float ax = 1238, az = 1461, bx = 1271, bz = 1476, l = (float) Math.hypot(bx - ax, bz - az), y = lake + 1.05f;
-        m.place(ax, y, az, (float) Math.atan2(bz - az, bx - ax));
-        for (float x = 0; x < l; x += .32f) m.box(x, 0, -1.1f, x + .28f, .09f, 1.1f, PLANK);
-        for (float x = 2; x <= l; x += l / 6 - .33f) for (int s = -1; s <= 1; s += 2) m.box(x - .12f, -7, s * 1.15f - .12f, x + .12f, .55f, s * 1.15f + .12f, PILE);
-        m.box(l - .63f, -7, 1.22f, l - .37f, 1.25f, 1.48f, PILE);
-        m.box(l * .45f - .06f, 0, -1.26f, l * .45f + .06f, 2.3f, -1.14f, DARK);
-        m.box(l * .45f - .13f, 2.3f, -1.33f, l * .45f + .13f, 2.62f, -1.07f, new float[]{1, .55f, .2f, 2.6f});
-        float[] q = m.p(l * .45f, 2.45f, -1.2f);
-        lamps.add(new float[]{q[0], q[1], q[2], 1.1f});
-        windows.add(new float[]{q[0], q[1], q[2], 3.2f, .5f, .23f, .07f});
-        // le phare du cap
-        m.place(beacon[0], beacon[1] - 1.5f, beacon[2], .4f);
-        m.cone(0, 0, 0, 3.4f, 2.2f, 3.2f, STONE); m.cone(0, 0, 2.2f, 2.5f, 7, 2.15f, CHALK); m.cone(0, 0, 7, 2.15f, 10, 1.95f, RED); m.cone(0, 0, 10, 1.95f, 14.5f, 1.65f, CHALK);
-        m.cone(0, 0, 14.5f, 2.5f, 14.9f, 2.5f, DARK); m.cone(0, 0, 14.9f, 0, 14.91f, 2.5f, DARK); m.cone(0, 0, 14.9f, 1.15f, 17, 1.15f, new float[]{1, .62f, .28f, 2.2f}); m.cone(0, 0, 17, 1.6f, 18.5f, .05f, RED);
-        m.box(3, 0, -3.2f, 10, 4, 3.2f, CHALK);
-        m.quad(m.p(2.6f, 3.9f, -3.7f), m.p(10.4f, 3.9f, -3.7f), m.p(10.4f, 6.4f, 0), m.p(2.6f, 6.4f, 0), RED); m.quad(m.p(2.6f, 3.9f, 3.7f), m.p(10.4f, 3.9f, 3.7f), m.p(10.4f, 6.4f, 0), m.p(2.6f, 6.4f, 0), RED);
-        m.tri(m.p(10, 4, -3.2f), m.p(10, 4, 3.2f), m.p(10, 6.3f, 0), CHALK);
-        float[] v = m.p(0, 16, 0);
-        beacon = new float[]{v[0], v[1], v[2]};
-        houseCount = m.n / 10;
-        // le sapin des fêtes, dessiné à part : il n'est là qu'en décembre
-        m.place(FEAST[0], ground(FEAST[0], FEAST[1]) - .2f, FEAST[1], 0);
-        float t = FEAST[2];
-        m.cone(0, 0, 0, .18f, t * .2f, .16f, DARK);
-        for (int i = 0; i < 6; i++) m.cone(0, 0, t * (.10f + .145f * i), t * (.235f - .036f * i), t * (.36f + .13f * i), t * .015f, FIR);
-        feastCount = m.n / 10 - houseCount;
-        bufHouse = buffer(java.util.Arrays.copyOf(m.v, m.n));
-    }
-
-    private int feastCount;
-
-    private void house(Mesh m, float x, float y, float z, float w, float angle) {
-        m.place(x, y, z, angle);
-        float hx = w * .62f, hz = w * .5f, h = w * .62f, r = w * .40f, o = w * .17f, low = h - o * r / hz, e = .35f; // la façade regarde vers +x
-        m.box(-hx, -3, -hz, hx, 1.3f, hz, STONE);
-        m.box(-hx, 1.3f, -hz, hx, h, hz, WOOD);
-        for (int s = -1; s <= 1; s += 2) m.tri(m.p(s * hx, h, -hz), m.p(s * hx, h, hz), m.p(s * hx, h + r, 0), WOOD);
-        for (int s = -1; s <= 1; s += 2) {
-            float a = -hx - o, b = hx + o * 1.3f, q = s * (hz + o);
-            m.quad(m.p(a, low + e, q), m.p(b, low + e, q), m.p(b, h + r + e, 0), m.p(a, h + r + e, 0), ROOF);
-            m.quad(m.p(a, low, q), m.p(b, low, q), m.p(b, h + r, 0), m.p(a, h + r, 0), DARK);
-            m.quad(m.p(b, low + e, q), m.p(b, low, q), m.p(b, h + r, 0), m.p(b, h + r + e, 0), WOOD);
-            m.quad(m.p(a, low + e, q), m.p(a, low, q), m.p(b, low, q), m.p(b, low + e, q), DARK);
-            m.quad(m.p(a, low + e, q), m.p(a, low, q), m.p(a, h + r, 0), m.p(a, h + r + e, 0), WOOD);
-        }
-        m.box(-w * .15f, h, -w * .28f, w * .02f, h + r + 1.1f, -w * .12f, STONE);
-        chimneys.add(m.p(-w * .065f, h + r + 1.3f, -w * .20f));
-        m.box(hx, h * .5f, -hz - .2f, hx + 1.35f, h * .5f + .18f, hz + .2f, DARK);
-        m.box(hx + 1.25f, h * .5f + .95f, -hz - .2f, hx + 1.35f, h * .5f + 1.05f, hz + .2f, WOOD);
-        for (int i = 0; i <= 16; i++) { float q = -hz - .2f + (2 * hz + .3f) * i / 16; m.box(hx + 1.27f, h * .5f, q, hx + 1.33f, h * .5f + 1, q + .07f, WOOD); }
-        float u = w * .13f;
-        float[] l = m.p(hx + 4, 2.4f, 0);
-        lamps.add(new float[]{l[0], l[1], l[2], w * .16f});
-        window(m, hx, 1.9f, -hz * .55f, u * 1.2f, u * 1.1f, 1);
-        window(m, hx, 1.9f, hz * .52f, u * 1.2f, u * 1.1f, .85f);
-        window(m, hx, h * .5f + .5f, -hz * .42f, u, u * 1.35f, .8f);
-        window(m, hx, h * .5f + .5f, hz * .42f, u, u * 1.35f, 1);
-        window(m, hx, h + r * .18f, 0, u * .8f, u * .8f, .7f);
-        for (int i = 0; i < 2; i++) { // deux fenêtres sur le côté
-            float q = i == 0 ? -hx * .45f : hx * .4f, f = hz + .06f;
-            m.quad(m.p(q - u * .5f, 2, f), m.p(q + u * .5f, 2, f), m.p(q + u * .5f, 2 + u, f), m.p(q - u * .5f, 2 + u, f), new float[]{1, .5f, .17f, 2.1f});
-            float[] g = m.p(q, 2 + u * .5f, f + .25f);
-            windows.add(new float[]{g[0], g[1], g[2], u * 5, .26f, .11f, .03f});
-        }
+    private void village(float[] cape) {
+        hamlet = new Hamlet(lake, new Hamlet.Ground() { @Override public float at(float x, float z) { return ground(x, z); } });
+        for (float[] h : houses) hamlet.house(new float[]{h[0], h[1], h[2], h[3], h[4]});
+        hamlet.shore(1238, 1461, 1271, 1476);
+        hamlet.lighthouse(cape[0], cape[1], cape[2]);
+        hamlet.feast(FEAST[0], FEAST[1], FEAST[2]);
+        bufHouse = buffer(java.util.Arrays.copyOf(hamlet.v, hamlet.n));
+        hamlet.v = null;
+        lamps.addAll(hamlet.lamps); windows.addAll(hamlet.windows); chimneys.addAll(hamlet.chimneys);
+        beacon = hamlet.beacon;
     }
 
     private final List<float[]> chimneys = new ArrayList<>();
 
-    /** Une fenêtre à quatre carreaux, son cadre et son halo ; k : force de la lampe derrière. */
-    private void window(Mesh m, float x, float y, float z, float w, float h, float k) {
-        float e = .06f;
-        m.box(x - .02f, y - .12f, z - w / 2 - .12f, x + e * .6f, y + h + .12f, z + w / 2 + .12f, DARK);
-        for (int s = 0; s < 2; s++) for (int t = 0; t < 2; t++) {
-            float a = z + (s == 0 ? -w / 2 : .05f), b = z + (s == 0 ? -.05f : w / 2), c = y + t * h * .52f, d = c + h * .48f;
-            m.quad(m.p(x + e, c, a), m.p(x + e, c, b), m.p(x + e, d, b), m.p(x + e, d, a), new float[]{k, .5f * k, .17f * k, 2 + t * .35f});
+    /** Les bâtiments en vue : tous leurs détails de près, une forme simple de loin. */
+    private void buildings(float[] m, float[] c, Mood mood, float detail) {
+        for (int i = 0; i < hamlet.plots.size(); i++) {
+            float[] a = hamlet.plots.get(i);
+            float d = (float) Math.hypot(a[0] - c[0], a[1] - c[2]), y = houses.get(i)[1];
+            if (d > 3200 || !inside(m, a[0] - 11, y - 4, a[1] - 11, a[0] + 11, y + 14, a[1] + 11)) continue;
+            int[] q = hamlet.parts.get(i);
+            int k = d < detail ? 0 : 2;
+            GLES20.glDrawArrays(GLES20.GL_TRIANGLES, q[k], q[k + 1]);
         }
-        float[] p = m.p(x + .24f, y + h * .5f, z);
-        windows.add(new float[]{p[0], p[1], p[2], w * 5.5f, .30f * k, .125f * k, .035f * k});
+        if (Math.hypot(1250 - c[0], 1468 - c[2]) < detail * 1.6f) GLES20.glDrawArrays(GLES20.GL_TRIANGLES, hamlet.shore[0], hamlet.shore[1]);
+        if (Math.hypot(beacon[0] - c[0], beacon[2] - c[2]) < 3200) GLES20.glDrawArrays(GLES20.GL_TRIANGLES, hamlet.tower[0], hamlet.tower[1]);
+        if (feast(mood)) GLES20.glDrawArrays(GLES20.GL_TRIANGLES, hamlet.feast[0], hamlet.feast[1]);
+    }
+
+    // ------------------------------------------------------------------ ombres portées de près
+
+    /** La scène vue depuis le soleil (ou la Lune) : ce qu'il ne voit pas est à l'ombre. Refaite quand on a avancé. */
+    private int castFbo, castTex, castDepth;
+    private final float[] cast = new float[16], castGl = new float[16], castKey = {1e9f, 1e9f, 0, 0, 0};
+    private float castForce;
+    private static final float CAST = 150, CAST_DEEP = 420;
+
+    private void shadows(Mood mood) {
+        float bright = Math.max(l.lumCol[0], Math.max(l.lumCol[1], l.lumCol[2]));
+        castForce = Flight.smooth(.02f, .06f, l.lum[1]) * Flight.smooth(.004f, .03f, bright);
+        if (castForce == 0) return;
+        int n = small ? 1024 : 2048;
+        if (castFbo == 0) {
+            int[] id = frameBuffer(n, n, GLES20.GL_NEAREST);
+            castFbo = id[0]; castTex = id[1]; castDepth = id[2];
+        }
+        float[] d = l.lum, c = flight.cam;
+        float flat = (float) Math.hypot(d[0], d[2]), ux = -d[2] / flat, uz = d[0] / flat; // en travers de la lumière, à plat
+        float vx = -uz * d[1], vy = uz * d[0] - ux * d[2], vz = ux * d[1];                // et vers le haut
+        float ahead = (float) Math.hypot(flight.dir[0], flight.dir[2]), px = c[0] + flight.dir[0] / ahead * 105, pz = c[2] + flight.dir[2] / ahead * 105, py = Math.max(ground(wrap(px), wrap(pz)), inLake(px, pz, 1) ? lake : 0);
+        float cell = 2 * CAST / n * 64; // on n'avance que par blocs entiers : les bords d'ombre ne tremblent pas
+        float a = Math.round((px * ux + pz * uz) / cell) * cell, b = Math.round((px * vx + py * vy + pz * vz) / cell) * cell, w = px * d[0] + py * d[1] + pz * d[2];
+        if (a == castKey[0] && b == castKey[1] && Math.abs(d[0] - castKey[2]) + Math.abs(d[1] - castKey[3]) + Math.abs(d[2] - castKey[4]) < .003f) return;
+        castKey[0] = a; castKey[1] = b; castKey[2] = d[0]; castKey[3] = d[1]; castKey[4] = d[2];
+        float k = 1 / CAST, e = 1 / CAST_DEEP;
+        float[] g = castGl;
+        g[0] = ux * k; g[4] = 0; g[8] = uz * k; g[12] = -a * k;
+        g[1] = vx * k; g[5] = vy * k; g[9] = vz * k; g[13] = -b * k;
+        g[2] = -d[0] * e; g[6] = -d[1] * e; g[10] = -d[2] * e; g[14] = w * e;
+        g[3] = 0; g[7] = 0; g[11] = 0; g[15] = 1;
+        for (int i = 0; i < 16; i++) cast[i] = g[i] * .5f + (i >= 12 ? .5f : 0);
+        cast[15] = 1;
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, castFbo);
+        GLES20.glViewport(0, 0, n, n);
+        GLES20.glClearColor(1, 1, 1, 1);
+        GLES20.glEnable(GLES20.GL_DEPTH_TEST);
+        GLES20.glDepthFunc(GLES20.GL_LESS);
+        GLES20.glDepthMask(true);
+        GLES20.glDisable(GLES20.GL_BLEND);
+        GLES20.glClear(GLES20.GL_DEPTH_BUFFER_BIT | GLES20.GL_COLOR_BUFFER_BIT);
+        GLES20.glClearColor(0, 0, 0, 0);
+        Prog p = progs.get("portee");
+        GLES20.glUseProgram(p.id);
+        p.m("vp", g);
+        GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, bufHouse);
+        array(p, "pos", 3, GLES20.GL_FLOAT, 40, 0);
+        buildings(g, c, mood, 320);
+        done(p, "pos");
+        p = progs.get("porteeArbre");
+        GLES20.glUseProgram(p.id);
+        p.m("vp", g);
+        p.v2("travers", ux, uz);
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texFir);
+        GLES20.glUniform1i(p.uniform("sapin"), 0);
+        GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, bufTrees);
+        GLES20.glBindBuffer(GLES20.GL_ELEMENT_ARRAY_BUFFER, bufTreeIdx);
+        for (int q = 0; q < GRID * GRID; q++) if (treeCount[q] > 0) for (int i = -1; i < 2; i++) for (int j = -1; j < 2; j++) {
+            float x = (q % GRID) * CHUNK + i * SIZE, z = (q / GRID) * CHUNK + j * SIZE;
+            if (!inside(g, x, chunkLow[q], z, x + CHUNK, chunkHigh[q] + 25, z + CHUNK)) continue;
+            p.v2("off", i * SIZE, j * SIZE);
+            array(p, "pos", 3, GLES20.GL_UNSIGNED_SHORT, 12, treeFirst[q] * 48);
+            array(p, "inf", 4, GLES20.GL_UNSIGNED_BYTE, 12, treeFirst[q] * 48 + 8);
+            GLES20.glDrawElements(GLES20.GL_TRIANGLES, treeCount[q] * 6, GLES20.GL_UNSIGNED_SHORT, 0);
+        }
+        done(p, "pos", "inf");
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0);
+    }
+
+    private static float wrap(float a) { return a - SIZE * (float) Math.floor(a / SIZE); }
+
+    /** Un tampon de dessin avec sa texture et sa profondeur : {tampon, texture, profondeur}. */
+    private static int[] frameBuffer(int w, int h, int filter) {
+        int[] id = new int[1], out = new int[3];
+        GLES20.glGenTextures(1, id, 0);
+        out[1] = id[0];
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, out[1]);
+        GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, w, h, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null);
+        for (int k : new int[]{GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_TEXTURE_MAG_FILTER}) GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, k, filter);
+        for (int k : new int[]{GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_TEXTURE_WRAP_T}) GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, k, GLES20.GL_CLAMP_TO_EDGE);
+        GLES20.glGenRenderbuffers(1, id, 0);
+        out[2] = id[0];
+        GLES20.glBindRenderbuffer(GLES20.GL_RENDERBUFFER, out[2]);
+        GLES20.glRenderbufferStorage(GLES20.GL_RENDERBUFFER, GLES20.GL_DEPTH_COMPONENT16, w, h);
+        GLES20.glGenFramebuffers(1, id, 0);
+        out[0] = id[0];
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, out[0]);
+        GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0, GLES20.GL_TEXTURE_2D, out[1], 0);
+        GLES20.glFramebufferRenderbuffer(GLES20.GL_FRAMEBUFFER, GLES20.GL_DEPTH_ATTACHMENT, GLES20.GL_RENDERBUFFER, out[2]);
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0);
+        return out;
+    }
+
+    private static void drop(int[] f) {
+        GLES20.glDeleteFramebuffers(1, new int[]{f[0]}, 0);
+        GLES20.glDeleteTextures(1, new int[]{f[1]}, 0);
+        GLES20.glDeleteRenderbuffers(1, new int[]{f[2]}, 0);
     }
 
     // ------------------------------------------------------------------ une image
@@ -549,7 +561,7 @@ final class World {
     private final float[] visDist = new float[600], visX = new float[600], visZ = new float[600];
     private int vis;
     private boolean seesLake, seesSea;
-    private final float[] near4 = new float[16];
+    private final float[] near4 = new float[16], nearPlot = new float[24];
     private FilmLight l;
     private float clock, portee, flash;
 
@@ -563,6 +575,7 @@ final class World {
         float reach = fine ? 600 : small ? 330 : 430;
         sparks(mood, t);
         nearest();
+        shadows(mood);
         birds.position(0);
         birds.put(flight.mesh, 0, flight.size).position(0);
         GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, bufBirds);
@@ -613,29 +626,10 @@ final class World {
 
     private void target(int w, int h) {
         if (w == reflW && h == reflH) return;
-        int[] id = new int[1];
-        if (reflFbo != 0) {
-            GLES20.glDeleteFramebuffers(1, new int[]{reflFbo}, 0);
-            GLES20.glDeleteTextures(1, new int[]{reflTex}, 0);
-            GLES20.glDeleteRenderbuffers(1, new int[]{reflDepth}, 0);
-        }
+        if (reflFbo != 0) drop(new int[]{reflFbo, reflTex, reflDepth});
         reflW = w; reflH = h;
-        GLES20.glGenTextures(1, id, 0);
-        reflTex = id[0];
-        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, reflTex);
-        GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, w, h, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null);
-        for (int k : new int[]{GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_TEXTURE_MAG_FILTER}) GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, k, GLES20.GL_LINEAR);
-        for (int k : new int[]{GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_TEXTURE_WRAP_T}) GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, k, GLES20.GL_CLAMP_TO_EDGE);
-        GLES20.glGenRenderbuffers(1, id, 0);
-        reflDepth = id[0];
-        GLES20.glBindRenderbuffer(GLES20.GL_RENDERBUFFER, reflDepth);
-        GLES20.glRenderbufferStorage(GLES20.GL_RENDERBUFFER, GLES20.GL_DEPTH_COMPONENT16, w, h);
-        GLES20.glGenFramebuffers(1, id, 0);
-        reflFbo = id[0];
-        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, reflFbo);
-        GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0, GLES20.GL_TEXTURE_2D, reflTex, 0);
-        GLES20.glFramebufferRenderbuffer(GLES20.GL_FRAMEBUFFER, GLES20.GL_DEPTH_ATTACHMENT, GLES20.GL_RENDERBUFFER, reflDepth);
-        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0);
+        int[] f = frameBuffer(w, h, GLES20.GL_LINEAR);
+        reflFbo = f[0]; reflTex = f[1]; reflDepth = f[2];
     }
 
     /** Les carrés de relief que l'on voit, du plus proche au plus loin ; le monde se répète tout autour. */
@@ -676,8 +670,11 @@ final class World {
         p.f("fogD", l.fogD); p.f("time", clock); p.f("couv", l.couv); p.f("nuages", l.clouds); p.f("hiver", l.winter); p.f("automne", l.autumn);
         p.f("lit", l.lamps); p.f("eclair", flash); p.f("clip", clip); p.f("portee", portee);
         GLES20.glUniform4fv(p.uniform("lamp"), 4, near4, 0);
-        String[] names = {"tapis", "pente", "sol", "grain", "hor", "sapin", "fond", "refl"};
-        int[] tex = {texCarpet, texSlope, texGround, texGrain, texShade, texFir, texDepth, reflTex};
+        p.m("versOmbre", cast); p.f("force", castForce);
+        GLES20.glUniform4fv(p.uniform("socle"), 3, nearPlot, 0);
+        GLES20.glUniform4fv(p.uniform("socle2"), 3, nearPlot, 12);
+        String[] names = {"tapis", "pente", "sol", "grain", "hor", "sapin", "fond", "refl", "carte"};
+        int[] tex = {texCarpet, texSlope, texGround, texGrain, texShade, texFir, texDepth, reflTex, castTex};
         int unit = 0;
         for (int i = 0; i < names.length; i++) {
             int u = p.uniform(names[i]);
@@ -747,7 +744,8 @@ final class World {
         p = use("objet", m, c, clip);
         GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, bufHouse);
         body(p);
-        GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, houseCount + (feast(mood) ? feastCount : 0));
+        p.v2("off", 0, 0);
+        buildings(m, c, mood, mirror ? 160 : 320);
         GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, bufBirds);
         body(p);
         GLES20.glBindBuffer(GLES20.GL_ELEMENT_ARRAY_BUFFER, bufBirdIdx);
@@ -826,6 +824,19 @@ final class World {
                 for (int k = 3; k > i; k--) { best[k] = best[k - 1]; System.arraycopy(near4, k * 4 - 4, near4, k * 4, 4); }
                 best[i] = d;
                 System.arraycopy(v, 0, near4, i * 4, 4);
+                break;
+            }
+        }
+        // et les trois maisons les plus proches : le sol s'assombrit à leur pied
+        java.util.Arrays.fill(nearPlot, 0);
+        float[] far = {1e12f, 1e12f, 1e12f};
+        for (float[] v : hamlet.plots) {
+            float dx = v[0] - flight.cam[0], dz = v[1] - flight.cam[2], d = dx * dx + dz * dz;
+            for (int i = 0; i < 3; i++) if (d < far[i]) {
+                for (int k = 2; k > i; k--) { far[k] = far[k - 1]; System.arraycopy(nearPlot, k * 4 - 4, nearPlot, k * 4, 4); System.arraycopy(nearPlot, 8 + k * 4, nearPlot, 12 + k * 4, 4); }
+                far[i] = d;
+                System.arraycopy(v, 0, nearPlot, i * 4, 4);
+                nearPlot[12 + i * 4] = v[4]; nearPlot[13 + i * 4] = v[5];
                 break;
             }
         }

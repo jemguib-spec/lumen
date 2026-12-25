@@ -8,7 +8,7 @@ public class GLES20 {
     public static final int GL_COMPILE_STATUS = 35713, GL_DEPTH_ATTACHMENT = 36096, GL_DEPTH_BUFFER_BIT = 256, GL_DEPTH_COMPONENT16 = 33189, GL_DEPTH_TEST = 2929;
     public static final int GL_DYNAMIC_DRAW = 35048, GL_ELEMENT_ARRAY_BUFFER = 34963, GL_EXTENSIONS = 7939, GL_FLOAT = 5126, GL_FRAGMENT_SHADER = 35632, GL_FRAMEBUFFER = 36160;
     public static final int GL_LEQUAL = 515, GL_LESS = 513, GL_LINEAR = 9729, GL_LINEAR_MIPMAP_LINEAR = 9987, GL_LINES = 1;
-    public static final int GL_LINK_STATUS = 35714, GL_LUMINANCE = 6409, GL_ONE = 1, GL_ONE_MINUS_SRC_ALPHA = 771, GL_POINTS = 0;
+    public static final int GL_LINK_STATUS = 35714, GL_LUMINANCE = 6409, GL_ONE = 1, GL_ONE_MINUS_SRC_ALPHA = 771, GL_NEAREST = 9728, GL_POINTS = 0;
     public static final int GL_RENDERBUFFER = 36161, GL_REPEAT = 10497, GL_RGB = 6407, GL_RGBA = 6408, GL_SRC_COLOR = 768;
     public static final int GL_STATIC_DRAW = 35044, GL_TEXTURE0 = 33984, GL_TEXTURE_2D = 3553, GL_TEXTURE_MAG_FILTER = 10240, GL_TEXTURE_MIN_FILTER = 10241;
     public static final int GL_TEXTURE_WRAP_S = 10242, GL_TEXTURE_WRAP_T = 10243, GL_TRIANGLES = 4, GL_UNPACK_ALIGNMENT = 3317, GL_UNSIGNED_BYTE = 5121;
@@ -54,6 +54,7 @@ public class GLES20 {
         }
         return v;
     }
+    public static void glClearColor(float r, float g, float b, float a) { w("gl", "clearColor", r, g, b, a); }
     public static int glGetUniformLocation(int p, String n) { return place(p, n, "uniform"); }
     public static int glGetAttribLocation(int p, String n) { return place(p, n, "attrib"); }
     public static void glUseProgram(int p) { w("useProgram", p); }
