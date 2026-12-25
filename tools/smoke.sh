@@ -24,13 +24,14 @@ alive || { echo "ÉCHEC : Lumen ne tourne plus après le démarrage"; adb logcat
 # toujours animé. On ne touche à rien si l'assistant n'est pas à l'écran (TV déjà installée).
 etape() { adb logcat -d -s Lumen:I | grep -q "assistant: $1"; }
 # tout l'assistant, de zéro : chaque étape est vérifiée dans le journal avant d'avancer
+# (« return 0 » : sinon « set -e » arrête tout au lieu de passer par « Plus tard » plus bas)
 assistant() {
   shot 00-assistant;                                            key DPAD_CENTER 2    # Démarrer de zéro
-  etape "etape 1" || return; shot 00-assistant-1-profil;         key DPAD_DOWN; key DPAD_DOWN; key DPAD_CENTER 2   # Continuer (prénom vide)
-  etape "etape 2" || return; shot 00-assistant-2-accueil;        for i in 1 2 3 4 5 6 7; do key DPAD_DOWN 0.4; done; key DPAD_CENTER 2
-  etape "etape 3" || return; shot 00-assistant-3-boutons;        for i in 1 2 3 4 5 6 7 8 9 10; do key DPAD_DOWN 0.4; done; key DPAD_CENTER 2
-  etape "etape 4" || return; shot 00-assistant-4-cles;           key DPAD_CENTER 2    # Continuer (sélectionné d'office)
-  etape "etape 5" || return; shot 00-assistant-5-pret;           key DPAD_DOWN; key DPAD_CENTER 2   # Terminer
+  etape "etape 1" || return 0; shot 00-assistant-1-profil;         key DPAD_DOWN; key DPAD_DOWN; key DPAD_CENTER 2   # Continuer (prénom vide)
+  etape "etape 2" || return 0; shot 00-assistant-2-accueil;        for i in 1 2 3 4 5 6 7; do key DPAD_DOWN 0.4; done; key DPAD_CENTER 2
+  etape "etape 3" || return 0; shot 00-assistant-3-boutons;        for i in 1 2 3 4 5 6 7 8 9 10 11; do key DPAD_DOWN 0.4; done; key DPAD_CENTER 2
+  etape "etape 4" || return 0; shot 00-assistant-4-cles;           key DPAD_CENTER 2    # Continuer (sélectionné d'office)
+  etape "etape 5" || return 0; shot 00-assistant-5-pret;           key DPAD_DOWN; key DPAD_CENTER 2   # Terminer
 }
 if etape "etape 0"; then
   assistant
