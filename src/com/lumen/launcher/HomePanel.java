@@ -248,6 +248,7 @@ final class HomePanel {
     private void addRow(View r) {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(a.u(640), a.u(88 * a.textScale));
         lp.topMargin = a.u(24);
+        lp.leftMargin = -a.u(GlassUi.INSET); // le texte de la ligne s'aligne sur le titre
         body.addView(r, lp);
     }
 
@@ -371,17 +372,17 @@ final class HomePanel {
     /**
      * Carte d'une pièce : son nom, sa température, et ce qui s'y passe (« 3 lumières · Chauffe »,
      * « Volet fermé », « Humidité 62 % »…). La sélectionner l'ouvre, comme on feuillette ; la pièce
-     * ouverte reste claire quand on descend vers ses appareils.
+     * ouverte reste éclairée quand on descend vers ses appareils.
      */
     private void roomCard(String label, final String value) {
         final LinearLayout c = new LinearLayout(a);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setFocusable(true);
         c.setTag(value);
-        c.setPadding(a.u(26), a.u(20), a.u(26), a.u(20));
-        final GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(a.u(Radius.HA_TILE));
+        c.setPadding(0, a.u(20), a.u(26), a.u(20));
+        final LineBg bg = new LineBg(a, c);
         c.setBackground(bg);
+        Lit.noHighlight(c);
         LinearLayout top = new LinearLayout(a);
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.BOTTOM);
@@ -393,7 +394,7 @@ final class HomePanel {
         il.rightMargin = a.u(10);
         il.bottomMargin = a.u(2);
         top.addView(iv, il);
-        final TextView name = a.text(25, "sans-serif-medium", Palette.TEXT);
+        final TextView name = a.text(32, "sans-serif-light", Palette.TEXT);
         name.setText(label);
         name.setSingleLine(true);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -416,14 +417,11 @@ final class HomePanel {
                 temp.setText(Double.isNaN(t) ? "" : HomeAssistant.number(t, "°", L.french()).replace(" °", "°"));
                 what.setText(roomStatus(in));
                 boolean selected = room.equals(value), f = c.isFocused();
-                bg.setColor(selected || f ? Palette.SELECTED : 0x12FFFFFF);
-                bg.setStroke(Math.max(1, a.u(f ? 3 : 1.5f)), f ? 0xFFFFFFFF : selected ? 0x00FFFFFF : 0x1FFFFFFF);
-                int ink = selected || f ? Palette.ON_SELECTED : Palette.TEXT;
+                bg.set(selected, f);
+                int ink = selected || f ? 0xFFFFFFFF : Palette.TEXT_2;
                 name.setTextColor(ink);
                 temp.setTextColor(ink);
                 icon.setColor(ink);
-                // sur la carte claire, l'état reste bien lisible (gris foncé, pas le gris pâle des réglages)
-                what.setTextColor(selected || f ? Palette.mix(Palette.ON_SELECTED, Palette.SELECTED, 0.28f) : Palette.TEXT_2);
                 c.setContentDescription(name.getText() + ", " + temp.getText() + ", " + what.getText());
             }
         };
@@ -432,7 +430,6 @@ final class HomePanel {
         c.setOnFocusChangeListener(new View.OnFocusChangeListener() {
             @Override public void onFocusChange(View v, boolean f) {
                 if (f) Sounds.get(a).tick();
-                c.animate().scaleX(f ? 1.04f : 1f).scaleY(f ? 1.04f : 1f).setDuration(Motion.FAST).setInterpolator(Motion.EASE).start();
                 // la carte sélectionnée ouvre sa pièce tout de suite, comme on feuillette
                 if (f && !value.equals(room)) { room = value; buildBody(false); }
                 for (Runnable r : roomRefresh) r.run();

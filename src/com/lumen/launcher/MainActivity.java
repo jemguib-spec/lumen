@@ -494,13 +494,12 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
                 captionTitle.setText(title);
                 captionCredit.setText(credit);
                 captionCredit.setVisibility(TextUtils.isEmpty(credit) ? View.GONE : View.VISIBLE);
-                captionBox.animate().alpha(appsOpen || ambientOn ? 0f : 1f).setDuration(Motion.SLOW).start();
+                captionBox.animate().alpha(appsOpen || ambientOn || overlay != null ? 0f : 1f).setDuration(Motion.SLOW).start();
             }
         }).start();
     }
 
     void refreshGlass(View v) {
-        if (v instanceof Tile) ((Tile) v).refreshGlass();
         v.invalidate();
         if (v instanceof ViewGroup) {
             ViewGroup g = (ViewGroup) v;
@@ -590,8 +589,6 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         return ok;
     }
 
-    boolean banner() { return prefs.tileStyle() == Prefs.TILE_BANNER; }
-    boolean wordTiles() { return prefs.tileStyle() == Prefs.TILE_WORD; }
 
     /** Les favoris sur la ligne ; la sélection va sur focusKey, ou reste où elle est. */
     void buildRow(String focusKey) {
@@ -660,7 +657,7 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
                 showNotice(L.t("Lumen a redémarré en mode sans échec après des erreurs"));
             }
             // trois conseils, un par démarrage, puis plus rien
-            h.postDelayed(new Runnable() { @Override public void run() { if (!isFinishing() && overlay == null) Tips.showNext(MainActivity.this); } }, 4000);
+            h.postDelayed(new Runnable() { @Override public void run() { if (!isFinishing() && overlay == null && !appsOpen) Tips.showNext(MainActivity.this); } }, 4000);
             // installation neuve : l'assistant du premier démarrage (jusqu'au bout ou « Plus tard ») ;
             // puis, si Lumen n'est pas l'écran d'accueil, l'assistant d'installation (une fois)
             h.postDelayed(new Runnable() { @Override public void run() {
@@ -712,12 +709,12 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
 
     void showNotice(String s) { showNotice(s, 2200); }
 
-    /** Message bref : sur la ligne quand on est sur l'accueil, en bas de l'écran ailleurs ; holdMs = temps de lecture avant qu'il s'efface. */
+    /** Message bref : sur la ligne quand on est sur l'accueil, en haut à droite ailleurs ; holdMs = temps de lecture avant qu'il s'efface. */
     void showNotice(String s, final long holdMs) {
         if (overlay == null && !appsOpen && !ambientOn && !idle && ambiance == null) { line.say(s, holdMs); return; }
         notice.setText(s);
         notice.animate().cancel();
-        notice.setTranslationY(u(20));
+        notice.setTranslationY(-u(12));
         notice.animate().alpha(1f).translationY(0).setStartDelay(0).setDuration(Motion.FAST).setInterpolator(Motion.EASE).withEndAction(new Runnable() {
             @Override public void run() { notice.animate().alpha(0f).setStartDelay(holdMs).setDuration(Motion.MEDIUM).start(); }
         }).start();
@@ -1316,13 +1313,21 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
     LinearLayout glassCard(float radiusPx) { return ui.glassCard(radiusPx); }
     LinearLayout menuCard(float top) { return ui.menuCard(top); }
     LinearLayout formCard(float top, boolean lastIsRow) { return ui.formCard(top, lastIsRow); }
-    GradientDrawable fieldBackground() { return ui.fieldBackground(); }
+    LinearLayout panel() { return ui.panel(); }
     LinearLayout listRow(String label, final Value value, final View.OnClickListener click) { return ui.listRow(label, value, click); }
-    LinearLayout iconRow(int glyphType, String label, Value value, View.OnClickListener click, final boolean danger) { return ui.iconRow(glyphType, label, value, click, danger); }
-    LinearLayout menuHeader(android.graphics.drawable.Drawable art, boolean wide, String title, String sub) { return ui.menuHeader(art, wide, title, sub); }
+    LinearLayout actionRow(String label, Value value, View.OnClickListener click, boolean danger) { return ui.actionRow(label, value, click, danger); }
+    LinearLayout menuHeader(String title, String sub) { return ui.menuHeader(title, sub); }
     View menuDivider() { return ui.menuDivider(); }
     TextView section(String s) { return ui.section(s); }
+    TextView heading(String s) { return ui.heading(s); }
     LinearLayout.LayoutParams rowLp() { return ui.rowLp(); }
+
+    /** Un panneau s'ouvre : les mots de la page derrière s'effacent, seul le fond reste. Il se ferme : ils reviennent. */
+    private void curtain(boolean down) {
+        View[] behind = appsOpen ? new View[]{appsPage.scroll} : new View[]{homeLayer, clockBox, captionBox};
+        if (!down && (ambientOn || idle)) return;
+        for (View v : behind) if (v != null) v.animate().alpha(down ? 0f : 1f).setStartDelay(0).setDuration(Motion.FAST).start();
+    }
 
     FrameLayout openOverlay(Runnable onClosed) {
         closeOverlay(false);
@@ -1331,13 +1336,15 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         h.removeCallbacks(idleRun);
         FrameLayout o = new FrameLayout(this);
         o.setClipChildren(false);
+        // les panneaux n'ont pas de cadre : l'écran s'assombrit, surtout à droite où ils se posent, et le
+        // fond (la vidéo en cours) reste visible à gauche
         View dim = new View(this);
-        dim.setBackgroundColor(Palette.DIM);
+        dim.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, Palette.VEIL));
         o.addView(dim, match());
         o.setAlpha(0f);
         root.addView(o, root.indexOfChild(notice), match());
         o.animate().alpha(1f).setDuration(Motion.FAST).start();
-        growFrom(o, focusBeforeOverlay);
+        slideIn(o);
         homeLayer.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
         appsLayer.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
         // et tout le reste derrière (heure et pastille de la maison, légende…) : on n'agit que sur le panneau ouvert
@@ -1350,6 +1357,7 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
             g.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
         }
         overlay = o;
+        curtain(true);
         return o;
     }
 
@@ -1363,42 +1371,18 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
     /** Groupes de l'écran bloqués pendant qu'un panneau est ouvert, avec leur réglage d'avant. */
     private final java.util.Map<ViewGroup, Integer> blockedBehind = new java.util.HashMap<>();
 
-    /** Centre (à l'écran) du bouton qui a ouvert le panneau ; le panneau y retourne en se fermant. */
-    private float[] overlayOrigin;
-
     /**
-     * Le panneau en verre (ajouté par l'appelant juste après) grandit depuis le bouton choisi :
-     * il part petit, centré sur ce bouton, et s'installe à sa place en douceur.
+     * Le panneau (ajouté par l'appelant juste après) arrive de la droite de quelques pas, en fondu.
      */
-    private void growFrom(final FrameLayout o, View from) {
-        overlayOrigin = null;
-        if (from != null && from.isAttachedToWindow()) {
-            int[] l = new int[2];
-            from.getLocationOnScreen(l);
-            overlayOrigin = new float[]{l[0] + from.getWidth() * from.getScaleX() / 2f, l[1] + from.getHeight() * from.getScaleY() / 2f};
-        }
-        final float[] origin = overlayOrigin;
+    private void slideIn(final FrameLayout o) {
         o.getViewTreeObserver().addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
             @Override public boolean onPreDraw() {
                 o.getViewTreeObserver().removeOnPreDrawListener(this);
                 if (o.getChildCount() < 2) return true;
                 View card = o.getChildAt(o.getChildCount() - 1);
-                if (card.getWidth() == 0) return true;
-                int[] c = new int[2];
-                card.getLocationOnScreen(c);
-                float px = card.getWidth() / 2f, py = card.getHeight() / 2f;
-                if (origin != null) {
-                    // pivot ramené dans le panneau, du côté du bouton
-                    px = Math.max(0, Math.min(card.getWidth(), origin[0] - c[0]));
-                    py = Math.max(0, Math.min(card.getHeight(), origin[1] - c[1]));
-                }
-                card.setPivotX(px);
-                card.setPivotY(py);
-                card.setScaleX(0.72f);
-                card.setScaleY(0.72f);
+                card.setTranslationX(u(40));
                 card.setAlpha(0f);
-                card.animate().scaleX(1f).scaleY(1f).alpha(1f).setStartDelay(0).setDuration(340)
-                        .setInterpolator(new DecelerateInterpolator(2.4f)).start();
+                card.animate().translationX(0).alpha(1f).setStartDelay(0).setDuration(Motion.FAST).setInterpolator(Motion.EASE).start();
                 return true;
             }
         });
@@ -1411,6 +1395,7 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         for (java.util.Map.Entry<ViewGroup, Integer> b : blockedBehind.entrySet()) b.getKey().setDescendantFocusability(b.getValue());
         blockedBehind.clear();
         // le panneau qui s'efface ne peut plus prendre la sélection pendant son fondu
+        curtain(false);
         o.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
         if (appsOpen) appsLayer.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
         if (!appsOpen) homeLayer.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
@@ -1428,12 +1413,6 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
             focusBeforeOverlay.requestFocus();
         else if (!rebuilt) { if (appsOpen) focusFirstApp(); else line.refocus(); }
         if (animate) {
-            // le panneau rapetisse vers son bouton en s'effaçant
-            if (o.getChildCount() >= 2) {
-                View card = o.getChildAt(o.getChildCount() - 1);
-                card.animate().scaleX(0.86f).scaleY(0.86f).setStartDelay(0).setDuration(Motion.FAST)
-                        .setInterpolator(new android.view.animation.AccelerateInterpolator(1.4f)).start();
-            }
             o.animate().alpha(0f).setDuration(Motion.FAST).withEndAction(new Runnable() {
                 @Override public void run() { root.removeView(o); }
             }).start();

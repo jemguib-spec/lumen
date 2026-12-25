@@ -1016,14 +1016,10 @@ public class LumenTests {
         check("arrondis : rayon externe = interne + marge", Radius.outer(24, 24) == 48 && Radius.inner(48, 24) == 24 && Radius.pad(48, 24) == 24
                 && Radius.inner(10, 30) == 0 && Radius.pad(10, 30) == 0);
         check("arrondis : cartes de menu = ligne + marge", Radius.CARD == Radius.ROW + Radius.PAD);
-        check("arrondis : fenêtres de saisie = ligne + marge", Radius.FORM == Radius.ROW + Radius.FORM_PAD && Radius.FORM_PAD > Radius.KEY_GAP);
-        check("arrondis : rail Tout · Films · Séries = pastille + marge", Radius.SEG == Radius.SEG_ITEM + Radius.SEG_PAD);
         check("arrondis : affiche = ligne − marge", Radius.POSTER + Radius.POSTER_PAD == Radius.ROW);
         check("arrondis : tuile Maison = pastille + marge", Radius.HA_TILE == Radius.HA_ICON / 2 + Radius.HA_INSET);
         check("arrondis : vignette à cocher = coche + marge", Radius.CHECK_CELL == Radius.CHECK / 2 + Radius.CHECK_INSET);
-        check("arrondis : barre de progression = vignette − marge", Radius.SHELF_BAR / 2 + Radius.SHELF_BAR_INSET == Radius.SHELF);
         check("arrondis : contour tracé au bord = rayon − demi-épaisseur", Radius.stroke(18, 4) == 16 && Radius.stroke(1, 4) == 0);
-        check("arrondis : pastille de rubrique = ligne − marge", Radius.CHIP + Radius.CHIP_PAD == Radius.ROW);
         check("arrondis : carte de notification = icône + marge", Radius.NOTE == Radius.NOTE_ICON + Radius.NOTE_PAD);
         // la même règle partout : aucun rayon écrit en dur dans l'interface (cartes, fonds, contours, dessins)
         boolean noLiteral = true;

@@ -105,7 +105,7 @@ final class Onboarding {
             @Override public void run() { if (ticker != null) a.h.removeCallbacks(ticker); shown = null; }
         });
         shown = o;
-        LinearLayout card = a.glassCard(Radius.CARD);
+        LinearLayout card = a.panel();
         FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(a.u(1000), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER);
         cl.topMargin = cl.bottomMargin = a.u(64);
         o.addView(card, cl);
@@ -154,7 +154,7 @@ final class Onboarding {
     /** Ligne « Continuer » (ou autre) en bas de chaque étape. */
     private static LinearLayout nextRow(final MainActivity a, LinearLayout col, String label, final Runnable before) {
         col.addView(a.menuDivider());
-        LinearLayout r = a.iconRow(Glyph.PLAY, label, null, new View.OnClickListener() {
+        LinearLayout r = a.actionRow(label, null, new View.OnClickListener() {
             @Override public void onClick(View v) { if (before != null) before.run(); go(a, SetupFlow.next(step)); }
         }, false);
         col.addView(r, a.rowLp());
@@ -165,13 +165,13 @@ final class Onboarding {
 
     private static View welcome(final MainActivity a, LinearLayout col) {
         title(a, col, L.t("Bienvenue sur Lumen"), L.t("Comment veux-tu commencer ?"));
-        LinearLayout fresh = a.iconRow(Glyph.SPARK, L.t("Démarrer de zéro"), new MainActivity.Value() {
+        LinearLayout fresh = a.actionRow(L.t("Démarrer de zéro"), new MainActivity.Value() {
             @Override public String get() { return L.t("Profil, accueil, clés"); }
         }, new View.OnClickListener() {
             @Override public void onClick(View v) { go(a, SetupFlow.PROFILE); }
         }, false);
         col.addView(fresh, a.rowLp());
-        col.addView(a.iconRow(Glyph.TV, L.t("Me synchroniser avec une autre TV du foyer"), new MainActivity.Value() {
+        col.addView(a.actionRow(L.t("Me synchroniser avec une autre TV du foyer"), new MainActivity.Value() {
             @Override public String get() { return L.t("Copier ses réglages"); }
         }, new View.OnClickListener() {
             @Override public void onClick(View v) { syncFromOtherTv(a); }
@@ -206,10 +206,7 @@ final class Onboarding {
         in.setText(value);
         in.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
         in.setTextSize(TypedValue.COMPLEX_UNIT_PX, 32 * a.unit);
-        in.setTextColor(Palette.ON_SELECTED);
-        in.setHintTextColor(Palette.ON_SELECTED_2);
-        in.setPadding(a.u(28), a.u(20), a.u(28), a.u(20));
-        in.setBackground(a.fieldBackground());
+        a.ui.field(in);
         in.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
         in.setSelection(in.getText().length());
         return in;
@@ -265,7 +262,7 @@ final class Onboarding {
             others.setPadding(a.u(32), 0, a.u(32), a.u(16));
             col.addView(others);
         }
-        col.addView(a.iconRow(Glyph.PERSON, L.t("Ajouter une autre personne"), null, new View.OnClickListener() {
+        col.addView(a.actionRow(L.t("Ajouter une autre personne"), null, new View.OnClickListener() {
             @Override public void onClick(View v) {
                 if (!saveMainName(a, in)) return;
                 if (a.prefs.profiles().size() >= Profiles.MAX) { a.showNotice(L.t("Nombre maximal de profils atteint")); return; }
@@ -274,7 +271,7 @@ final class Onboarding {
             }
         }, false), a.rowLp());
         col.addView(a.menuDivider());
-        col.addView(a.iconRow(Glyph.PLAY, L.t("Continuer"), null, new View.OnClickListener() {
+        col.addView(a.actionRow(L.t("Continuer"), null, new View.OnClickListener() {
             @Override public void onClick(View v) { cont.run(); }
         }, false), a.rowLp());
         hint(a, col, L.t("Facultatif : sans prénom, le profil s'appelle « Principal ». Profils enfants et code PIN : Réglages › Profils, plus tard."));
@@ -297,7 +294,7 @@ final class Onboarding {
             }
         };
         addField(a, col, in, add);
-        col.addView(a.iconRow(Glyph.PERSON, L.t("Ajouter"), null, new View.OnClickListener() {
+        col.addView(a.actionRow(L.t("Ajouter"), null, new View.OnClickListener() {
             @Override public void onClick(View v) { add.run(); }
         }, false), a.rowLp());
         col.addView(a.listRow(L.t("Annuler"), null, new View.OnClickListener() {
@@ -455,7 +452,7 @@ final class Onboarding {
         title(a, col, name.isEmpty() ? L.t("C'est prêt") : L.t("C'est prêt, ") + name, L.t("Ton accueil est réglé. Appui long sur OK sur une appli pour l'ajouter aux favoris ou la déplacer."));
         View focus;
         if (!Install.isHome(a)) {
-            LinearLayout home = a.iconRow(Glyph.HOME, L.t("Faire de Lumen l'accueil de la TV"), new MainActivity.Value() {
+            LinearLayout home = a.actionRow(L.t("Faire de Lumen l'accueil de la TV"), new MainActivity.Value() {
                 @Override public String get() { return L.t("Conseillé"); }
             }, new View.OnClickListener() {
                 @Override public void onClick(View v) {
@@ -467,12 +464,12 @@ final class Onboarding {
             }, false);
             col.addView(home, a.rowLp());
             focus = home;
-            col.addView(a.iconRow(Glyph.PLAY, L.t("Terminer"), null, new View.OnClickListener() {
+            col.addView(a.actionRow(L.t("Terminer"), null, new View.OnClickListener() {
                 @Override public void onClick(View v) { finish(a); }
             }, false), a.rowLp());
             hint(a, col, L.t("Tant que Lumen n'est pas l'accueil, la touche Accueil ramène l'écran d'origine de la TV. La page Installation explique comment faire, pas à pas."));
         } else {
-            LinearLayout end = a.iconRow(Glyph.PLAY, L.t("Terminer"), null, new View.OnClickListener() {
+            LinearLayout end = a.actionRow(L.t("Terminer"), null, new View.OnClickListener() {
                 @Override public void onClick(View v) { finish(a); }
             }, false);
             col.addView(end, a.rowLp());

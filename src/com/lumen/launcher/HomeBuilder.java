@@ -162,17 +162,16 @@ final class HomeBuilder {
             @Override public void onWallShown(WallItem item, Bitmap backdrop) { if (a.ambientOn) a.ambient.setCaption(item); }
         });
 
-        // ---- notification flottante
-        a.notice = a.text(24, "sans-serif-medium", Palette.ON_SELECTED);
-        GradientDrawable nb = new GradientDrawable();
-        nb.setColor(0xF5F5F5F7);
-        nb.setCornerRadius(a.u(Radius.PILL));
-        a.notice.setBackground(nb);
-        a.notice.setPadding(a.u(36), a.u(18), a.u(36), a.u(18));
+        // ---- message bref hors de l'accueil : du texte en haut à droite, sans cadre, jamais sur les lignes
+        a.notice = a.text(24, "sans-serif-medium", Palette.TEXT);
+        a.notice.setShadowLayer(a.u(10), 0, 0, 0xB3000000);
+        a.notice.setMaxWidth(a.u(900));
+        a.notice.setGravity(Gravity.END);
         a.notice.setAlpha(0f);
         a.notice.setElevation(a.u(40));
-        FrameLayout.LayoutParams nl = MainActivity.wrap(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-        nl.bottomMargin = a.u(40);
+        FrameLayout.LayoutParams nl = MainActivity.wrap(Gravity.TOP | Gravity.END);
+        nl.topMargin = a.u(40);
+        nl.rightMargin = a.u(112);
         a.root.addView(a.notice, nl);
 
         a.perf = new Perf.Overlay(a);

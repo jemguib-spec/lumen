@@ -5,7 +5,6 @@ package com.lumen.launcher;
 import android.app.PendingIntent;
 import android.graphics.Outline;
 import android.graphics.drawable.Drawable;
-import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
@@ -204,8 +203,7 @@ final class NotifyUi implements NotifyService.Listener {
         final boolean kid = a.prefs.isKidProfile();
         java.util.Calendar cal = java.util.Calendar.getInstance();
         final String moment = Feed.moment(cal.get(java.util.Calendar.HOUR_OF_DAY));
-        LinearLayout band = a.glassCard(Radius.CARD);
-        band.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout band = a.panel();
         int pad = a.u(Radius.PAD);
         band.setPadding(pad, a.u(Radius.PAD + 6), pad, pad);
 
@@ -213,8 +211,9 @@ final class NotifyUi implements NotifyService.Listener {
         LinearLayout head = new LinearLayout(a);
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        head.setPadding(a.u(16), 0, a.u(16), a.u(10));
-        TextView title = a.text(32, "sans-serif-light", Palette.TEXT);
+        head.setPadding(a.u(Radius.NOTE_PAD), 0, a.u(Radius.NOTE_PAD), a.u(16));
+        TextView title = a.text(56, "sans-serif-light", Palette.TEXT);
+        title.setLetterSpacing(-0.03f);
         title.setText(DateLine.format(cal, L.lang()));
         head.addView(title);
         final LinearLayout now = new LinearLayout(a); // rangée « Maintenant » (la météo détaillée s'y ajoute)
@@ -334,8 +333,8 @@ final class NotifyUi implements NotifyService.Listener {
         View firstQuick = quickSettings(band, "nuit".equals(moment));
 
         FrameLayout.LayoutParams bl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP);
-        bl.leftMargin = bl.rightMargin = a.u(48);
-        bl.topMargin = a.u(36);
+        bl.leftMargin = bl.rightMargin = a.u(112 - Radius.PAD - Radius.NOTE_PAD); // les filets s'alignent sur les marges de l'écran
+        bl.topMargin = a.u(64 - Radius.PAD - 6);
         o.addView(band, bl);
         if ("nuit".equals(moment) && firstQuick != null) first = firstQuick; // tard : la minuterie d'abord
         if (first == null) first = firstQuick;
@@ -344,10 +343,9 @@ final class NotifyUi implements NotifyService.Listener {
     }
 
     private TextView sectionLabel(String text) {
-        TextView label = a.text(15, "sans-serif-medium", Palette.TEXT_3);
-        label.setLetterSpacing(0.08f);
-        label.setText(text.toUpperCase(java.util.Locale.FRANCE));
-        label.setPadding(a.u(16), a.u(22), 0, a.u(12));
+        TextView label = a.text(22, "sans-serif", Palette.TEXT_2);
+        label.setText(text);
+        label.setPadding(a.u(Radius.NOTE_PAD), a.u(38), 0, a.u(4));
         return label;
     }
 
@@ -359,15 +357,11 @@ final class NotifyUi implements NotifyService.Listener {
         c.setClickable(true);
         c.setSoundEffectsEnabled(false);
         c.setPadding(a.u(18), a.u(8), a.u(20), a.u(9));
-        final GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(a.u(Radius.PILL));
-        c.setBackground(bg);
         label.setSingleLine(true);
         c.addView(label);
         c.follow(new GlassUi.Row.Tint() {
             @Override public void at(float k) {
-                bg.setColor(Palette.mix(0x14FFFFFF, Palette.SELECTED, k));
-                label.setTextColor(Palette.mix(Palette.TEXT_2, Palette.ON_SELECTED, k));
+                label.setTextColor(Palette.mix(Palette.TEXT_2, 0xFFFFFFFF, k));
             }
         });
         c.setOnFocusChangeListener(new View.OnFocusChangeListener() {
@@ -456,9 +450,6 @@ final class NotifyUi implements NotifyService.Listener {
         int pad = a.u(Radius.NOTE_PAD);
         c.setPadding(pad, pad, pad, pad);
         c.setMinimumWidth(a.u(560));
-        final GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(a.u(Radius.ROW));
-        c.setBackground(bg);
         final ImageView poster = new ImageView(a);
         poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
         poster.setBackgroundColor(0x22FFFFFF);
@@ -470,11 +461,10 @@ final class NotifyUi implements NotifyService.Listener {
         c.addView(poster, new LinearLayout.LayoutParams(a.u(76), a.u(114)));
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
-        final TextView m = a.text(15, "sans-serif-medium", 0xFFFFB3C6);
-        m.setLetterSpacing(0.08f);
-        m.setText(L.t("Ce soir pour toi").toUpperCase(java.util.Locale.FRANCE));
+        final TextView m = a.text(19, "sans-serif", 0xFFFFB3C6);
+        m.setText(L.t("Ce soir pour toi"));
         col.addView(m);
-        final TextView t = a.text(23, "sans-serif-medium", Palette.TEXT);
+        final TextView t = a.text(30, "sans-serif-light", Palette.TEXT);
         t.setText(L.t("Je cherche…"));
         t.setMaxLines(2);
         t.setEllipsize(TextUtils.TruncateAt.END);
@@ -482,7 +472,7 @@ final class NotifyUi implements NotifyService.Listener {
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         tl.topMargin = a.u(6);
         col.addView(t, tl);
-        final TextView b = a.text(19, "sans-serif", Palette.TEXT_2);
+        final TextView b = a.text(21, "sans-serif", Palette.TEXT_2);
         b.setMaxLines(2);
         b.setEllipsize(TextUtils.TruncateAt.END);
         b.setMaxWidth(a.u(400));
@@ -494,10 +484,9 @@ final class NotifyUi implements NotifyService.Listener {
         c.addView(col, cl);
         c.follow(new GlassUi.Row.Tint() {
             @Override public void at(float k) {
-                bg.setColor(Palette.mix(0x14FFFFFF, Palette.SELECTED, k));
-                t.setTextColor(Palette.mix(Palette.TEXT, Palette.ON_SELECTED, k));
-                b.setTextColor(Palette.mix(Palette.TEXT_2, Palette.ON_SELECTED_2, k));
-                m.setTextColor(Palette.mix(0xFFFFB3C6, Palette.ON_SELECTED_2, k));
+                t.setTextColor(Palette.mix(Palette.TEXT, 0xFFFFFFFF, k));
+                b.setTextColor(Palette.mix(Palette.TEXT_2, Palette.TEXT, k));
+                m.setTextColor(Palette.mix(0xFFFFB3C6, Palette.TEXT, k));
             }
         });
         c.setOnFocusChangeListener(new View.OnFocusChangeListener() {
@@ -585,7 +574,7 @@ final class NotifyUi implements NotifyService.Listener {
         final LinearLayout row = new LinearLayout(a);
         row.setOrientation(LinearLayout.HORIZONTAL);
         CharSequence sum = a.houseSummaryText != null ? a.houseSummaryText.getText() : "";
-        chip(row, Glyph.HOME, sum == null || sum.length() == 0 ? L.t("Maison") : sum.toString(), new Runnable() {
+        chip(row, sum == null || sum.length() == 0 ? L.t("Maison") : sum.toString(), new Runnable() {
             @Override public void run() { HomePanel.open(a); }
         });
         final String url = a.prefs.haUrl(), token = a.prefs.haToken();
@@ -617,14 +606,14 @@ final class NotifyUi implements NotifyService.Listener {
         for (final HomeAssistant.Entity e : shown) {
             if (!e.trigger() || n >= 4) continue;
             n++;
-            stay(row, Glyph.SPARK, e.name, new Runnable() {
+            stay(row, e.name, new Runnable() {
                 @Override public void run() { haCall(url, token, java.util.Collections.singletonList(e), e.name, "scene".equals(e.domain) ? e.id : null); }
             });
         }
         if (lights) {
             final List<HomeAssistant.Entity> on = new java.util.ArrayList<>();
             for (HomeAssistant.Entity e : all) if ("light".equals(e.domain)) on.add(e);
-            stay(row, Glyph.BULB, L.t("Tout éteindre"), new Runnable() {
+            stay(row, L.t("Tout éteindre"), new Runnable() {
                 @Override public void run() { haOff(url, token, on); }
             });
         }
@@ -665,19 +654,19 @@ final class NotifyUi implements NotifyService.Listener {
         LinearLayout row = new LinearLayout(a);
         row.setOrientation(LinearLayout.HORIZONTAL);
         int sl = a.timers == null ? 0 : a.timers.sleepLeft();
-        View timer = chip(row, Glyph.MOON, sl > 0 ? L.t("Veille dans ") + ScreenTime.label(sl) : night ? L.t("Minuterie de veille") : L.t("Minuterie"), new Runnable() {
+        View timer = chip(row, sl > 0 ? L.t("Veille dans ") + ScreenTime.label(sl) : night ? L.t("Minuterie de veille") : L.t("Minuterie"), new Runnable() {
             @Override public void run() { a.timers.openSleepPanel(); }
         });
-        chip(row, Glyph.IMAGE, L.t("Ambiances"), new Runnable() { @Override public void run() { a.openAmbiance(); } });
-        if (!kid && a.prefs.hasProfiles()) chip(row, Glyph.PERSON, a.prefs.activeProfileName().isEmpty() ? L.t("Qui regarde ?") : a.prefs.activeProfileName() + " · " + L.t("changer"), new Runnable() {
+        chip(row, L.t("Ambiances"), new Runnable() { @Override public void run() { a.openAmbiance(); } });
+        if (!kid && a.prefs.hasProfiles()) chip(row, a.prefs.activeProfileName().isEmpty() ? L.t("Qui regarde ?") : a.prefs.activeProfileName() + " · " + L.t("changer"), new Runnable() {
             @Override public void run() { WhoPage.show(a, true); }
         });
         if (!kid) {
-            chip(row, a.prefs.sounds() ? Glyph.SOUND : Glyph.SOUND_OFF, a.prefs.sounds() ? L.t("Sons activés") : L.t("Sons coupés"), new Runnable() {
+            chip(row, a.prefs.sounds() ? L.t("Sons activés") : L.t("Sons coupés"), new Runnable() {
                 @Override public void run() { a.toggleSounds(); }
             });
-            chip(row, Glyph.GEAR, L.t("Paramètres de la TV"), new Runnable() { @Override public void run() { TvQuickPanel.openAndroidSettings(a); } });
-            if (!InputsPanel.inputs(a).isEmpty()) chip(row, Glyph.INPUT, L.t("Entrées"), new Runnable() { @Override public void run() { InputsPanel.openInputs(a); } });
+            chip(row, L.t("Paramètres de la TV"), new Runnable() { @Override public void run() { TvQuickPanel.openAndroidSettings(a); } });
+            if (!InputsPanel.inputs(a).isEmpty()) chip(row, L.t("Entrées"), new Runnable() { @Override public void run() { InputsPanel.openInputs(a); } });
         }
         android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(a);
         hs.setHorizontalScrollBarEnabled(false);
@@ -688,40 +677,31 @@ final class NotifyUi implements NotifyService.Listener {
     }
 
     /** Comme chip, mais le volet reste ouvert (scènes de la maison : on voit le résultat, on enchaîne). */
-    private View stay(LinearLayout row, int glyph, String name, final Runnable action) {
-        View c = chip(row, glyph, name, null);
+    private View stay(LinearLayout row, String name, final Runnable action) {
+        View c = chip(row, name, null);
         c.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { Sounds.get(a).tock(); Ripple.play(a, v); action.run(); }
         });
         return c;
     }
 
-    /** Pastille de raccourci : pictogramme et nom ; OK ferme le volet puis lance l'action. */
-    private View chip(LinearLayout row, int glyph, String name, final Runnable action) {
+    /** Raccourci : un mot sur son filet ; OK ferme le volet puis lance l'action. */
+    private View chip(LinearLayout row, String name, final Runnable action) {
         final GlassUi.Row c = new GlassUi.Row(a);
         c.setOrientation(LinearLayout.HORIZONTAL);
         c.setGravity(Gravity.CENTER_VERTICAL);
         c.setFocusable(true);
         c.setClickable(true);
         c.setSoundEffectsEnabled(false);
-        c.setPadding(a.u(22), a.u(14), a.u(26), a.u(14));
-        final GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(a.u(Radius.ROW));
-        c.setBackground(bg);
-        final Glyph g = new Glyph(glyph, Palette.TEXT);
-        LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(a.u(30), a.u(30));
-        gl.rightMargin = a.u(12);
-        c.addView(glyphView(g), gl);
-        final TextView t = a.text(20, "sans-serif-medium", Palette.TEXT);
+        c.setPadding(a.u(Radius.NOTE_PAD), a.u(18), a.u(Radius.NOTE_PAD), a.u(18));
+        final TextView t = a.text(28, "sans-serif-light", Palette.TEXT);
         t.setText(name);
         t.setSingleLine(true);
         c.addView(t);
         c.setContentDescription(name);
         c.follow(new GlassUi.Row.Tint() {
             @Override public void at(float k) {
-                bg.setColor(Palette.mix(0x14FFFFFF, Palette.SELECTED, k));
-                t.setTextColor(Palette.mix(Palette.TEXT, Palette.ON_SELECTED, k));
-                g.setColor(Palette.mix(Palette.TEXT, Palette.ON_SELECTED, k));
+                t.setTextColor(Palette.mix(Palette.TEXT, 0xFFFFFFFF, k));
             }
         });
         c.setOnFocusChangeListener(new View.OnFocusChangeListener() {
@@ -742,13 +722,13 @@ final class NotifyUi implements NotifyService.Listener {
 
     // ------------------------------------------------------------------ météo du volet
 
-    /** Texte qui passe du blanc au sombre quand sa carte est sélectionnée. */
+    /** Texte qui s'éclaire quand sa carte est sélectionnée. */
     private static void tint(GlassUi.Row c, final TextView t, final int rest, final int selected) {
         c.follow(new GlassUi.Row.Tint() { @Override public void at(float k) { t.setTextColor(Palette.mix(rest, selected, k)); } });
     }
 
     private static void tint(GlassUi.Row c, final Glyph g) {
-        c.follow(new GlassUi.Row.Tint() { @Override public void at(float k) { g.setColor(Palette.mix(Palette.TEXT, Palette.ON_SELECTED, k)); } });
+        c.follow(new GlassUi.Row.Tint() { @Override public void at(float k) { g.setColor(Palette.mix(Palette.TEXT, 0xFFFFFFFF, k)); } });
     }
 
     static int glyphFor(int code) {
@@ -791,10 +771,6 @@ final class NotifyUi implements NotifyService.Listener {
         final int pad = a.u(Radius.NOTE_PAD);
         c.setPadding(pad, pad, pad, pad);
         c.setMinimumWidth(a.u(600));
-        final GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(a.u(Radius.ROW)); // posée à PAD des bords de la bande : rayon externe = interne + marge
-        c.setBackground(bg);
-        c.follow(new GlassUi.Row.Tint() { @Override public void at(float k) { bg.setColor(Palette.mix(0x14FFFFFF, Palette.SELECTED, k)); } });
         c.setOnFocusChangeListener(new View.OnFocusChangeListener() {
             @Override public void onFocusChange(View v, boolean f) { if (f) Sounds.get(a).tick(); c.select(f); }
         });
@@ -802,12 +778,11 @@ final class NotifyUi implements NotifyService.Listener {
             @Override public void onClick(View v) { Sounds.get(a).tock(); a.showNotice(L.t("Ville de la météo : Réglages › Mode veille › Météo")); }
         });
 
-        final TextView meta = a.text(15, "sans-serif-medium", Palette.TEXT_3);
-        meta.setLetterSpacing(0.08f);
+        final TextView meta = a.text(19, "sans-serif", Palette.TEXT_3);
         meta.setSingleLine(true);
         meta.setEllipsize(TextUtils.TruncateAt.END);
-        meta.setText((L.t("Météo") + " · " + a.weather.city()).toUpperCase(java.util.Locale.FRANCE));
-        tint(c, meta, Palette.TEXT_3, Palette.ON_SELECTED_2);
+        meta.setText(L.t("Météo") + " · " + a.weather.city());
+        tint(c, meta, Palette.TEXT_3, Palette.TEXT);
         c.addView(meta);
 
         // maintenant : pictogramme, température en grand, ciel et extrêmes du jour
@@ -821,17 +796,17 @@ final class NotifyUi implements NotifyService.Listener {
         now.addView(glyphView(big), bl);
         final TextView temp = a.text(58, "sans-serif-light", Palette.TEXT);
         temp.setText("—");
-        tint(c, temp, Palette.TEXT, Palette.ON_SELECTED);
+        tint(c, temp, Palette.TEXT, 0xFFFFFFFF);
         now.addView(temp);
         LinearLayout sky = new LinearLayout(a);
         sky.setOrientation(LinearLayout.VERTICAL);
         final TextView cond = a.text(21, "sans-serif-medium", Palette.TEXT);
         cond.setSingleLine(true);
         cond.setEllipsize(TextUtils.TruncateAt.END);
-        tint(c, cond, Palette.TEXT, Palette.ON_SELECTED);
+        tint(c, cond, Palette.TEXT, 0xFFFFFFFF);
         sky.addView(cond);
         final TextView range = a.text(18, "sans-serif", Palette.TEXT_2);
-        tint(c, range, Palette.TEXT_2, Palette.ON_SELECTED_2);
+        tint(c, range, Palette.TEXT_2, Palette.TEXT);
         LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         rl.topMargin = a.u(4);
         sky.addView(range, rl);
@@ -853,7 +828,7 @@ final class NotifyUi implements NotifyService.Listener {
             col.setOrientation(LinearLayout.HORIZONTAL);
             col.setGravity(Gravity.CENTER_VERTICAL);
             dayName[i] = a.text(16, "sans-serif-medium", Palette.TEXT_3);
-            tint(c, dayName[i], Palette.TEXT_3, Palette.ON_SELECTED_2);
+            tint(c, dayName[i], Palette.TEXT_3, Palette.TEXT);
             col.addView(dayName[i]);
             dayGlyph[i] = new Glyph(Glyph.CLOUD, Palette.TEXT);
             tint(c, dayGlyph[i]);
@@ -861,7 +836,7 @@ final class NotifyUi implements NotifyService.Listener {
             il.leftMargin = il.rightMargin = a.u(8);
             col.addView(glyphView(dayGlyph[i]), il);
             dayTemp[i] = a.text(17, "sans-serif", Palette.TEXT_2);
-            tint(c, dayTemp[i], Palette.TEXT_2, Palette.ON_SELECTED_2);
+            tint(c, dayTemp[i], Palette.TEXT_2, Palette.TEXT);
             col.addView(dayTemp[i]);
             days.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         }
@@ -873,7 +848,7 @@ final class NotifyUi implements NotifyService.Listener {
         int rise = Sky.sunrise(today), set = Sky.sunset(today);
         sun.setText(rise >= 0 && set >= 0 ? L.t("Soleil") + "   ↑ " + Sky.hhmm(rise) + "   ↓ " + Sky.hhmm(set) : "");
         sun.setVisibility(sun.getText().length() == 0 ? View.GONE : View.VISIBLE);
-        tint(c, sun, Palette.TEXT_3, Palette.ON_SELECTED_2);
+        tint(c, sun, Palette.TEXT_3, Palette.TEXT);
         LinearLayout.LayoutParams ul = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         ul.topMargin = a.u(12);
         c.addView(sun, ul);
@@ -916,9 +891,8 @@ final class NotifyUi implements NotifyService.Listener {
     }
 
     /**
-     * Une notification dans le volet : icône, appli et heure, titre, deux lignes de texte. Posée à
-     * PAD des bords de la bande, elle en prend l'arrondi (ROW) ; sélectionnée, elle devient claire
-     * en fondu, comme les lignes des réglages.
+     * Une notification dans le volet : icône, appli et heure, titre, deux lignes de texte, sur un
+     * filet ; sélectionnée, elle s'éclaire et le trait de lumière se déplie, comme aux réglages.
      */
     private View cell(Drawable art, String meta, String head, String body, int width, View.OnClickListener click) {
         final GlassUi.Row c = new GlassUi.Row(a);
@@ -930,9 +904,6 @@ final class NotifyUi implements NotifyService.Listener {
         int pad = a.u(Radius.NOTE_PAD);
         c.setPadding(pad, pad, pad, pad);
         c.setMinimumWidth(width);
-        final GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(a.u(Radius.ROW));
-        c.setBackground(bg);
         if (art != null) {
             ImageView iv = new ImageView(a);
             iv.setImageDrawable(art);
@@ -948,21 +919,20 @@ final class NotifyUi implements NotifyService.Listener {
         }
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
-        final TextView m = a.text(15, "sans-serif-medium", Palette.TEXT_3);
-        m.setText(meta.toUpperCase(java.util.Locale.FRANCE));
-        m.setLetterSpacing(0.08f);
+        final TextView m = a.text(19, "sans-serif", Palette.TEXT_3);
+        m.setText(meta);
         m.setSingleLine(true);
         m.setEllipsize(TextUtils.TruncateAt.END);
         m.setVisibility(meta.isEmpty() ? View.GONE : View.VISIBLE);
         col.addView(m);
-        final TextView t = a.text(23, "sans-serif-medium", Palette.TEXT);
+        final TextView t = a.text(30, "sans-serif-light", Palette.TEXT);
         t.setText(head);
         t.setMaxLines(2);
         t.setEllipsize(TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         tl.topMargin = meta.isEmpty() ? 0 : a.u(6);
         col.addView(t, tl);
-        final TextView b = a.text(19, "sans-serif", Palette.TEXT_2);
+        final TextView b = a.text(21, "sans-serif", Palette.TEXT_2);
         b.setText(body);
         b.setMaxLines(2);
         b.setEllipsize(TextUtils.TruncateAt.END);
@@ -978,11 +948,9 @@ final class NotifyUi implements NotifyService.Listener {
         c.setContentDescription(meta + ". " + head + ". " + (body == null ? "" : body));
         c.follow(new GlassUi.Row.Tint() {
             @Override public void at(float k) {
-                int sel = Palette.SELECTED;
-                bg.setColor(Palette.mix(0x14FFFFFF, sel, k));
-                t.setTextColor(Palette.mix(Palette.TEXT, Palette.ON_SELECTED, k));
-                b.setTextColor(Palette.mix(Palette.TEXT_2, Palette.ON_SELECTED_2, k));
-                m.setTextColor(Palette.mix(Palette.TEXT_3, Palette.ON_SELECTED_2, k));
+                t.setTextColor(Palette.mix(Palette.TEXT, 0xFFFFFFFF, k));
+                b.setTextColor(Palette.mix(Palette.TEXT_2, Palette.TEXT, k));
+                m.setTextColor(Palette.mix(Palette.TEXT_3, Palette.TEXT, k));
             }
         });
         c.setOnFocusChangeListener(new View.OnFocusChangeListener() {

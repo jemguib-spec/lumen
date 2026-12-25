@@ -219,9 +219,8 @@ final class SwipePanel {
         box.addView(knows);
         // l'envie du soir : facultative, elle oriente seulement cette séance
         if (!kid) {
-            TextView el = a.text(17, "sans-serif-medium", Palette.TEXT_3);
-            el.setLetterSpacing(0.18f);
-            el.setText(L.t("ENVIE"));
+            TextView el = a.text(24, "sans-serif", Palette.TEXT_2);
+            el.setText(L.t("Envie"));
             el.setPadding(0, 0, 0, a.u(12));
             box.addView(el);
             LinearLayout moods = new LinearLayout(a);
@@ -368,14 +367,13 @@ final class SwipePanel {
     }
 
     private TextView chip(LinearLayout row, String text, boolean selected) {
-        final TextView c = a.text(21, "sans-serif-medium", Palette.TEXT);
+        final TextView c = a.text(26, "sans-serif", Palette.TEXT);
         c.setText(text);
         c.setSingleLine(true);
         c.setFocusable(true);
         c.setClickable(true);
         c.setSoundEffectsEnabled(false);
         c.setPadding(a.u(22), a.u(11), a.u(22), a.u(12));
-        c.setBackground(new GradientDrawable());
         styleChip(c, selected, false);
         c.setOnFocusChangeListener(new View.OnFocusChangeListener() {
             @Override public void onFocusChange(View v, boolean f) {
@@ -391,30 +389,22 @@ final class SwipePanel {
     }
 
     private void styleChip(TextView c, boolean selected, boolean focused) {
-        GradientDrawable bg = (GradientDrawable) c.getBackground();
-        bg.setCornerRadius(a.u(Radius.PILL));
-        bg.setColor(focused ? Palette.SELECTED : selected ? 0x40FFFFFF : 0x14FFFFFF);
-        bg.setStroke(Math.max(1, a.u(1.5f)), selected && !focused ? Palette.TEXT_3 : 0x1FFFFFFF);
-        c.setTextColor(focused ? Palette.ON_SELECTED : selected ? 0xFFFFFFFF : 0xB3FFFFFF);
+        LineBg.style(a, c, selected, focused);
     }
 
     /** Petit lien sous les choix (Mes goûts, Faisons connaissance). */
     private View small(LinearLayout row, String text, final Runnable click) {
-        final TextView b = a.text(20, "sans-serif-medium", Palette.TEXT_2);
+        final TextView b = a.text(24, "sans-serif", Palette.TEXT_2);
         b.setText(text);
         b.setFocusable(true);
         b.setClickable(true);
         b.setSoundEffectsEnabled(false);
         b.setPadding(a.u(22), a.u(10), a.u(22), a.u(11));
-        final GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(a.u(Radius.PILL));
-        bg.setColor(0x00FFFFFF);
-        b.setBackground(bg);
+        LineBg.style(a, b, false, false);
         b.setOnFocusChangeListener(new View.OnFocusChangeListener() {
             @Override public void onFocusChange(View v, boolean f) {
                 if (f) Sounds.get(a).tick();
-                bg.setColor(f ? Palette.SELECTED : 0x00FFFFFF);
-                b.setTextColor(f ? Palette.ON_SELECTED : Palette.TEXT_2);
+                LineBg.style(a, b, false, f);
             }
         });
         b.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { Sounds.get(a).tock(); click.run(); } });
@@ -596,23 +586,21 @@ final class SwipePanel {
         View first = null;
         for (int pass = 0; pass < 2; pass++) {
             final List<String> keys = model.summary(pass == 0, pass == 0 ? 14 : 8);
-            TextView l = a.text(17, "sans-serif-medium", Palette.TEXT_3);
-            l.setLetterSpacing(0.18f);
-            l.setText(pass == 0 ? L.t("TU AIMES") : L.t("MOINS"));
+            TextView l = a.text(24, "sans-serif", Palette.TEXT_2);
+            l.setText(pass == 0 ? L.t("Tu aimes") : L.t("Moins"));
             l.setPadding(0, 0, 0, a.u(12));
             box.addView(l);
-            RecoPanel.Flow f = new RecoPanel.Flow(a, a.u(10));
+            RecoPanel.Flow f = new RecoPanel.Flow(a, a.u(10), a.u(10));
             for (final String k : keys) {
                 final String label = Tmdb.traitLabel(k, model.names());
                 if (label == null) continue;
-                final TextView c = a.text(21, "sans-serif-medium", Palette.TEXT);
+                final TextView c = a.text(26, "sans-serif", Palette.TEXT);
                 c.setText(label);
                 c.setSingleLine(true);
                 c.setFocusable(true);
                 c.setClickable(true);
                 c.setSoundEffectsEnabled(false);
                 c.setPadding(a.u(22), a.u(11), a.u(22), a.u(12));
-                c.setBackground(new GradientDrawable());
                 styleChip(c, false, false);
                 c.setOnFocusChangeListener(new View.OnFocusChangeListener() {
                     @Override public void onFocusChange(View v, boolean fo) { if (fo) Sounds.get(a).tick(); styleChip(c, false, fo); }
@@ -1472,21 +1460,17 @@ final class SwipePanel {
     }
 
     private View pill(LinearLayout row, String text, final Runnable click) {
-        final TextView b = a.text(24, "sans-serif-medium", Palette.TEXT);
+        final TextView b = a.text(32, "sans-serif-light", Palette.TEXT);
         b.setText(text);
         b.setFocusable(true);
         b.setClickable(true);
         b.setSoundEffectsEnabled(false);
         b.setPadding(a.u(34), a.u(16), a.u(34), a.u(18));
-        final GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(a.u(Radius.PILL));
-        bg.setColor(0x1FFFFFFF);
-        b.setBackground(bg);
+        LineBg.style(a, b, false, false);
         b.setOnFocusChangeListener(new View.OnFocusChangeListener() {
             @Override public void onFocusChange(View v, boolean f) {
                 if (f) Sounds.get(a).tick();
-                bg.setColor(f ? Palette.SELECTED : 0x1FFFFFFF);
-                b.setTextColor(f ? Palette.ON_SELECTED : Palette.TEXT);
+                LineBg.style(a, b, false, f);
             }
         });
         b.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { Sounds.get(a).tock(); click.run(); } });

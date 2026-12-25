@@ -27,11 +27,11 @@ final class PhonePanel {
     private static void openConnected(final MainActivity a) {
         FrameLayout o = a.openOverlay(null);
         LinearLayout card = a.menuCard(40);
-        card.addView(a.menuHeader(null, false, L.t("Téléphone connecté"), a.phone.deviceName()));
-        card.addView(a.iconRow(Glyph.PHONE, L.t("Connecter un autre téléphone"), null, new View.OnClickListener() {
+        card.addView(a.menuHeader(L.t("Téléphone connecté"), a.phone.deviceName()));
+        card.addView(a.actionRow(L.t("Connecter un autre téléphone"), null, new View.OnClickListener() {
             @Override public void onClick(View v) { a.closeOverlay(false); showQr(a); }
         }, false), a.rowLp());
-        card.addView(a.iconRow(Glyph.SLIDERS, L.t("Télécommande dans les autres applis"), new MainActivity.Value() {
+        card.addView(a.actionRow(L.t("Télécommande dans les autres applis"), new MainActivity.Value() {
             @Override public String get() { return RemoteService.connected() ? "Activée" : "À activer"; }
         }, new View.OnClickListener() {
             @Override public void onClick(View v) {
@@ -42,18 +42,18 @@ final class PhonePanel {
                 } catch (Exception e) { a.showNotice(L.t("Paramètres › Accessibilité › Lumen télécommande")); }
             }
         }, false), a.rowLp());
-        card.addView(a.iconRow(Glyph.LOCK, L.t("Accès du téléphone"), new MainActivity.Value() {
+        card.addView(a.actionRow(L.t("Accès du téléphone"), new MainActivity.Value() {
             @Override public String get() { return a.prefs.phoneRemoteOnly() ? "Télécommande seulement" : "Complet"; }
         }, new View.OnClickListener() {
             @Override public void onClick(View v) { a.prefs.setPhoneRemoteOnly(!a.prefs.phoneRemoteOnly()); }
         }, false), a.rowLp());
-        card.addView(a.iconRow(Glyph.TRASH, L.t("Oublier les téléphones mémorisés"), new MainActivity.Value() {
+        card.addView(a.actionRow(L.t("Oublier les téléphones mémorisés"), new MainActivity.Value() {
             @Override public String get() { int n = a.prefs.trustedPhones().size(); return n == 0 ? "Aucun" : String.valueOf(n); }
         }, new View.OnClickListener() {
             @Override public void onClick(View v) { a.prefs.forgetPhones(); a.showNotice("Chaque téléphone devra de nouveau être accepté sur la TV"); }
         }, false), a.rowLp());
         card.addView(a.menuDivider());
-        LinearLayout off = a.iconRow(Glyph.TRASH, L.t("Déconnecter le téléphone"), null, new View.OnClickListener() {
+        LinearLayout off = a.actionRow(L.t("Déconnecter le téléphone"), null, new View.OnClickListener() {
             @Override public void onClick(View v) { a.closeOverlay(true); a.phone.disconnect(); a.showNotice("Téléphone déconnecté"); }
         }, true);
         card.addView(off, a.rowLp());
@@ -65,7 +65,7 @@ final class PhonePanel {
         final String url = a.phone.start();
         if (url == null) { a.showNotice(L.t("Pas de connexion réseau")); return; }
         FrameLayout o = a.openOverlay(null);
-        LinearLayout card = a.glassCard(Radius.CARD);
+        LinearLayout card = a.panel();
         card.setGravity(Gravity.CENTER_HORIZONTAL);
         card.setPadding(a.u(64), a.u(56), a.u(64), a.u(48));
         TextView title = a.text(44, "sans-serif-light", Palette.TEXT);

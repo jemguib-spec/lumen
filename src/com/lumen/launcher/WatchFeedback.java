@@ -91,7 +91,7 @@ final class WatchFeedback {
         FrameLayout o = a.openOverlay(new Runnable() {
             @Override public void run() { if (!answered[0]) learn(a, t, TasteModel.LIKE * 0.6, true); }
         });
-        LinearLayout card = a.glassCard(Radius.CARD);
+        LinearLayout card = a.panel();
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
         card.setPadding(a.u(40), a.u(40), a.u(48), a.u(40));

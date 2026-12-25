@@ -16,7 +16,7 @@ final class SettingsIndex {
     static final int PHONE = -2, STORAGE = -3, HOME = -4, RECO = -5, MATCH = -6;
     /** Rubriques (mêmes numéros que SettingsPanel). */
     static final int FOND = 1, ACCUEIL = 2, VEILLE = 3, AMBIANCES = 4, SYSTEME = 5, ABOUT = 6, INSTALL = 14,
-            PAYSAGES = 15, FOND_AVANCE = 16, VIGNETTES = 17, REPRENDRE = 18, LISIBILITE = 19, DIAG = 20, AFFICHE = 21, TOUCHES = 22, SONS = 24, NOTIFS = 25, ROOT = 0, BOUTONS = 27, SYNC = 28, MAJ = 29;
+            PAYSAGES = 15, FOND_AVANCE = 16, REPRENDRE = 18, LISIBILITE = 19, DIAG = 20, AFFICHE = 21, TOUCHES = 22, SONS = 24, NOTIFS = 25, ROOT = 0, BOUTONS = 27, SYNC = 28, MAJ = 29;
 
     static final class Entry {
         final String label, where, keywords;
@@ -29,7 +29,6 @@ final class SettingsIndex {
             new Entry("Source du fond d'écran", F, FOND, "fond ecran image photo video wallpaper paysage espace nature animaux"),
             new Entry("Changement de fond", F, FOND, "intervalle duree changer fond fixe"),
             new Entry("Galerie des fonds", F, FOND, "galerie masquer photos fonds"),
-            new Entry("Style des vignettes", A, VIGNETTES, "vignettes banniere icone nom tuiles"),
             new Entry("Langue de Lumen", "Réglages", LISIBILITE, "langue language english anglais francais traduction"),
             new Entry("Taille du texte", "Réglages", LISIBILITE, "texte police grand lisibilite"),
             new Entry("Contraste renforcé", "Réglages", LISIBILITE, "contraste lisibilite"),
@@ -69,7 +68,7 @@ final class SettingsIndex {
             new Entry("Clé TMDB (films du moment)", A, AFFICHE, "cle tmdb api themoviedb films moment"),
             new Entry("Clé Pexels", F, FOND_AVANCE, "cle pexels api videos"),
             new Entry("Fonds masqués", F, FOND_AVANCE, "fonds masques caches reafficher fond suivant"),
-            new Entry("Effets visuels", A, VIGNETTES, "effets visuels verre teinte lueur couleurs accordees animation"),
+            new Entry("Effets visuels", A, ACCUEIL, "effets visuels halo lueur couleurs accordees animation"),
     };
 
     /** Réglages qui correspondent à la recherche (au plus max). */
