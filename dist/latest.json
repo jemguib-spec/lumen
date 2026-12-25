@@ -1,7 +1,7 @@
 {
-  "version": "4.55.0",
-  "size": 5676060,
-  "sha256": "1096c281d876ada4fd9819f397847ad0d92d4529789dc3e3b3565823c105ff05",
-  "file": "Lumen-4.55.0.apk",
-  "notes": "**Des icônes nettes, un seul style, et la lumière du dehors.**\n\n- **Plus de logos qui bavent** : quand l'icône s'ouvre sur ta vidéo en cours, seul le fond de la carte s'agrandit. Netflix et Crunchyroll sont nets.\n- **HDMI, AV et les autres entrées** ont de nouvelles icônes, dessinées pour Lumen, sans carré gris.\n- **Applis sans grande image** : la carte prend la couleur de l'icône, et le logo se pose directement dessus.\n- **Reflet au sol** : lisse et légèrement flou, sans pixels.\n- **Notifications en cartes** : le volet reprend les cartes mates de l'accueil. Minuterie, ambiances, sons et maison ont chacun leur icône.\n- **Réglages et menus** : la ligne choisie se pose sur une plaque arrondie, à la place du trait.\n- **Du matin au soir, sans marche** : le paysage passe peu à peu de la nuit à l'heure bleue, à l'aube, au plein jour, puis au coucher du soleil, à l'heure vraie de ta ville.\n- **Le soleil et la Lune se déplacent** : le soleil sort de derrière les crêtes et touche la mer le soir ; la Lune traverse la nuit.\n- **Le soir, tout s'allume doucement** : les fenêtres une à une, puis les étoiles et la Voie lactée.\n- **La mer de nuages** rejoint les Paysages Lumen, avec la haute vallée, le lac et le cap.\n- **Des fonds plus simples** : Paysages Lumen, ou tes photos et vidéos. Les vidéos 4K et les photos téléchargées (espace, nature, animaux, photo du jour) disparaissent, et leur place est rendue à la TV. Ce que tu as envoyé depuis ton téléphone ne bouge pas.\n- **Ambiances** : la qualité 4K et la clé Pexels se règlent maintenant dans Réglages › Fonds et veille › Ambiances.\n- **Lumen télécommande** : si ta TV coupe le service toute seule, Réglages › Système › Télécommande affiche comment le débloquer. Les mises à jour ne devraient plus le couper."
+  "version": "4.56.0",
+  "size": 5684252,
+  "sha256": "05cd68650530c5234aaccc1db45a174e0ea49ce3d46be18c7967b367d1da36d7",
+  "file": "Lumen-4.56.0.apk",
+  "notes": "**Une télécommande complète sur le téléphone.**\n\n- **Chaîne + et −** : à côté du volume, pour zapper dans ton appli de télé.\n- **Chiffres et couleurs** : le bouton « Chiffres » remplace le pavé par 0 à 9, rouge, vert, jaune, bleu, Guide et Info.\n- **Un code, une seule fois** : au premier appui, la TV affiche un code à recopier sur le téléphone. Ces touches passent ensuite dans les autres applis ; chaque appli décide de ce qu'elle en fait."
 }
