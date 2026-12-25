@@ -16,11 +16,16 @@ final class Prefs {
     static final int[] INTERVALS = {15, 40, 120, 300, 0}; // 0 = fond fixe
 
     // Sources de fond d'écran
-    static final int SRC_LUMEN = 0, SRC_ANIM = 1, SRC_SPACE = 2, SRC_NATURE = 3, SRC_ANIMALS = 4,
-            SRC_VIDEO = 5, SRC_MIX = 6, SRC_MINE = 7, SRC_POTD = 8;
-    static final String[] SRC_NAMES = {"Paysages Lumen", "Paysages animés", "Espace", "Nature",
-            "Animaux", "Vidéos 4K", "Mélange de photos", "Mes photos et vidéos", "Photo du jour"};
-
+    static final int SRC_LUMEN = 0, SRC_MINE = 1;
+    static final String[] SRC_NAMES = {"Paysages Lumen", "Mes photos et vidéos"};
+    /**
+     * Numéro gardé dans les réglages pour SRC_MINE : celui d'avant la 4.55, quand il y avait neuf sources.
+     * Tous les autres (vidéos 4K, espace, nature…) mènent aux paysages Lumen, sur cette TV comme sur celles
+     * du foyer pas encore à jour.
+     */
+    private static final int STORED_MINE = 7;
+    private static int wallSource(int stored) { return stored == STORED_MINE ? SRC_MINE : SRC_LUMEN; }
+    private static int stored(int source) { return source == SRC_MINE ? STORED_MINE : 0; }
 
     /** Réglages vus par le profil actif (voir Profiles). */
     private final ProfilePrefs sp;
@@ -123,8 +128,8 @@ final class Prefs {
     void hideWall(String id) { Set<String> s = hiddenWalls(); s.add(id); put("hidden_walls", s); }
     void unhideAllWalls() { put("hidden_walls", new HashSet<String>()); }
 
-    int source() { return sp.getInt("source", SRC_LUMEN); }
-    void setSource(int s) { sp.edit().putInt("source", s).apply(); }
+    int source() { return wallSource(sp.getInt("source", 0)); }
+    void setSource(int s) { sp.edit().putInt("source", stored(s)).apply(); }
 
     boolean followTime() { return sp.getBoolean("follow_time", true); }
     void setFollowTime(boolean b) { sp.edit().putBoolean("follow_time", b).apply(); }
@@ -137,8 +142,7 @@ final class Prefs {
      * ou l'ancien comportement « comme l'accueil » (vidéos comprises).
      */
     static final int VEILLE_HOME = -1, VEILLE_LIVE = -2;
-    static final int[] VEILLE_CHOICES = {VEILLE_HOME, SRC_LUMEN, SRC_ANIM, SRC_SPACE, SRC_NATURE, SRC_ANIMALS, SRC_MIX,
-            SRC_MINE, SRC_POTD, VEILLE_LIVE};
+    static final int[] VEILLE_CHOICES = {VEILLE_HOME, SRC_LUMEN, SRC_MINE, VEILLE_LIVE};
     static String veilleName(int v) {
         if (v == VEILLE_HOME) return L.t("Fond d'écran (sans vidéo)");
         if (v == VEILLE_LIVE) return L.t("Comme l'accueil (vidéos comprises)");
@@ -146,10 +150,9 @@ final class Prefs {
     }
     int veilleSource() {
         int v = sp.getInt("veille_src", VEILLE_HOME);
-        for (int c : VEILLE_CHOICES) if (c == v) return v;
-        return VEILLE_HOME;
+        return v == VEILLE_HOME || v == VEILLE_LIVE ? v : wallSource(v);
     }
-    void setVeilleSource(int v) { sp.edit().putInt("veille_src", v).apply(); }
+    void setVeilleSource(int v) { sp.edit().putInt("veille_src", v < 0 ? v : stored(v)).apply(); }
 
     /** Bandeau d'accueil au-dessus des favoris. */
     boolean greeting() { return sp.getBoolean("greeting", true); }
@@ -279,11 +282,6 @@ final class Prefs {
 
     boolean video4k() { return sp.getBoolean("video_4k", false); } // HD par défaut : plus léger pour le processeur de la TV
     void setVideo4k(boolean b) { sp.edit().putBoolean("video_4k", b).apply(); }
-
-    static final int VT_ALL = 0, VT_CITY = 1, VT_NATURE = 2, VT_SPACE = 3;
-    static final String[] VT_NAMES = {"Tout", "Villes", "Nature", "Espace et Terre"};
-    int videoTheme() { return sp.getInt("video_theme", VT_ALL); }
-    void setVideoTheme(int t) { sp.edit().putInt("video_theme", t).apply(); }
 
     /** Vidéos cochées dans l'écran de choix (titre de page Commons ou « pexels:<id> »). Rien par défaut. */
     boolean videoOk(String key) { return key != null && !key.isEmpty() && set("video_ok").contains(key); }
@@ -491,27 +489,6 @@ final class Prefs {
         NetPolicy.setPexelsEnabled(!v.isEmpty());
     }
 
-    /** Villes choisies pour les vidéos (toutes par défaut). */
-    Set<String> cities() {
-        if (!sp.contains("cities")) {
-            Set<String> all = new HashSet<>();
-            for (String[] c : Online.CITIES) all.add(c[0]);
-            return all;
-        }
-        // seules les villes encore au catalogue comptent (Londres, Tokyo… ont été retirées)
-        Set<String> s = set("cities"), out = new HashSet<>();
-        for (String n : s) if (VideoCatalog.isCity(n)) out.add(n);
-        return out;
-    }
-    void setCity(String name, boolean on) {
-        Set<String> s = cities();
-        if (on) s.add(name); else s.remove(name);
-        put("cities", s);
-    }
-
-    static final int[] DISK_GB = {1, 2, 3, 6, 10};
-    int videoDiskGb() { return sp.getInt("video_disk_gb", 2); }
-    void setVideoDiskGb(int g) { sp.edit().putInt("video_disk_gb", g).apply(); }
 
     /** Recherches récentes (6 au plus, la plus récente d'abord) ; restent sur la TV. */
     List<String> searches() {
@@ -571,8 +548,6 @@ final class Prefs {
     boolean idleFade() { return sp.getBoolean("idle", true); }
     void setIdleFade(boolean b) { sp.edit().putBoolean("idle", b).apply(); }
 
-    long lastRefresh(String theme) { return sp.getLong("refresh_" + theme, 0); }
-    void setLastRefresh(String theme, long t) { sp.edit().putLong("refresh_" + theme, t).apply(); }
 
     /** Drapeaux « fait une fois » (migrations, questions déjà posées). */
     boolean flag(String name) { return sp.getBoolean(name, false); }

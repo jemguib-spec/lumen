@@ -78,7 +78,7 @@ final class PhoneServer {
         boolean veilleOn();
         void phoneSource(int source);
         void phoneNextWall();
-        void phonePicksChanged(String scope);
+        void phonePicksChanged();
         void onPhoneConnected(boolean connected);
         /** Touche de la télécommande du téléphone ; renvoie la réponse JSON. */
         String phoneKey(String key);
@@ -709,10 +709,7 @@ final class PhoneServer {
             case "/api/restart": json(out, 200, "{\"ok\":true}"); main.postDelayed(new Runnable() { @Override public void run() { host.phoneRestart(); } }, 300); return;
             case "/api/closeapp": json(out, 200, onMain(new Callable<String>() { @Override public String call() { return host.phoneCloseApp(); } })); return;
             case "/api/storage/clear": {
-                final int what = intParam(r, "what", -1);
-                if (what < Online.CLEAR_PHOTOS || what > Online.CLEAR_ALL) { ok(out, false); return; }
-                host.online().clear(what);
-                main.post(new Runnable() { @Override public void run() { host.onMineChanged(0); } });
+                host.online().clearCosy();
                 ok(out, true);
                 return;
             }
@@ -909,8 +906,7 @@ final class PhoneServer {
         o.put("cinema", new JSONObject().put("film", host.prefs().haFilmScene()).put("pause", host.prefs().haPauseScene())
                 .put("onOpen", host.prefs().haCinemaOnOpen()).put("apps", new JSONArray(host.prefs().haCinemaApps())));
         long[] st = host.online().storage();
-        o.put("storage", new JSONObject().put("photos", Online.human(st[0])).put("videos", Online.human(st[1]))
-                .put("cosy", Online.human(st[2])).put("mine", Online.human(st[3]))
+        o.put("storage", new JSONObject().put("cosy", Online.human(st[0])).put("mine", Online.human(st[1]))
                 .put("free", Online.human(ctx.getFilesDir().getUsableSpace())));
         return o;
     }
@@ -1380,7 +1376,7 @@ final class PhoneServer {
     // ------------------------------------------------------------------ choix des vidéos
 
     private static String scopeOf(String s) {
-        return Online.SCOPE_COSY.equals(s) ? Online.SCOPE_COSY : Online.SCOPE_FONDS.equals(s) ? Online.SCOPE_FONDS : null;
+        return Online.SCOPE_COSY.equals(s) ? Online.SCOPE_COSY : null;
     }
 
     /** Liste fermée des vidéos proposées (mêmes catalogues que sur la TV), avec l'état coché. */
@@ -1433,7 +1429,7 @@ final class PhoneServer {
         return onMain(new Callable<Boolean>() {
             @Override public Boolean call() {
                 host.prefs().setVideoOk(k.key, on);
-                host.phonePicksChanged(scopeOf(scope));
+                host.phonePicksChanged();
                 return true;
             }
         });

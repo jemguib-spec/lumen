@@ -37,6 +37,8 @@ final class Wall {
 
     interface Listener {
         void onWallShown(WallItem item, Bitmap backdrop);
+        /** Le même paysage, dans une lumière un peu plus avancée. */
+        void onLight(Bitmap backdrop);
     }
 
     private static final long FADE_MS = 3200, VEILLE_FADE_MS = 4800;
@@ -58,6 +60,12 @@ final class Wall {
     private boolean running;
     private int generation;
     private String lastPeriod = Library.period();
+    private static final long TICK_MS = 10_000;
+    private int ticks;
+    /** Lumière des images affichées (Light.key), repeinte en cours, hauteur du soleil du verre de l'interface. */
+    private String paintedKey = "";
+    private boolean repainting;
+    private float glassAlt;
     private boolean usingFallback;
     /** Fond du mode veille : images seulement, source réglée à part. */
     private boolean veille;
@@ -90,14 +98,16 @@ final class Wall {
         LivingScene.paused = false;
         if (items.isEmpty()) rebuild();
         if (current == null) next();
-        else { resumeCurrent(); schedule(); moodChanged(); }
-        h.postDelayed(clock, 60_000);
+        else { resumeCurrent(); schedule(); moodChanged(); follow(); }
+        ticks = 0;
+        h.postDelayed(clock, TICK_MS);
     }
 
     void stop() {
         running = false;
         LivingScene.paused = true; // plus aucune image calculée quand le fond n'est pas visible
         generation++;
+        repainting = false;
         h.removeCallbacksAndMessages(null);
         if (player != null) try { player.pause(); } catch (Exception ignored) { }
     }
@@ -147,9 +157,10 @@ final class Wall {
     void release() {
         running = false;
         generation++;
+        repainting = false;
         h.removeCallbacksAndMessages(null);
         host.removeAllViews();
-        if (currentScene != null) currentScene.art().recycle();
+        if (currentScene != null) currentScene.recycle();
         if (player != null) release(player);
         current = null;
         currentView = null;
@@ -185,23 +196,87 @@ final class Wall {
 
     private final Runnable clock = new Runnable() {
         @Override public void run() {
-            String p = Library.period();
-            int src = source();
-            if (!p.equals(lastPeriod)) {
-                lastPeriod = p;
-                if (prefs.followTime() && (src == Prefs.SRC_LUMEN || src == Prefs.SRC_ANIM || usingFallback)) restart();
+            follow();
+            if (++ticks % 6 == 0) {
+                String p = Library.period();
+                if (!p.equals(lastPeriod)) { lastPeriod = p; periodChanged(); }
+                else moodChanged(); // une fête commence ou finit, la météo a tourné
             }
-            else moodChanged(); // une fête commence ou finit, la météo a tourné
-            if (running) h.postDelayed(this, 60_000);
+            if (running) h.postDelayed(this, TICK_MS);
         }
     };
+
+    /** Le nom du moment change (« Lac · Soir ») : la liste suit, le paysage affiché reste, sa lumière glisse déjà. */
+    private void periodChanged() {
+        int src = source();
+        if (!prefs.followTime() || src != Prefs.SRC_LUMEN && !usingFallback) return;
+        String scene = currentScene == null || current == null ? "" : folder(current.path);
+        rebuild();
+        for (int i = 0; i < items.size(); i++) if (items.get(i).kind == WallItem.SCENE && folder(items.get(i).path).equals(scene)) {
+            index = i;
+            current = items.get(i);
+            schedule();
+            return;
+        }
+        next(); // ce paysage est masqué à ce moment de la journée
+    }
+
+    private static String folder(String path) { return path.substring(0, path.lastIndexOf('/')); }
+
+    // ------------------------------------------------------------------ lumière du jour
+
+    /** La lumière d'un paysage : celle du vrai soleil, ou celle de son nom si l'on ne suit pas l'heure. */
+    private Light light(WallItem item) {
+        return prefs.followTime() ? Light.at(Calendar.getInstance()) : Light.of(item.path.substring(item.path.lastIndexOf('/') + 1));
+    }
+
+    /**
+     * Le soleil avance toutes les dix secondes. Les images, elles, ne sont repeintes que quand la différence
+     * se verrait : toutes les trois à cinq minutes matin et soir, jamais en plein jour ni en pleine nuit.
+     */
+    private void follow() {
+        if (!running || currentScene == null || current == null || !prefs.followTime()) return;
+        final Light now = Light.at(Calendar.getInstance());
+        final LivingScene scene = currentScene;
+        scene.light(now);
+        FrameLayout f = (FrameLayout) currentView;
+        for (int i = 0; i < f.getChildCount(); i++) if (f.getChildAt(i) instanceof WeatherFx) ((WeatherFx) f.getChildAt(i)).light(now);
+        if (repainting || now.key().equals(paintedKey)) return;
+        repainting = true;
+        paintedKey = now.key(); // même si la mémoire manque : on attend la lumière suivante, sans insister
+        final WallItem item = current;
+        final SceneArt like = scene.art();
+        final int gen = generation;
+        Thread t = new Thread(new Runnable() {
+            @Override public void run() {
+                final SceneArt next = scene(item, now, like);
+                h.post(new Runnable() {
+                    @Override public void run() {
+                        repainting = false;
+                        if (next == null) return;
+                        if (gen != generation || !running || scene != currentScene) { next.recycle(); return; }
+                        scene.glide(next);
+                        if (Math.abs(now.alt - glassAlt) > 2.5f) { // le verre de l'interface suit de plus loin
+                            glassAlt = now.alt;
+                            currentBitmap = next.glass;
+                            if (listener != null) listener.onLight(next.glass);
+                        }
+                    }
+                });
+            }
+        }, "lumen-lumiere");
+        t.setPriority(Thread.MIN_PRIORITY);
+        t.start();
+    }
+
+    /** Le même paysage dans une autre lumière : même humeur, même taille, pour se fondre dans le précédent. */
+    private SceneArt scene(WallItem item, Light light, SceneArt like) { return SceneArt.load(ctx, item.path, light, like.mood, like.k); }
 
     private void schedule() {
         h.removeCallbacks(nextRun);
         int s = prefs.intervalSeconds();
         if (s <= 0 || items.size() < 2 || current == null) return;
         long ms = s * 1000L;
-        if (current.id.startsWith("anim:")) ms = Math.max(ms * 4, 180_000);
         if (current.kind == WallItem.VIDEO_FILE) return; // la vidéo passe à la suivante à la fin
         h.postDelayed(nextRun, ms);
     }
@@ -217,9 +292,10 @@ final class Wall {
     private void show(final WallItem item) {
         final int gen = ++generation;
         if (item.kind == WallItem.VIDEO_FILE) { showVideo(item, gen); return; }
+        final Light light = item.kind == WallItem.SCENE ? light(item) : null;
         new Thread(new Runnable() {
             @Override public void run() {
-                final Object loaded = item.kind == WallItem.SCENE ? scene(item) : decode(item);
+                final Object loaded = item.kind == WallItem.SCENE ? scene(item, light) : decode(item);
                 h.post(new Runnable() {
                     @Override public void run() {
                         if (gen != generation || !running) { recycleLoaded(loaded); return; }
@@ -251,11 +327,11 @@ final class Wall {
     // ------------------------------------------------------------------ images
 
     /** Un paysage à l'humeur du moment ; si la mémoire manque, le même en plus petit. */
-    private SceneArt scene(WallItem item) {
+    private SceneArt scene(WallItem item, Light light) {
         Mood m = mood();
         long from = android.os.SystemClock.uptimeMillis();
-        SceneArt a = SceneArt.load(ctx, item.path, m, sceneScale);
-        if (a == null) a = SceneArt.load(ctx, item.path, m, sceneScale / 2);
+        SceneArt a = SceneArt.load(ctx, item.path, light, m, sceneScale);
+        if (a == null) a = SceneArt.load(ctx, item.path, light, m, sceneScale / 2);
         android.util.Log.i("Lumen", "paysage: " + item.path + (a == null ? " illisible" : " prêt en " + (android.os.SystemClock.uptimeMillis() - from) + " ms, échelle " + a.k)); // lu par tools/smoke.sh
         return a;
     }
@@ -366,8 +442,10 @@ final class Wall {
         LivingScene s = new LivingScene(ctx, art, living);
         f.addView(s, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         if (living && art.mood.falling != Mood.DRY)
-            f.addView(new WeatherFx(ctx, art.mood, art.period), new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+            f.addView(new WeatherFx(ctx, art.mood, art.light), new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         swapIn(item, f, art.glass, s, null);
+        paintedKey = art.light.key();
+        glassAlt = art.light.alt;
     }
 
     // ------------------------------------------------------------------ vidéo
@@ -483,7 +561,7 @@ final class Wall {
                     if (a instanceof Animator) ((Animator) a).cancel();
                     host.removeView(outgoing);
                 }
-                if (oldScene != null) oldScene.art().recycle();
+                if (oldScene != null) oldScene.recycle();
                 if (oldBitmap != null && !oldBitmap.isRecycled() && oldPlayer == null) oldBitmap.recycle();
                 if (oldPlayer != null) release(oldPlayer);
             }

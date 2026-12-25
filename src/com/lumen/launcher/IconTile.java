@@ -224,6 +224,27 @@ abstract class IconTile extends Tile {
         c.drawRoundRect(box, radius, radius, p);
     }
 
+    /** Un pictogramme au-dessus de son nom. */
+    final void symbol(Canvas c, Glyph glyph, String name, int color) {
+        // une prise est large et plate : plus grande pour le même poids à l'œil
+        int s = a.u(this instanceof App ? 66 : 46), y = h / 2 - a.u(18);
+        glyph.setColor(color);
+        glyph.setBounds((w - s) / 2, y - s / 2, (w + s) / 2, y + s / 2);
+        glyph.draw(c);
+        IconArt.name(c, name, w, h / 2f + a.u(36), a.u(22), color);
+    }
+
+    /** Reflet de cette carte, choisie. */
+    final Bitmap symbolMirror(Glyph glyph, String name) {
+        Bitmap face = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(face);
+        c.drawColor(Palette.SELECTED);
+        symbol(c, glyph, name, 0xFF << 24 | (Palette.ON_SELECTED & 0xFFFFFF));
+        Bitmap out = IconArt.mirror(face);
+        face.recycle();
+        return out;
+    }
+
     private final Paint flat = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF box = new RectF();
 
@@ -277,24 +298,21 @@ abstract class IconTile extends Tile {
 
     /** Reflet au sol, sous l'icône. */
     private final class Mirror extends View {
-        private final Paint p = new Paint(Paint.FILTER_BITMAP_FLAG);
+        private Bitmap of;
+        private Paint p;
 
         Mirror(MainActivity c) { super(c); }
 
         @Override protected void onDraw(Canvas c) {
             int on = Math.round(255 * lit);
-            float width = w + extra * open, height = getHeight();
-            if (on == 0) return;
-            Bitmap b = mirrored();
-            if (open > 0f && b != null) { p.setAlpha(on); IconArt.stretch(c, b, w, height, radius, width, p); }
-            else one(c, b, on, height);
-        }
-
-        private void one(Canvas c, Bitmap b, int alpha, float height) {
+            Bitmap b = on == 0 ? null : mirrored();
             if (b == null) return;
-            p.setAlpha(alpha);
-            box.set(0, 0, w, height);
-            c.drawBitmap(b, null, box, p);
+            float width = w + extra * open;
+            if (b != of) { of = b; p = IconArt.paint(b); }
+            p.setAlpha(on);
+            c.clipRect(0f, 0f, width, getHeight()); // l'arrondi du bas reste hors du reflet
+            box.set(0, 0, width, getHeight() + radius);
+            c.drawRoundRect(box, radius, radius, p);
         }
     }
 
@@ -306,43 +324,55 @@ abstract class IconTile extends Tile {
         private IconArt art;
         private WatchNext.Entry playing;
         private boolean asked;
-        private final Paint img = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
+        private final Paint img = new Paint(Paint.FILTER_BITMAP_FLAG);
+        private Paint face;
+        /** Entrée de la TV : une prise dessinée par Lumen, comme les autres pictogrammes de l'accueil. */
+        private final Glyph socket;
+        private Bitmap socketMirror;
 
         App(MainActivity a, AppRepo.App app, boolean floor) {
             super(a, app.label, a.u(W), a.u(H), 0.14f, floor);
             this.app = app;
             tag = app;
+            socket = app.isInput() ? new Glyph(app.socket(), 0xFFFFFFFF) : null;
             near();
         }
 
         @Override void near() {
-            if (asked) return;
+            if (asked || socket != null) return;
             asked = true;
             IconArt.get(a, app, w, h, new IconArt.Ready() {
-                @Override public void onArt(IconArt x) { art = x; redraw(); if (lit > 0f && a.rows != null) a.rows.glow(App.this); }
+                @Override public void onArt(IconArt x) { art = x; face = IconArt.paint(x.lit); redraw(); if (lit > 0f && a.rows != null) a.rows.glow(App.this); }
             });
         }
 
         @Override void bind(HomeRows.Word word) { playing = word.playing; super.bind(word); }
         @Override int glow() { return art == null ? super.glow() : art.glow; }
-        @Override int edge() { return art == null ? 0xFF1C1D22 : art.edge; }
-        @Override Bitmap mirrored() { return art == null ? null : art.mirror; }
+        @Override int edge() { return socket != null ? Palette.SELECTED : art == null ? 0xFF1C1D22 : art.edge; }
+        @Override Bitmap mirrored() {
+            if (socket == null) return art == null ? null : art.mirror;
+            return socketMirror != null ? socketMirror : (socketMirror = symbolMirror(socket, app.label));
+        }
 
         @Override void drawRest(Canvas c, int alpha) {
+            if (socket != null) { symbol(c, socket, app.label, alpha << 24 | 0xFFFFFF); return; }
             if (art == null) { IconArt.name(c, app.label, w, h / 2f, h * 0.2f, alpha << 24 | 0xFFFFFF); return; }
             img.setAlpha(alpha * 236 / 255);
             c.drawBitmap(art.rest, 0, 0, img);
         }
 
         @Override void drawLit(Canvas c, float width, int alpha) {
-            if (art == null) {
-                fill(c, width, edge(), alpha);
-                 IconArt.name(c, app.label, w, h / 2f, h * 0.2f, alpha << 24 | 0xFFFFFF);
+            if (socket != null) {
+                fill(c, width, Palette.SELECTED, alpha);
+                symbol(c, socket, app.label, alpha << 24 | (Palette.ON_SELECTED & 0xFFFFFF));
                 return;
             }
-            img.setAlpha(alpha);
-            if (width > w) IconArt.stretch(c, art.lit, w, h, a.u(Radius.ICON), width, img);
-            else c.drawBitmap(art.lit, 0, 0, img);
+            if (art == null) {
+                fill(c, width, edge(), alpha);
+                IconArt.name(c, app.label, w, h / 2f, h * 0.2f, alpha << 24 | 0xFFFFFF);
+                return;
+            }
+            image(c, face, width, alpha);
         }
 
         /** « Dark », « Épisode 3 · 24 min restantes », et où tu en es. */
@@ -353,7 +383,7 @@ abstract class IconTile extends Tile {
             int e = edge();
             boolean dark = ((e >> 16 & 255) * 3 + (e >> 8 & 255) * 6 + (e & 255)) / 10 > 150; // carte claire : texte sombre
             int ink = dark ? Palette.ON_SELECTED : 0xFFFFFFFF;
-            float x = w + a.u(8), room = a.u(OPEN - 44);
+            float x = w + a.u(24), room = a.u(OPEN - 60);
             TextPaint p = pen(42, false, ink);
             p.setTypeface(Fonts.get("sans-serif-light", Typeface.NORMAL));
             p.setLetterSpacing(-0.02f);
@@ -380,26 +410,15 @@ abstract class IconTile extends Tile {
 
         @Override Bitmap mirrored() {
             if (!floor || mirror != null) return mirror;
-            Bitmap face = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-            drawLit(new Canvas(face), w, 255);
-            mirror = IconArt.mirror(face);
-            face.recycle();
+            mirror = symbolMirror(glyph, title);
             return mirror;
         }
 
         @Override int edge() { return Palette.SELECTED; }
-        @Override void drawRest(Canvas c, int alpha) { both(c, alpha << 24 | 0xFFFFFF); }
+        @Override void drawRest(Canvas c, int alpha) { symbol(c, glyph, title, alpha << 24 | 0xFFFFFF); }
         @Override void drawLit(Canvas c, float width, int alpha) {
             fill(c, width, Palette.SELECTED, alpha);
-            both(c, alpha << 24 | (Palette.ON_SELECTED & 0xFFFFFF));
-        }
-
-        private void both(Canvas c, int color) {
-            int s = a.u(46), y = h / 2 - a.u(18);
-            glyph.setColor(color);
-            glyph.setBounds((w - s) / 2, y - s / 2, (w + s) / 2, y + s / 2);
-            glyph.draw(c);
-            IconArt.name(c, title, w, h / 2f + a.u(36), a.u(22), color);
+            symbol(c, glyph, title, alpha << 24 | (Palette.ON_SELECTED & 0xFFFFFF));
         }
     }
 

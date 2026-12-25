@@ -12,14 +12,6 @@ import java.util.List;
 final class Pexels {
     private Pexels() { }
 
-    static final String CITIES = "Villes · Pexels", NATURE = "Nature · Pexels";
-
-    /** Fonds d'écran : { groupe, recherche }. */
-    static final String[][] FONDS_QUERIES = {
-            {CITIES, "paris aerial"}, {CITIES, "london aerial"}, {CITIES, "tokyo night aerial"},
-            {CITIES, "new york aerial"}, {CITIES, "dubai aerial"}, {CITIES, "hong kong night aerial"},
-            {NATURE, "mountains drone"}, {NATURE, "ocean aerial"}, {NATURE, "forest aerial"}};
-
     /** Ambiances : { groupe, recherche } dans l'ordre de CosyCatalog.NAMES. */
     static final String[][] COSY_QUERIES = {
             {"cosy:0", "fireplace"}, {"cosy:1", "rain window"}, {"cosy:2", "aquarium fish"},

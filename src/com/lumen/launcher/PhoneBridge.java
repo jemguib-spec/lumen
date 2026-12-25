@@ -161,17 +161,13 @@ final class PhoneBridge implements PhoneServer.Host {
     @Override public void phoneNextWall() { if (a.ambientOn && a.veilleOwn) a.veilleWall.next(); else a.wall.next(); }
 
     /** Plusieurs vidéos cochées d'affilée sur le téléphone : un seul rafraîchissement, 3 s après la dernière. */
-    private String picksScope;
-
     private final Runnable picksRefresh = new Runnable() {
         @Override public void run() {
-            if (Online.SCOPE_COSY.equals(picksScope)) a.online.refreshCosy();
-            else { a.online.refreshIfNeeded(Online.VIDEO, true); a.wall.restart(); }
+            a.online.refreshCosy();
         }
     };
 
-    @Override public void phonePicksChanged(String scope) {
-        picksScope = scope;
+    @Override public void phonePicksChanged() {
         a.h.removeCallbacks(picksRefresh);
         a.h.postDelayed(picksRefresh, 3000);
     }

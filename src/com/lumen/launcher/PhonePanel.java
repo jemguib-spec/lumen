@@ -35,6 +35,12 @@ final class PhonePanel {
             @Override public String get() { return RemoteService.connected() ? "Activée" : "À activer"; }
         }, new View.OnClickListener() {
             @Override public void onClick(View v) {
+                // la TV bloque peut-être le service : la page des réglages l'active et dit comment le débloquer
+                if (!RemoteService.connected() && InstallPolicy.serviceMayBeBlocked(android.os.Build.VERSION.SDK_INT) && !a.prefs.hasPin()) {
+                    a.closeOverlay(false);
+                    SettingsPanel.openAt(a, SettingsPanel.TOUCHES);
+                    return;
+                }
                 try {
                     a.startActivity(new android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)
                             .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));

@@ -65,32 +65,21 @@ final class GalleryPanel {
         final TextView state = a.text(24, "sans-serif", Palette.TEXT_2);
         state.setPadding(0, a.u(12), 0, a.u(36));
         col.addView(state);
-        final String[] themes = Library.themesFor(a.prefs.source());
         final Runnable tick = new Runnable() {
             @Override public void run() {
                 if (a.overlay == null || state.getParent() == null || !state.isAttachedToWindow()) return;
-                String st = "";
-                for (String t : themes) { st = a.online.status(t); if (a.online.isBusy(t)) break; }
                 int visible = 0;
                 for (WallItem w : items) if (!a.prefs.hiddenWalls().contains(w.id)) visible++;
-                String count;
-                if (items.isEmpty()) {
-                    // pas de « 0 fond · 0 affichés » : un message doux, avec des points qui avancent
-                    int dots = (int) (System.currentTimeMillis() / 600 % 4);
-                    count = L.t("Les photos arrivent") + "...".substring(0, dots) + "   ".substring(dots);
-                } else {
-                    count = items.size() + (items.size() > 1 ? L.t(" fonds") : L.t(" fond"))
-                            + (visible == items.size() ? "" : " · " + visible + (visible > 1 ? L.t(" affichés") : L.t(" affiché")));
-                }
-                state.setText(themes.length == 0 ? count : count + (st.isEmpty() || st.startsWith("À jour") && items.isEmpty() ? "" : "   ·   " + st));
-                a.h.postDelayed(this, items.isEmpty() ? 600 : 1000);
+                state.setText(items.isEmpty() ? L.t("Aucune photo pour l'instant") : items.size() + (items.size() > 1 ? L.t(" fonds") : L.t(" fond"))
+                        + (visible == items.size() ? "" : " · " + visible + (visible > 1 ? L.t(" affichés") : L.t(" affiché"))));
+                a.h.postDelayed(this, 1000);
             }
         };
         tick.run();
 
         if (items.isEmpty()) {
             TextView none = a.text(28, "sans-serif", 0xB3FFFFFF);
-            none.setText(L.t("Elles s'afficheront ici dès qu'elles seront prêtes."));
+            none.setText(L.t("Envoie-les depuis ton téléphone : elles s'afficheront ici."));
             col.addView(none);
             LinearLayout back = a.listRow(L.t("Retour"), null, new View.OnClickListener() {
                 @Override public void onClick(View v) { a.closeOverlay(true); }

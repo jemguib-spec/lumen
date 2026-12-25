@@ -1,13 +1,10 @@
 # Lumen — English interface. One line per text: French (as written in the code) <tab> English. « \n » = line break.
 \nAperçus indisponibles : 	\nPreviews unavailable: 
 \nOK : choisir d'autres vidéos ou réessayer	\nOK: pick other videos or try again
-\nPhotos : oui   ·   vidéos en pause (Lumen garde 	\nPhotos: yes   ·   videos paused (Lumen keeps 
-\nTéléchargements en pause : libère de la place dans les Paramètres de la TV	\nDownloads paused: free up space in the TV settings
    ·   Lumen garde toujours 	   ·   Lumen always keeps 
   ·  arrêt dans 	  ·  stops in 
   ·  elle reste sur la TV, jamais réaffichée en entier	  ·  it stays on the TV, never shown in full again
  (désactivé)	 (off)
- Go	 GB
  affiché	 shown
  affichés	 shown
  ajoutée aux favoris	 added to favourites
@@ -25,8 +22,6 @@
  h	 h
  installée	 installed
  libres	 free
- libres pour elles)	 free for them)
- libres) · Réglages › Système › Stockage	 free) · Settings › System › Storage
  mal décrite	 badly described
  masquée	 hidden
  min	 min
@@ -70,7 +65,6 @@ Ajouter aux favoris	Add to favourites
 Ajouter un profil	Add a profile
 Ambiance	Ambience
 Ambiances	Ambiences
-Animaux	Animals
 Appli, film, réglage, lumière…	App, film, setting, light…
 Applis masquées	Hidden apps
 Applis selon l'heure	Apps by time of day
@@ -81,7 +75,6 @@ Au démarrage	At start-up
 Aucun	None
 Aucun appareil pilotable trouvé (lumières, chauffage, prises, scènes, volets…).	No controllable device found (lights, heating, plugs, scenes, blinds…).
 Aucun compte, aucune statistique, aucun identifiant envoyé.	No account, no statistics, no identifier sent.
-Aucun fond téléchargé	No background downloaded
 Aucune entrée trouvée · ouvrir les paramètres	No input found · open settings
 Aucune erreur	No errors
 Aucune publicité, aucune télémétrie	No ads, no telemetry
@@ -171,7 +164,6 @@ Désactivé. Lumen est seul à répondre à la touche Accueil.	Disabled. Lumen a
 Désactivées.	Off.
 Désinstaller	Uninstall
 Effacer l'historique	Clear history
-Elles s'afficheront ici dès qu'elles seront prêtes.	They will appear here as soon as they are ready.
 En cours	In progress
 Encore actif : il peut relancer l'accueil Google au démarrage.	Still active: it may bring the Google home back at start-up.
 Encore actif : il reprendra la main tant qu'il n'est pas désactivé (réversible).	Still active: it will take over until it is disabled (reversible).
@@ -179,9 +171,6 @@ Enregistrer	Save
 Entrée de la TV	TV input
 Entrées	Inputs
 Envoyées depuis ton téléphone ; elles restent sur la TV.	Sent from your phone; they stay on the TV.
-Espace	Space
-Espace et Terre	Space and Earth
-Espace pour les vidéos	Space for videos
 Espace utilisé par Lumen	Space used by Lumen
 Estomper l'interface au repos	Fade the interface when idle
 Ex. Paris	e.g. London
@@ -204,7 +193,6 @@ Fond d'écran	Background
 Fond d'écran (sans vidéo)	Background (no video)
 Fond suivant	Next background
 Fonds masqués	Hidden backgrounds
-Fonds vidéo	Video backgrounds
 Fonds · 	Backgrounds · 
 GNU GPL version 3 ou ultérieure : vous pouvez utiliser, étudier, modifier et redistribuer Lumen, à condition de garder la même licence.	GNU GPL version 3 or later: you may use, study, modify and redistribute Lumen, as long as you keep the same licence.
 Galerie des fonds	Background gallery
@@ -249,14 +237,12 @@ Les deux codes diffèrent · recommencez	The two codes differ · start again
 Les films et séries les plus regardés en ce moment, sur toutes les plateformes ou seulement sur tes applis. 	The most watched films and series right now, on every platform or only on your apps. 
 Les listes viennent de TMDB (themoviedb.org) : Lumen ne lui envoie jamais ce que tu regardes.\n\n	Lists come from TMDB (themoviedb.org): Lumen never sends it what you watch.\n\n
 Les paysages Lumen n'ont pas d'auteur extérieur.	Lumen landscapes have no external author.
-Les photos arrivent	Photos are on their way
 Les photos arrivent un peu plus tard · nouvel essai bientôt	Photos will come a little later · retrying soon
 Les épisodes en cours demandent Android 8 ou plus récent	Continue-watching needs Android 8 or newer
 Libre sur la TV : 	Free on the TV: 
 Licence	Licence
 Licence Pexels : utilisation gratuite ; le nom de l'auteur est affiché sur chaque vidéo.	Pexels licence: free to use; the author's name is shown on every video.
 Licence de Lumen	Lumen licence
-Licences libres (CC0, CC BY, CC BY-SA, domaine public) · auteur et licence de chaque fond	Free licences (CC0, CC BY, CC BY-SA, public domain) · author and licence of every background
 Logiciel libre · GNU GPL version 3 ou ultérieure · code source : 	Free software · GNU GPL version 3 or later · source code: 
 Lumen 	Lumen 
 Lumen a redémarré en mode sans échec après des erreurs	Lumen restarted in safe mode after errors
@@ -280,12 +266,10 @@ Mises à jour automatiques	Automatic updates
 Mode veille	Sleep mode
 Modifier (code PIN)	Edit (PIN code)
 Musique et radio	Music and radio
-Mélange de photos	Photo mix
 Météo	Weather
 Météo : 	Weather: 
 Météo dans le paysage	Weather in the landscape
 Météo et ville	Weather and city
-Nature	Nature
 Ne plus demander le code	Stop asking for the code
 Ne plus montrer cette vidéo	Don't show this video again
 Neige	Snow
@@ -298,7 +282,6 @@ Nouveautés	What's new
 Nouveautés de la version	What's new in this version
 Nouveautés · Lumen 	What's new · Lumen 
 Nouvelle clé (une clé est déjà enregistrée)	New key (a key is already saved)
-Nouvelles photos prêtes	New photos ready
 Nuit étoilée	Starry night
 OK : les choisir sur les aperçus   ·   Retour : quitter\n\n	OK: pick them from previews   ·   Back: leave\n\n
 OK pour réafficher l'appli	OK to show the app again
@@ -323,17 +306,12 @@ Pas sur tes applis : disponible sur 	Not on your apps: available on
 Paysages Lumen	Lumen landscapes
 Paysages Lumen animés	Animated Lumen landscapes
 Paysages Lumen animés et météo	Animated Lumen landscapes and weather
-Paysages animés	Animated landscapes
 Pexels	Pexels
 Pexels désactivé	Pexels disabled
-Photo du jour	Picture of the day
-Photos et vidéos Wikimedia Commons	Wikimedia Commons photos and videos
-Photos téléchargées	Photos downloaded
 Pile de la télécommande	Remote battery
 Place libérée	Space freed
 Pluie	Rain
 Plus	More
-Plus assez de place sur la TV (	Not enough space left on the TV (
 Plutôt depuis le téléphone (pour coller)	Rather from the phone (to paste)
 Police Inter	Inter typeface
 Populaire	Popular
@@ -350,7 +328,6 @@ Proposer cette page au démarrage	Offer this page at start-up
 Prénom	First name
 Prénom vide ou déjà pris	Name empty or already taken
 QR code vers le guide d'installation	QR code to the installation guide
-Qualité et espace des vidéos	Video quality and space
 Qui regarde ?	Who's watching?
 Quitter	Leave
 REDÉMARRAGE	RESTARTING
@@ -415,28 +392,22 @@ Taille du texte	Text size
 Terminé	Done
 Tes photos et vidéos	Your photos and videos
 Texte indisponible.	Text unavailable.
-Thème des vidéos	Video theme
 Titres similaires	Similar titles
 Touche Menu : réglages  ·  micro de la télécommande : recherche vocale	Menu key: settings  ·  remote microphone: voice search
 Tous les fonds sont de nouveau affichés	All backgrounds are shown again
 Tout	All
 Tout désactiver	Turn everything off
-Tout vider (sauf mes photos et vidéos)	Clear everything (except my photos and videos)
 Toutes	All
 Toutes les 	Every 
 Toutes les applications	All apps
 Trop d'essais · réessayez dans 	Too many attempts · try again in 
 Très grande	Extra large
-Téléchargement des photos en cours	Downloading photos
 Téléchargement des vidéos choisies…	Downloading the chosen videos…
-Téléchargement lancé	Download started
-Télécharger de nouveaux fonds	Download new backgrounds
 Téléchargées depuis le service qui les publie (Netflix…), contrôlées, jamais enregistrées.	Downloaded from the service that publishes them (Netflix…), checked, never stored.
 Télécommande dans les autres applis	Remote in other apps
 Téléphone	Phone
 Téléphone connecté	Phone connected
 Téléviseur	Television
-Uniquement pour les sources photo	Only for photo sources
 Utiliser ce profil	Use this profile
 Utiliser la clé partagée de Lumen	Use Lumen's shared key
 Vagues	Waves
@@ -444,15 +415,12 @@ Verrouiller par code	Lock with a code
 Version 	Version 
 Vider · 	Clear · 
 Vidéo et TV	Video and TV
-Vidéos 4K	4K videos
 Vidéos Pexels	Pexels videos
-Vidéos de fond	Background videos
 Vidéos des ambiances	Ambience videos
 Vidéos en 4K	4K videos
 Vie privée	Privacy
 Ville introuvable	City not found
 Ville pour la météo	City for the weather
-Villes	Cities
 Vérification impossible	Check failed
 Vérification impossible · réessaie plus tard	Check failed · try again later
 Vérifier à nouveau	Check again
@@ -847,7 +815,6 @@ Films et séries du moment, filtrés sur tes applis : active la clé partagée, 
 Langue de Lumen	Lumen language
 Langue et lisibilité	Language and readability
 Les nouveautés des applis s'affichent sur l'accueil, puis restent dans le volet (▲ depuis les boutons du haut).	App news shows on the home screen, then stays in the shade (▲ from the top buttons).
-Les paysages suivent le soleil de ta ville ; animés, les nuages et l'eau bougent.	Landscapes follow your city's sun; when animated, clouds and water move.
 Les épisodes en cours de l'appli sélectionnée s'affichent au-dessus.	Episodes in progress for the selected app show above.
 Mesures : démarrage, images par seconde et mémoire, en haut à gauche.	Metrics: start-up, frames per second and memory, top left.
 Mises à jour	Updates
@@ -1103,3 +1070,19 @@ Ville de la météo : Réglages › Fonds et veille › Mode veille › Météo	
 une fois relié	once connected
 À changer quand tu veux dans Réglages › Système › Télécommande.	Change it anytime in Settings › System › Remote.
 ‹  Avancé	‹  Advanced
+La TV a refusé d'activer « Lumen télécommande »	The TV refused to turn on “Lumen remote”
+Si l'interrupteur revient tout seul sur Non : Android bloque ce service pour les applis installées hors du Play Store. À débloquer depuis un ordinateur du même Wi-Fi (débogage USB activé sur la TV), puis active-le à nouveau :	If the switch goes back to Off by itself: Android blocks this service for apps installed outside the Play Store. Unblock it from a computer on the same Wi-Fi (USB debugging turned on on the TV), then turn it on again:
+Rien ne se passe ?	Nothing happens?
+La TV garde ce bouton	The TV keeps this button
+Active d'abord « Boutons de la télécommande partout », puis recommence	First turn on “Remote buttons everywhere”, then try again
+Si rien ne se passe, la TV ne transmet ce bouton à aucune appli.	If nothing happens, the TV does not pass this button to any app.
+Aucune photo pour l'instant	No photos yet
+Envoie-les depuis ton téléphone : elles s'afficheront ici.	Send them from your phone: they will show up here.
+\nVidéos d'ambiance en pause : Lumen garde 	\nAmbience videos paused: Lumen keeps 
+Envoie tes photos depuis ton téléphone : elles s'afficheront ici	Send your photos from your phone: they will show up here
+Suit l'heure	Follows the time of day
+La lumière suit le soleil de ta ville, du matin au soir ; animés, les nuages et l'eau bougent.	The light follows the sun in your city, from morning to evening; when animated, the clouds and water move.
+Vidéos Wikimedia Commons	Wikimedia Commons videos
+Licences libres (CC0, CC BY, CC BY-SA, domaine public) · auteur et licence de chaque vidéo	Free licences (CC0, CC BY, CC BY-SA, public domain) · author and licence of each video
+Aucune vidéo téléchargée	No videos downloaded
+Qualité des vidéos d'ambiance	Ambience video quality

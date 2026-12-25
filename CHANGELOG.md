@@ -2,6 +2,24 @@
 
 Chaque version a sa section « ## version ». `tools/publish.sh` publie le texte de la section dans la GitHub Release et dans `dist/latest.json` : c'est ce que la TV affiche dans Réglages › Système › Nouveautés.
 
+## 4.55.0
+
+**Des icônes nettes, un seul style, et la lumière du dehors.**
+
+- **Plus de logos qui bavent** : quand l'icône s'ouvre sur ta vidéo en cours, seul le fond de la carte s'agrandit. Netflix et Crunchyroll sont nets.
+- **HDMI, AV et les autres entrées** ont de nouvelles icônes, dessinées pour Lumen, sans carré gris.
+- **Applis sans grande image** : la carte prend la couleur de l'icône, et le logo se pose directement dessus.
+- **Reflet au sol** : lisse et légèrement flou, sans pixels.
+- **Notifications en cartes** : le volet reprend les cartes mates de l'accueil. Minuterie, ambiances, sons et maison ont chacun leur icône.
+- **Réglages et menus** : la ligne choisie se pose sur une plaque arrondie, à la place du trait.
+- **Du matin au soir, sans marche** : le paysage passe peu à peu de la nuit à l'heure bleue, à l'aube, au plein jour, puis au coucher du soleil, à l'heure vraie de ta ville.
+- **Le soleil et la Lune se déplacent** : le soleil sort de derrière les crêtes et touche la mer le soir ; la Lune traverse la nuit.
+- **Le soir, tout s'allume doucement** : les fenêtres une à une, puis les étoiles et la Voie lactée.
+- **La mer de nuages** rejoint les Paysages Lumen, avec la haute vallée, le lac et le cap.
+- **Des fonds plus simples** : Paysages Lumen, ou tes photos et vidéos. Les vidéos 4K et les photos téléchargées (espace, nature, animaux, photo du jour) disparaissent, et leur place est rendue à la TV. Ce que tu as envoyé depuis ton téléphone ne bouge pas.
+- **Ambiances** : la qualité 4K et la clé Pexels se règlent maintenant dans Réglages › Fonds et veille › Ambiances.
+- **Lumen télécommande** : si ta TV coupe le service toute seule, Réglages › Système › Télécommande affiche comment le débloquer. Les mises à jour ne devraient plus le couper.
+
 ## 4.54.0
 
 **Des paysages bien plus vrais.**

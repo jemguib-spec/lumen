@@ -64,6 +64,22 @@ final class AppRepo {
 
         boolean isInput() { return inputId != null; }
 
+        /** Pictogramme de la prise de cette entrée. */
+        int socket() {
+            switch (input.getType()) {
+                case android.media.tv.TvInputInfo.TYPE_HDMI: return Glyph.HDMI;
+                case android.media.tv.TvInputInfo.TYPE_COMPOSITE:
+                case android.media.tv.TvInputInfo.TYPE_COMPONENT:
+                case android.media.tv.TvInputInfo.TYPE_SVIDEO: return Glyph.AV;
+                case android.media.tv.TvInputInfo.TYPE_VGA:
+                case android.media.tv.TvInputInfo.TYPE_DVI: return Glyph.VGA;
+                case android.media.tv.TvInputInfo.TYPE_SCART: return Glyph.SCART;
+                case android.media.tv.TvInputInfo.TYPE_DISPLAY_PORT: return Glyph.DISPLAYPORT;
+                case android.media.tv.TvInputInfo.TYPE_TUNER: return Glyph.ANTENNA;
+                default: return Glyph.INPUT;
+            }
+        }
+
         /** Rangée de la page Applications (catégorie déclarée par l'appli si Android 8+, sinon devinée). */
         private int section = -2;
 
@@ -79,11 +95,7 @@ final class AppRepo {
         private synchronized void load(PackageManager pm) {
             if (loaded) return;
             loaded = true;
-            if (isInput()) { // icône de l'entrée (Android 7+), sinon pictogramme HDMI
-                try { icon = (Drawable) input.getClass().getMethod("loadIcon", Context.class).invoke(input, ctxRef); } catch (Throwable ignored) { }
-                if (icon == null) icon = new Glyph(Glyph.INPUT, 0xFFF5F5F7);
-                return;
-            }
+            if (isInput()) { icon = new Glyph(socket(), 0xFFF5F5F7); return; } // celles des fabricants jurent entre elles
             try { banner = info.loadBanner(pm); } catch (Throwable ignored) { }
             if (banner == null) {
                 try { banner = info.applicationInfo.loadBanner(pm); } catch (Throwable ignored) { }

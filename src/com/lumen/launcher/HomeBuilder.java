@@ -157,6 +157,7 @@ final class HomeBuilder {
         a.veilleWall.setVeilleMode(true);
         a.veilleWall.setListener(new Wall.Listener() {
             @Override public void onWallShown(WallItem item, Bitmap backdrop) { if (a.ambientOn) a.ambient.setCaption(item); }
+            @Override public void onLight(Bitmap backdrop) { }
         });
 
         // ---- message bref hors de l'accueil : du texte en haut à droite, sans cadre, jamais sur les icônes
