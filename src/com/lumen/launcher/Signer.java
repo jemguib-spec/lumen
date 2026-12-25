@@ -3,9 +3,8 @@
 package com.lumen.launcher;
 
 import java.security.MessageDigest;
-import java.util.HashSet;
 import java.util.Locale;
-import java.util.Set;
+import java.util.TreeSet;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -19,11 +18,15 @@ import javax.crypto.spec.SecretKeySpec;
  */
 final class Signer {
     private final byte[] key;
-    private long highest = 0;
-    private final Set<Long> recent = new HashSet<>();
+    /** Numéros refusés jusqu'à celui-ci (compris). */
+    private long floor;
+    private final TreeSet<Long> recent = new TreeSet<>();
     static final int WINDOW = 256;
 
-    Signer(String key) throws Exception { this.key = key.getBytes("UTF-8"); }
+    Signer(String key) throws Exception { this(key, 0); }
+
+    /** floor : numéros déjà utilisés avant un redémarrage, refusés d'office. */
+    Signer(String key, long floor) throws Exception { this.key = key.getBytes("UTF-8"); this.floor = floor; }
 
     static String hmacHex(byte[] key, String msg) throws Exception {
         Mac m = Mac.getInstance("HmacSHA256");
@@ -46,21 +49,28 @@ final class Signer {
 
     static String wsMessage(long seq, String payload) { return "ws\n" + seq + "\n" + payload; }
 
-    /** Signature juste et numéro jamais vu (dans une fenêtre, pour les requêtes parallèles). */
-    synchronized boolean verify(long seq, String msg, String sigHex) {
+    static final int OK = 0, STALE = 1, BAD = 2;
+
+    /** Signature juste et numéro jamais vu. */
+    boolean verify(long seq, String msg, String sigHex) { return check(seq, msg, sigHex) == OK; }
+
+    /**
+     * OK ; BAD : signature fausse ; STALE : signature juste, mais numéro déjà vu ou trop ancien
+     * (rejeu, ou téléphone dont l'horloge a reculé : il repart alors de highest()).
+     * On retient les derniers numéros vus : des requêtes parallèles arrivent dans le désordre.
+     */
+    synchronized int check(long seq, String msg, String sigHex) {
         try {
-            if (seq <= 0 || sigHex == null || !sigHex.matches("[0-9a-f]{64}")) return false;
-            if (!MessageDigest.isEqual(hmacHex(key, msg).getBytes("UTF-8"), sigHex.getBytes("UTF-8"))) return false;
-            if (seq <= highest - WINDOW || recent.contains(seq)) return false; // rejeu
-            recent.add(seq);
-            if (seq > highest) highest = seq;
-            if (recent.size() > WINDOW * 2) {
-                java.util.Iterator<Long> it = recent.iterator();
-                while (it.hasNext()) if (it.next() <= highest - WINDOW) it.remove();
-            }
-            return true;
+            if (seq <= 0 || sigHex == null || !sigHex.matches("[0-9a-f]{64}")) return BAD;
+            if (!MessageDigest.isEqual(hmacHex(key, msg).getBytes("UTF-8"), sigHex.getBytes("UTF-8"))) return BAD;
+            if (seq <= floor || !recent.add(seq)) return STALE;
+            if (recent.size() > WINDOW) floor = recent.pollFirst();
+            return OK;
         } catch (Exception e) {
-            return false;
+            return BAD;
         }
     }
+
+    /** Plus grand numéro connu : tout numéro au-dessus sera accepté. */
+    synchronized long highest() { return recent.isEmpty() ? floor : recent.last(); }
 }

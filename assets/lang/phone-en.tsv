@@ -69,7 +69,6 @@ Code incorrect · réessaie dans 	Wrong code · try again in
 Connecté	Connected
 Connecté · accueil Lumen	Connected · Lumen home
 Connexion à Home Assistant…	Connecting to Home Assistant…
-Connexion à revalider · rescanne le QR code sur la TV	Connection to renew · scan the QR code on the TV again
 Connexion…	Connecting…
 Couper le son	Mute
 Dans les autres applis : Retour, Accueil, volume, lecture, texte et raccourcis (flèches à partir d’Android 13).	In other apps: Back, Home, volume, play, text and shortcuts (arrows from Android 13).
@@ -127,7 +126,7 @@ La TV affiche « Contrôlée par … » à la connexion.	The TV shows “Control
 La télécommande a voté : à toi !	The remote has voted: your turn!
 Lecture	Play
 Libre sur la TV : 	Free on the TV: 
-Lumen redémarre… reconnecte-toi avec le QR code ensuite	Lumen is restarting… reconnect with the QR code afterwards
+Lumen redémarre… le téléphone se reconnecte tout seul	Lumen is restarting… the phone reconnects by itself
 Maison	Home control
 Match ! 	Match! 
 Mes photos et vidéos	My photos and videos
@@ -195,7 +194,8 @@ Sur 	On
 Sur la TV	On the TV
 Sur la TV, ouvre Réglages	On the TV, open Settings
 S’écrit en direct dans la recherche de la TV. Pour dicter, touche le micro du clavier.	Appears live in the TV’s search. To dictate, tap the microphone on your keyboard.
-TV injoignable	TV unreachable
+TV injoignable · reconnexion automatique	TV unreachable · reconnecting automatically
+TV injoignable · allume-la et ouvre Lumen, le téléphone se reconnecte tout seul	TV unreachable · turn it on and open Lumen, the phone reconnects by itself
 Terminé	Done
 Tes photos et vidéos envoyées (	Your uploaded photos and videos (
 Toi ici, l’autre avec la télécommande	You here, the other one with the remote

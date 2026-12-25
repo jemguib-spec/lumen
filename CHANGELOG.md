@@ -22,6 +22,8 @@ Chaque version a sa section « ## version ». `tools/publish.sh` publie le texte
 - **La page du téléphone refaite** : trois onglets, Télécommande, Ouvrir et Régler. En haut, ce que la TV affiche, en grand ; la ligne dessous dit si le téléphone est bien relié. « Écrire » prend toute la page et le mot tapé s'affiche en très grand.
 - Corrigé sur le téléphone : après une recherche envoyée, le champ se vide ; pendant une ambiance, le bouton « Arrêter » et la minuterie s'affichent ; le journal d'erreurs vide le dit.
 - « Applis par ligne », « Nombre de lignes » et le style des vignettes disparaissent des réglages, puisqu'il n'y a plus de vignettes.
+- **Le téléphone reste connecté** : un seul scan du QR code, puis il se reconnecte tout seul après un film, une veille, un redémarrage de Lumen ou une coupure du Wi-Fi. « Autoriser » vaut 12 heures après le dernier usage, « Autoriser et se souvenir » 30 jours.
+- **Plus d'appui perdu** au réveil du téléphone. La page dit si la TV est injoignable (elle réessaie seule) ou s'il faut vraiment rescanner.
 
 ## 4.51.0
 

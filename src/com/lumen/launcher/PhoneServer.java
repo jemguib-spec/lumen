@@ -52,8 +52,10 @@ import java.util.concurrent.atomic.AtomicReference;
  * - en-têtes de sécurité stricts (CSP sans script externe ni inline, pas d'iframe) ;
  * - requêtes et corps bornés, 4 connexions simultanées au plus, délais d'attente courts ;
  * - fichiers reçus vérifiés et réécrits par MediaGuard ;
- * - s'arrête dès que Lumen passe en arrière-plan, après 15 min sans activité ou après
- *   5 tentatives d'accès refusées.
+ * - sans téléphone relié : s'arrête dès que Lumen passe en arrière-plan, après 15 min sans
+ *   activité ou après 5 jetons refusés ;
+ * - avec un téléphone relié (accepté sur la TV) : reste à l'écoute tant que l'écran est allumé, et
+ *   la liaison (PhonePairing) survit à la veille, au redémarrage de Lumen et aux coupures du Wi-Fi.
  */
 final class PhoneServer {
     interface Host {
@@ -100,7 +102,8 @@ final class PhoneServer {
 
     /**
      * Session liée à l'appareil qui a scanné le QR code (son adresse sur le Wi-Fi) : un cookie
-     * intercepté sur le réseau ne sert à rien depuis un autre appareil.
+     * intercepté sur le réseau ne sert à rien depuis un autre appareil. Quand le Wi-Fi donne une
+     * nouvelle adresse au téléphone, une requête signée (clé du QR code) suffit à la faire suivre.
      */
     private final java.util.Map<String, InetAddress> sessionIp = java.util.Collections.synchronizedMap(new HashMap<String, InetAddress>());
 
@@ -124,24 +127,135 @@ final class PhoneServer {
 
     private void requestApproval(final String sid, String deviceId) {
         final String fp = deviceId != null && deviceId.matches("[A-Za-z0-9]{24,64}") ? fingerprint(deviceId) : "";
-        if (!fp.isEmpty() && host.prefs().trustedPhones().contains(fp)) { approved.add(sid); return; }
+        if (!fp.isEmpty() && host.prefs().trustedPhones().contains(fp)) { approve(sid, true); return; }
         final String name = deviceName;
         main.post(new Runnable() {
             @Override public void run() {
                 host.askPhoneApproval(name, new Approval() {
                     @Override public void answer(boolean allowed, boolean remember) {
+                        if (!auth.has(sid)) return; // un autre QR code a été affiché entre-temps
                         if (allowed) {
-                            approved.add(sid);
                             if (remember && !fp.isEmpty()) host.prefs().trustPhone(fp);
-                        } else {
-                            auth.revokeAll();
-                            stop();
-                        }
+                            approve(sid, remember);
+                        } else disconnect();
                     }
                 });
             }
         });
     }
+
+    // ------------------------------------------------------------------ téléphone relié
+
+    /** Téléphone accepté sur la TV, ou null. Enregistré dans les réglages, chiffré. */
+    private volatile PhonePairing pairing;
+    private volatile String qrKey;
+
+    private synchronized void approve(String sid, boolean remembered) {
+        InetAddress ip = sessionIp.get(sid);
+        if (ip == null || server == null || !auth.has(sid)) return;
+        auth.remember(sid, remembered);
+        Signer s = signer;
+        pairing = new PhonePairing(sid, qrKey, server.getLocalPort(), ip.getHostAddress(), deviceName, remembered,
+                System.currentTimeMillis(), (s == null ? 0 : s.highest()) + PhonePairing.RESERVE);
+        savePairing();
+        approved.add(sid);
+        keepListening();
+    }
+
+    private void savePairing() {
+        PhonePairing p = pairing;
+        if (p == null) return;
+        p.lastUsed = System.currentTimeMillis();
+        host.prefs().setPhoneLink(p.encode());
+    }
+
+    /** Message signé accepté : enregistre de temps en temps où l'on en est (voir PhonePairing.RESERVE). */
+    private void used() {
+        PhonePairing p = pairing;
+        Signer s = signer;
+        if (p != null && s != null && p.reserve(s.highest())) savePairing();
+    }
+
+    /** Le téléphone relié a changé d'adresse sur le Wi-Fi (requête signée à l'appui). */
+    private void followDevice(String sid, InetAddress ip) {
+        sessionIp.put(sid, ip);
+        PhonePairing p = pairing;
+        if (p != null && p.sid.equals(sid)) { p.ip = ip.getHostAddress(); savePairing(); }
+    }
+
+    /** « Oublier les téléphones mémorisés » : celui qui est relié redevient un téléphone de passage. */
+    void forgetPhones() {
+        host.prefs().forgetPhones();
+        PhonePairing p = pairing;
+        if (p == null) return;
+        auth.remember(p.sid, false);
+        p.remembered = false;
+        savePairing();
+    }
+
+    /** L'écran est allumé : le téléphone relié doit pouvoir joindre la TV. */
+    private volatile boolean awake;
+
+    /** Lumen démarre, revient ou la TV se rallume : le téléphone relié se reconnecte sans QR code. */
+    synchronized void resume() {
+        awake = true;
+        if (pairing == null && !running()) {
+            PhonePairing p = PhonePairing.decode(host.prefs().phoneLink());
+            if (p == null) return;
+            auth.restore(p.sid, p.lastUsed, p.remembered);
+            try {
+                signer = new Signer(p.key, p.floor);
+                sealKey = Seal.key(p.key);
+                sessionIp.put(p.sid, InetAddress.getByName(p.ip)); // adresse déjà en chiffres : aucune recherche de nom
+            } catch (Exception e) { auth.revokeAll(); }
+            if (!auth.has(p.sid)) { host.prefs().setPhoneLink(""); return; } // trop ancienne
+            qrKey = p.key;
+            deviceName = p.name;
+            approved.add(p.sid);
+            pairing = p;
+        }
+        if (pairing != null) keepListening();
+    }
+
+    /** Écran éteint : plus rien n'écoute, mais le téléphone relié n'est pas oublié. */
+    void suspend() {
+        awake = false;
+        if (pairing == null) auth.revokeAll();
+        stop();
+    }
+
+    /** Lumen se ferme ou se reconstruit : le prochain reprendra la liaison enregistrée. */
+    void close() {
+        savePairing();
+        suspend();
+    }
+
+    private static final long KEEP_MS = 10_000L;
+
+    private void keepListening() {
+        main.removeCallbacks(keep);
+        main.post(keep);
+    }
+
+    /**
+     * Tant qu'un téléphone est relié : si le Wi-Fi a coupé l'écoute ou si la TV a changé d'adresse,
+     * on écoute de nouveau, sur le même port (le seul que la page ouverte connaisse).
+     */
+    private final Runnable keep = new Runnable() {
+        @Override public void run() {
+            PhonePairing p = pairing;
+            if (!awake || p == null) return;
+            if (!auth.has(p.sid)) { disconnect(); return; } // trop longtemps sans servir
+            synchronized (PhoneServer.this) {
+                InetAddress ip = localAddress();
+                if (ip != null && !(running() && ip.equals(server.getInetAddress()))) {
+                    stop();
+                    listen(ip, p.port, false);
+                }
+            }
+            main.postDelayed(this, KEEP_MS);
+        }
+    };
 
     /** Sans nouvelle du téléphone depuis ce délai (page fermée, téléphone verrouillé), la pastille s'éteint. */
     private static final long SILENT_MS = 45_000L;
@@ -177,37 +291,79 @@ final class PhoneServer {
 
     synchronized boolean running() { return server != null && !server.isClosed(); }
 
-    /** Un téléphone est-il connecté ? */
-    boolean connected() { return running() && auth.hasSessions(); }
+    /** Un téléphone est-il relié (même si le Wi-Fi est coupé un instant) ? */
+    boolean connected() { return auth.hasSessions(); }
 
-    /** Lumen passe en arrière-plan : on garde la connexion seulement si un téléphone est là. */
+    /** Lumen passe en arrière-plan : on garde la connexion seulement si un téléphone est relié. */
     void onBackground() { if (!connected()) stop(); }
 
-    /** Déconnecte le téléphone et arrête le serveur (bouton sur la TV, extinction de l'écran). */
-    void disconnect() {
+    /** Oublie le téléphone relié (bouton sur la TV ou sur le téléphone, refus, trop longtemps sans servir). */
+    synchronized void disconnect() {
         auth.revokeAll();
         approved.clear();
         sessionIp.clear();
-        stop();
+        pairing = null;
+        signer = null;
+        sealKey = null;
+        host.prefs().setPhoneLink("");
+        setShown(false);
+        closeWs();
+        // encore quelques secondes : la page apprend qu'elle est déconnectée, au lieu de croire la TV injoignable
+        main.removeCallbacks(farewell);
+        main.postDelayed(farewell, 8_000);
     }
+
+    private final Runnable farewell = new Runnable() {
+        @Override public void run() { if (!auth.hasSessions() && !auth.awaitingScan()) stop(); }
+    };
 
     /** Démarre avec un nouveau jeton et renvoie l'adresse du QR code, ou null sans réseau. */
     synchronized String start() {
         InetAddress ip = localAddress();
         if (ip == null) return null;
         stop();
+        // nouveau QR code : l'ancien téléphone est oublié
+        pairing = null;
+        approved.clear();
+        sessionIp.clear();
+        host.prefs().setPhoneLink("");
+        awake = true;
+        if (!listen(ip, PORT, true)) return null;
+        String token = auth.newToken();
+        // clé de signature : seulement dans le QR code (après « # », jamais envoyée sur le réseau)
         try {
-            ServerSocket s = new ServerSocket();
-            s.setReuseAddress(true);
-            try { s.bind(new InetSocketAddress(ip, 8765), 8); }
-            catch (Exception e) { s.bind(new InetSocketAddress(ip, 0), 8); }
-            server = s;
+            String k = randomKey();
+            signer = new Signer(k);
+            sealKey = Seal.key(k);
+            qrKey = k;
+            touch();
+            return "http://" + hostHeader + "/#" + token + "." + k;
         } catch (Exception e) {
             return null;
         }
+    }
+
+    private static final int PORT = 8765;
+
+    /** Ouvre l'écoute sur cette adresse ; anyPort : un autre port convient si celui-ci est pris. */
+    private boolean listen(InetAddress ip, int port, boolean anyPort) {
+        ServerSocket bound = null;
+        try {
+            bound = new ServerSocket();
+            bound.setReuseAddress(true);
+            try { bound.bind(new InetSocketAddress(ip, port), 8); }
+            catch (Exception e) {
+                if (!anyPort) throw e;
+                bound.bind(new InetSocketAddress(ip, 0), 8);
+            }
+            server = bound;
+        } catch (Exception e) {
+            try { if (bound != null) bound.close(); } catch (Exception ignored) { }
+            return false;
+        }
         hostHeader = ip.getHostAddress() + ":" + server.getLocalPort();
         wsSrc = " ws://" + hostHeader; // la page peut ouvrir sa connexion permanente vers la TV, et nulle part ailleurs
-        // 4 requêtes traitées en même temps : une connexion ouverte d'avance par le navigateur (et
+        // plusieurs requêtes traitées en même temps : une connexion ouverte d'avance par le navigateur (et
         // restée muette) ne bloque plus les touches de la télécommande qui suivent
         pool = new ThreadPoolExecutor(6, 6, 30, TimeUnit.SECONDS, new ArrayBlockingQueue<Runnable>(16));
         pool.allowCoreThreadTimeOut(true);
@@ -217,7 +373,9 @@ final class PhoneServer {
             @Override public void run() {
                 while (!s.isClosed()) {
                     try {
-                        final Socket c = s.accept();
+                        final Socket c;
+                        // Wi-Fi coupé : Android ferme l'écoute sans le dire ; « keep » la rouvrira
+                        try { c = s.accept(); } catch (Exception cut) { s.close(); break; }
                         if (!allowedClient(c.getInetAddress())) { c.close(); continue; }
                         try { p.execute(new Runnable() { @Override public void run() { handle(c); } }); }
                         catch (RejectedExecutionException busy) { c.close(); }
@@ -227,17 +385,11 @@ final class PhoneServer {
         }, "lumen-phone");
         t.setDaemon(true);
         t.start();
-        String token = auth.newToken();
-        // clé de signature : seulement dans le QR code (après « # », jamais envoyée sur le réseau)
-        try {
-            String k = randomKey();
-            signer = new Signer(k);
-            sealKey = Seal.key(k);
-            touch();
-            return "http://" + hostHeader + "/#" + token + "." + k;
-        } catch (Exception e) {
-            return null;
-        }
+        return true;
+    }
+
+    private void closeWs() {
+        synchronized (wsOpen) { for (Socket s : wsOpen) try { s.close(); } catch (Exception ignored) { } wsOpen.clear(); }
     }
 
     synchronized void stop() {
@@ -245,7 +397,7 @@ final class PhoneServer {
         main.removeCallbacks(silentCheck);
         setShown(false); // même si les sessions viennent d'être révoquées (bouton « Déconnecter »)
         try { if (server != null) server.close(); } catch (Exception ignored) { }
-        synchronized (wsOpen) { for (Socket s : wsOpen) try { s.close(); } catch (Exception ignored) { } wsOpen.clear(); }
+        closeWs();
         server = null;
         if (pool != null) pool.shutdownNow();
         pool = null;
@@ -277,7 +429,7 @@ final class PhoneServer {
 
     // ------------------------------------------------------------------ WebSocket (télécommande rapide)
 
-    private final java.util.Set<Socket> wsOpen = new java.util.HashSet<>();
+    private final java.util.Set<Socket> wsOpen = new java.util.LinkedHashSet<>();
     private volatile Signer signer;
     /** Clé de chiffrement des secrets (tirée de la clé du QR code). */
     private volatile byte[] sealKey;
@@ -290,27 +442,30 @@ final class PhoneServer {
         return b.toString();
     }
 
-    /** Signature d'une requête (HMAC de la clé du QR code) : vraie et jamais vue. */
-    private boolean signedOk(HttpRequest r, String bodyHash) {
+    /** Signature d'une requête (HMAC de la clé du QR code) : Signer.OK, STALE ou BAD. */
+    private int signature(HttpRequest r, String bodyHash) {
         Signer s = signer;
-        if (s == null) return false;
+        if (s == null) return Signer.BAD;
         long seq;
-        try { seq = Long.parseLong(r.header("x-lumen-seq")); } catch (Exception e) { return false; }
-        return s.verify(seq, Signer.httpMessage(r.method, r.target, seq, bodyHash), r.header("x-lumen-sig"));
+        try { seq = Long.parseLong(r.header("x-lumen-seq")); } catch (Exception e) { return Signer.BAD; }
+        return s.check(seq, Signer.httpMessage(r.method, r.target, seq, bodyHash), r.header("x-lumen-sig"));
     }
     private static volatile String wsSrc = "";
 
     /**
      * Connexion permanente : même session (cookie) que le reste, page de la TV uniquement (Origin),
-     * 2 connexions au plus. Messages : « k up » (touche), « t0 texte » / « t1 texte » (texte en
+     * 2 connexions au plus (une nouvelle ferme la plus ancienne). Messages : « k up » (touche), « t0 texte » / « t1 texte » (texte en
      * direct / avec Entrée), « p » (signe de vie). Réponse seulement en cas de problème.
      */
     private void webSocket(HttpRequest r, InputStream in, OutputStream out, Socket sock) throws Exception {
         String sid = r.cookie(COOKIE);
         String key = r.header("sec-websocket-key");
         synchronized (wsOpen) {
-            int refused = PhoneGate.webSocket(r, hostHeader, auth.check(sid), approved.contains(sid), sameDevice(sid, sock), wsOpen.size());
+            int refused = PhoneGate.webSocket(r, hostHeader, auth.check(sid), approved.contains(sid), sameDevice(sid, sock));
             if (refused != 0) { send(out, refused, "text/plain", new byte[0], null); return; }
+            // la plus ancienne est souvent morte (téléphone verrouillé sans prévenir) : elle laisse sa place
+            java.util.Iterator<Socket> it = wsOpen.iterator();
+            while (wsOpen.size() >= 2) { Socket old = it.next(); it.remove(); try { old.close(); } catch (Exception ignored) { } }
             wsOpen.add(sock);
         }
         try {
@@ -333,8 +488,16 @@ final class PhoneServer {
                 String m = new String(data, "UTF-8");
                 if (m.equals("p")) { WsFrames.sendText(out, "p"); continue; }
                 // message signé « S <numéro> <signature> <contenu> », commande de la liste fermée
-                m = PhoneGate.wsCommand(m, signer, sealKey);
-                if (m == null) continue;
+                Signer s = signer;
+                long before = s == null ? 0 : s.highest();
+                String c = PhoneGate.wsCommand(m, s, sealKey);
+                if (c == null) {
+                    // numéro dépassé : la page repart de celui de la TV et renvoie sa touche
+                    if (PhoneGate.wsSeq(m) <= before) WsFrames.sendText(out, "{\"for\":\"seq\",\"seq\":" + before + "}");
+                    continue;
+                }
+                m = c;
+                used();
                 if (!keyLimiter.allow(System.currentTimeMillis())) continue;
                 String reply = null;
                 if (m.startsWith("k ")) {
@@ -364,6 +527,8 @@ final class PhoneServer {
 
     private final Runnable idleStop = new Runnable() {
         @Override public void run() {
+            // un téléphone relié peut rester muet tout un film : seul un QR code sans suite s'éteint ici
+            if (auth.hasSessions()) return;
             if (System.currentTimeMillis() - lastActivity >= IDLE_STOP_MS - 1000) stop();
             else main.postDelayed(this, IDLE_STOP_MS);
         }
@@ -416,8 +581,14 @@ final class PhoneServer {
         } catch (Exception ignored) {
         } finally {
             try { sock.close(); } catch (Exception ignored) { }
-            if (auth.locked()) main.post(new Runnable() { @Override public void run() { stop(); } });
+            // revérifié au moment d'arrêter : un nouveau QR code a pu être affiché entre-temps
+            if (auth.locked()) main.post(new Runnable() { @Override public void run() { if (auth.locked() && !auth.hasSessions()) stop(); } });
         }
+    }
+
+    /** Cookie de session ; c'est la TV qui décide de sa fin (PhoneAuth), le navigateur le garde au plus long. */
+    private static String cookie(String sid) {
+        return COOKIE + "=" + sid + "; HttpOnly; SameSite=Strict; Path=/; Max-Age=" + PhoneAuth.REMEMBERED_IDLE_MS / 1000;
     }
 
     private void route(HttpRequest r, InputStream rawIn, OutputStream out, Socket sock) throws Exception {
@@ -453,31 +624,40 @@ final class PhoneServer {
             sessionIp.clear();
             sessionIp.put(sid, sock.getInetAddress());
             requestApproval(sid, r.header("x-lumen-id"));
-            String cookie = COOKIE + "=" + sid + "; HttpOnly; SameSite=Strict; Path=/; Max-Age=1800";
             setShown(true);
-            send(out, 200, "application/json", "{\"ok\":true}".getBytes("UTF-8"), cookie);
+            send(out, 200, "application/json", "{\"ok\":true}".getBytes("UTF-8"), cookie(sid));
             return;
         }
 
         final String sid = r.cookie(COOKIE);
         // session de cet appareil, acceptée sur la TV (sinon le téléphone attend), dans les droits
         // (« télécommande seulement » : tout le reste est refusé)
-        PhoneGate.Refusal no = PhoneGate.access(r, auth.check(sid), sameDevice(sid, sock), approved.contains(sid), host.prefs().phoneRemoteOnly());
-        if (no != null) { json(out, no.code, no.body); return; }
-        setShown(true); // le téléphone revient (page rouverte, téléphone déverrouillé)
+        boolean session = auth.check(sid);
 
         // signature (sauf les images, demandées par la page sans en-têtes) : contenu compris, sauf
         // pour l'envoi de fichiers (trop gros pour être relu ; protégés par la session et l'appareil)
-        if (!image) {
+        int signed = Signer.BAD;
+        if (session && !image) {
             String bodyHash;
             if (post && !p.equals("/api/upload") && r.contentLength > 0) {
                 byte[] body = HttpRequest.readBody(rawIn, r.contentLength, 256 * 1024);
                 bodyHash = Signer.sha256Hex(body);
                 in = new java.io.ByteArrayInputStream(body);
             } else bodyHash = p.equals("/api/upload") ? null : Signer.sha256Hex(new byte[0]);
-            no = PhoneGate.signature(r, signedOk(r, bodyHash));
-            if (no != null) { json(out, no.code, no.body); return; }
+            signed = signature(r, bodyHash);
+            Signer s = signer;
+            if (signed == Signer.STALE && s != null) { PhoneGate.Refusal st = PhoneGate.stale(s.highest()); json(out, st.code, st.body); return; }
+            if (signed == Signer.OK) {
+                used();
+                if (!sameDevice(sid, sock)) followDevice(sid, sock.getInetAddress());
+            }
         }
+        PhoneGate.Refusal no = PhoneGate.access(r, session, sameDevice(sid, sock), approved.contains(sid), host.prefs().phoneRemoteOnly());
+        if (no != null) { json(out, no.code, no.body); return; }
+        setShown(true); // le téléphone revient (page rouverte, téléphone déverrouillé)
+
+        no = PhoneGate.signature(r, signed == Signer.OK);
+        if (no != null) { json(out, no.code, no.body); return; }
         // secrets (jeton Home Assistant, clés, code PIN, texte) : chiffrés par la page, refusés en clair
         if (PhoneGate.isSealed(r)) {
             byte[] plain = PhoneGate.unseal(HttpRequest.readBody(in, bodyLen, 256 * 1024), sealKey);
@@ -491,7 +671,7 @@ final class PhoneServer {
         // action sensible avec un code PIN sur la TV : le code doit avoir été saisi sur ce téléphone
         final boolean pinNeeded = host.prefs().hasPin() && !auth.isElevated(sid);
 
-        if (!post && p.equals("/api/state")) { send(out, 200, "application/json; charset=utf-8", state(sid).toString().getBytes("UTF-8"), null); return; }
+        if (!post && p.equals("/api/state")) { send(out, 200, "application/json; charset=utf-8", state(sid).toString().getBytes("UTF-8"), cookie(sid)); return; } // cookie prolongé à chaque lecture
         if (!post && p.equals("/api/icon")) { byte[] b = icon(r.query.get("key")); send(out, b == null ? 404 : 200, "image/png", b == null ? new byte[0] : b, null); return; }
         if (!post && p.equals("/api/thumb")) { byte[] b = thumb(r.query.get("id")); send(out, b == null ? 404 : 200, "image/jpeg", b == null ? new byte[0] : b, null); return; }
         if (!post && p.equals("/api/pickthumb")) { byte[] b = pickThumb(r.query.get("scope"), r.query.get("key")); send(out, b == null ? 404 : 200, "image/jpeg", b == null ? new byte[0] : b, null); return; }
@@ -569,6 +749,8 @@ final class PhoneServer {
                 final String n = DeviceName.clean(new String(HttpRequest.readBody(in, bodyLen, 4 * DeviceName.MAX), "UTF-8"));
                 if (n == null) { ok(out, false); return; }
                 deviceName = n;
+                PhonePairing named = pairing;
+                if (named != null) { named.name = n; savePairing(); }
                 main.post(new Runnable() { @Override public void run() { host.onPhoneName(n); } });
                 ok(out, true);
                 return;
@@ -1305,6 +1487,7 @@ final class PhoneServer {
             case 401: status = "Unauthorized"; break;
             case 403: status = "Forbidden"; break;
             case 404: status = "Not Found"; break;
+            case 409: status = "Conflict"; break;
             case 421: status = "Misdirected Request"; break;
             case 429: status = "Too Many Requests"; break;
             default: status = "Bad Request";

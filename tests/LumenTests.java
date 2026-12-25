@@ -57,6 +57,21 @@ public class LumenTests {
         check("signature d'une vraie requête vérifiée", sg.verify(7, Signer.httpMessage(signed.method, signed.target, 7, Signer.sha256Hex(new byte[0])), signed.header("x-lumen-sig")));
         HttpRequest moved = req("POST", "/api/key?k=down", "X-Lumen: 1", "X-Lumen-Seq: 8", "X-Lumen-Sig: " + sig);
         check("signature recopiée sur une autre adresse refusée", !sg.verify(8, Signer.httpMessage(moved.method, moved.target, 8, Signer.sha256Hex(new byte[0])), moved.header("x-lumen-sig")));
+        // numéros à usage unique : le désordre est permis, pas le rejeu ; un numéro dépassé n'est pas une fausse signature
+        Signer sq = new Signer("k", 1000);
+        check("numéro d'avant le redémarrage : dépassé", sq.check(1000, "m", Signer.hmacHex("k".getBytes("UTF-8"), "m")) == Signer.STALE && sq.highest() == 1000);
+        String mSig = Signer.hmacHex("k".getBytes("UTF-8"), "m");
+        check("requêtes parallèles dans le désordre acceptées", sq.check(9_000_000, "m", mSig) == Signer.OK && sq.check(5_000_000, "m", mSig) == Signer.OK);
+        check("numéro déjà vu : refusé", sq.check(5_000_000, "m", mSig) == Signer.STALE);
+        check("signature fausse : refusée", sq.check(9_500_000, "m", mSig.replace(mSig.charAt(0), mSig.charAt(0) == 'a' ? 'b' : 'a')) == Signer.BAD);
+        boolean inOrder = true;
+        for (int i = 1; i <= 2 * Signer.WINDOW; i++) inOrder &= sq.check(9_000_000 + i, "m", mSig) == Signer.OK;
+        check("vieux numéro sorti de la mémoire : toujours refusé", inOrder && sq.check(5_000_000, "m", mSig) == Signer.STALE && sq.check(6_000_000, "m", mSig) == Signer.STALE);
+        // téléphone relié, enregistré sur la TV
+        PhonePairing pp = PhonePairing.decode(new PhonePairing("s".repeat(32), "k".repeat(32), 8765, "192.168.1.9", "iPhone | de Jem", true, 5, 100).encode());
+        check("téléphone relié : relu à l'identique", pp != null && pp.port == 8765 && pp.ip.equals("192.168.1.9") && pp.name.equals("iPhone | de Jem") && pp.remembered && pp.lastUsed == 5 && pp.floor == 100);
+        check("téléphone relié : valeur vide ou abîmée ignorée", PhonePairing.decode("") == null && PhonePairing.decode("1|x|y|8765|1.1.1.1|1|0|0|n") == null);
+        check("téléphone relié : avance sur les numéros enregistrée une fois par minute", !pp.reserve(100) && pp.reserve(101) && !pp.reserve(102) && pp.floor == 101 + PhonePairing.RESERVE);
         // limite de débit
         RateLimit actions = new RateLimit(4, 20, 0), keys = new RateLimit(12, 30, 0);
         int passed = 0;
@@ -71,14 +86,14 @@ public class LumenTests {
         check("code PIN non exigé pour une touche", PhoneGate.pin(key, true) == null);
         // WebSocket : ouverture
         String[] ws = {"Host: " + H, "Upgrade: websocket", "Origin: http://" + H, "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ=="};
-        check("WebSocket : ouverture permise", PhoneGate.webSocket(req("GET", "/ws", ws), H, true, true, true, 0) == 0);
-        check("WebSocket : Origin d'un autre site refusé", PhoneGate.webSocket(req("GET", "/ws", ws[0], ws[1], "Origin: http://evil.example", ws[3]), H, true, true, true, 0) == 403);
-        check("WebSocket : sans Origin refusé", PhoneGate.webSocket(req("GET", "/ws", ws[0], ws[1], ws[3]), H, true, true, true, 0) == 403);
-        check("WebSocket : sans Upgrade refusé", PhoneGate.webSocket(req("GET", "/ws", ws[0], ws[2], ws[3]), H, true, true, true, 0) == 403);
-        check("WebSocket : sans session refusé", PhoneGate.webSocket(req("GET", "/ws", ws), H, false, true, true, 0) == 403);
-        check("WebSocket : non accepté sur la TV refusé", PhoneGate.webSocket(req("GET", "/ws", ws), H, true, false, true, 0) == 403);
-        check("WebSocket : autre appareil refusé", PhoneGate.webSocket(req("GET", "/ws", ws), H, true, true, false, 0) == 403);
-        check("WebSocket : 3e connexion refusée (429)", PhoneGate.webSocket(req("GET", "/ws", ws), H, true, true, true, 2) == 429);
+        check("WebSocket : ouverture permise", PhoneGate.webSocket(req("GET", "/ws", ws), H, true, true, true) == 0);
+        check("WebSocket : Origin d'un autre site refusé", PhoneGate.webSocket(req("GET", "/ws", ws[0], ws[1], "Origin: http://evil.example", ws[3]), H, true, true, true) == 403);
+        check("WebSocket : sans Origin refusé", PhoneGate.webSocket(req("GET", "/ws", ws[0], ws[1], ws[3]), H, true, true, true) == 403);
+        check("WebSocket : sans Upgrade refusé", PhoneGate.webSocket(req("GET", "/ws", ws[0], ws[2], ws[3]), H, true, true, true) == 403);
+        check("WebSocket : sans session refusé", PhoneGate.webSocket(req("GET", "/ws", ws), H, false, true, true) == 403);
+        check("WebSocket : non accepté sur la TV refusé", PhoneGate.webSocket(req("GET", "/ws", ws), H, true, false, true) == 403);
+        check("WebSocket : autre appareil refusé", PhoneGate.webSocket(req("GET", "/ws", ws), H, true, true, false) == 403);
+        check("WebSocket : numéro lu dans le message", PhoneGate.wsSeq("S 12 abc k up") == 12 && PhoneGate.wsSeq("k up") == Long.MAX_VALUE && PhoneGate.wsSeq("S x") == Long.MAX_VALUE);
         // WebSocket : messages signés
         Signer wsSg = new Signer("cle-ws");
         String k1 = Signer.hmacHex("cle-ws".getBytes("UTF-8"), Signer.wsMessage(1, "k up"));
@@ -121,7 +136,7 @@ public class LumenTests {
         check("profils : 8 au plus", full.size() == Profiles.MAX);
         // réglages personnels / communs
         check("profils : favoris personnels", Profiles.key("favorites", 3).equals("p3.favorites") && Profiles.key("favorites", 0).equals("favorites"));
-        for (String shared : new String[]{"tmdb_key", "pexels_key", "ha_url", "ha_token", "pin", "pin_fails", "locked_apps", "trusted_phones", "update_from", Profiles.LIST_KEY, Profiles.ACTIVE_KEY})
+        for (String shared : new String[]{"tmdb_key", "pexels_key", "ha_url", "ha_token", "pin", "pin_fails", "locked_apps", "trusted_phones", "phone_link", "update_from", Profiles.LIST_KEY, Profiles.ACTIVE_KEY})
             check("profils : « " + shared + " » partagé", Profiles.key(shared, 3).equals(shared));
         check("profils : propriétaire d'un réglage", Profiles.ownerOf("p3.favorites") == 3 && Profiles.ownerOf("favorites") == -1
                 && Profiles.ownerOf("p3.tmdb_key") == -1 && Profiles.ownerOf("p0.favorites") == -1 && Profiles.ownerOf("pin") == -1);
@@ -172,7 +187,7 @@ public class LumenTests {
                 && SyncState.synced("habits") && SyncState.synced("video_ok") && SyncState.synced("tmdb_key") && SyncState.synced("ha_token")
                 && SyncState.synced("weather:city") && SyncState.synced("locked_apps"));
         check("synchro entre TV : profil affiché, tentatives de code et téléphones restent sur la TV", !SyncState.synced("profile_active")
-                && !SyncState.synced("pin_fails") && !SyncState.synced("trusted_phones") && SyncState.local("refresh_space"));
+                && !SyncState.synced("pin_fails") && !SyncState.synced("trusted_phones") && !SyncState.synced("phone_link") && Backup.typeOf("phone_link") == Backup.NONE && SyncState.local("refresh_space"));
         check("synchro entre TV : réglages des profils (personnels seulement)", SyncState.synced("p3.favorites") && SyncState.base("p3.favorites").equals("favorites")
                 && !SyncState.synced("p3.pin") && !SyncState.synced("p3.remote_keys") && !SyncState.synced(null) && !SyncState.synced("inconnu"));
         // valeurs

@@ -56,7 +56,7 @@ final class SyncState {
     /** Gardés sur leur TV : ils tiennent à l'appareil, à la télécommande, ou à ce qui s'y passe en ce moment. */
     static final Set<String> LOCAL = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
             "remote_keys", "remote_ask", "remote_hint", "remote_hint_day", "screen_used", "reco_list_check", "reco_pending", "reco_watched", "reco_seasons_check", "lumen_feed", "lumen_feed_seen", "video_disk_gb", "video_4k", "show_perf",
-            Profiles.ACTIVE_KEY, "pin_fails", "pin_last_fail", "trusted_phones", "tmdb_shared", "ha_last_scene",
+            Profiles.ACTIVE_KEY, "pin_fails", "pin_last_fail", "trusted_phones", "phone_link", "tmdb_shared", "ha_last_scene",
             "notif_seen", "setup_step", "install_help_shown", "tip_step", "watch_next_asked", "restarting",
             "who_chosen", "who_chosen_boot", "who_off",
             "update_check", "update_from", "update_notes", "update_notes_v", "update_prompted", "update_ready", "update_system_tried")));

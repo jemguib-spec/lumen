@@ -207,6 +207,7 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         online.setListener(this);
         weather = new Weather(this);
         phone = new PhoneServer(this, phoneHost);
+        phone.resume(); // téléphone déjà relié : il se reconnecte tout seul
         pair = new PairLink(this, new PairLink.Listener() {
             @Override public void applied(int visible, String peerName) { syncedFromPeer(visible, peerName); }
             @Override public void unpaired(String peerName) { showNotice(L.t("« ") + peerName + L.t(" » a délié les deux TV · chaque TV garde ses réglages"), 4000); }
@@ -338,9 +339,9 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
     }
 
     /**
-     * Lumen n'est plus affiché : le serveur téléphone s'arrête, sauf si un téléphone est connecté
-     * (on peut alors revenir à l'accueil sans rescanner). Il s'arrête de toute façon quand l'écran
-     * s'éteint, après 15 min sans activité, ou sur demande.
+     * Lumen n'est plus affiché : le serveur téléphone s'arrête, sauf si un téléphone est relié (la
+     * télécommande sert justement pendant un film). Il se tait quand l'écran s'éteint et reprend
+     * quand il se rallume.
      */
     @Override protected void onStop() {
         super.onStop();
@@ -354,6 +355,7 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
 
     @Override protected void onStart() {
         super.onStart();
+        phone.resume();
         online.setActive(true);
         if (prefs.cosyWanted()) online.refreshCosy();
         pair.start(); // TV reliée : on échange les changements faits pendant l'absence
@@ -385,7 +387,7 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         try { unregisterReceiver(packageReceiver); } catch (Exception ignored) { }
         try { unregisterReceiver(screenOff); } catch (Exception ignored) { }
         try { unregisterReceiver(screenOn); } catch (Exception ignored) { }
-        phone.stop();
+        phone.close();
         SyncLink.stopAll(this);
         pair.close();
         super.onDestroy();
@@ -1424,17 +1426,18 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
 
     // ------------------------------------------------------------------ téléphone (voir PhoneBridge)
 
-    /** Écran éteint (veille de la TV) : le téléphone est déconnecté. */
     /** TV rallumée : « Qui regarde ? » au retour de Lumen à l'écran (s'il y a plusieurs profils). */
     private final BroadcastReceiver screenOn = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
+            phone.resume();
             WhoPage.tvWoke(MainActivity.this);
             WhoPage.tryShow(MainActivity.this);
         }
     };
 
+    /** Écran éteint (veille de la TV) : plus rien n'écoute ; le téléphone relié reviendra au réveil. */
     private final BroadcastReceiver screenOff = new BroadcastReceiver() {
-        @Override public void onReceive(Context c, Intent i) { phone.disconnect(); SyncLink.stopAll(c); WhoPage.tvSlept(prefs); }
+        @Override public void onReceive(Context c, Intent i) { phone.suspend(); SyncLink.stopAll(c); WhoPage.tvSlept(prefs); }
     };
 
 }
