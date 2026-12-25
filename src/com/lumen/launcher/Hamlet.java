@@ -34,7 +34,7 @@ final class Hamlet {
     private static final float WOOD = 0, STONE = .1f, SHINGLE = .2f;
     private static final float[] LOG = {.125f, .070f, .038f, WOOD}, BEAM = {.070f, .040f, .024f, WOOD}, DARK = {.045f, .028f, .020f, WOOD}, GREY = {.150f, .125f, .100f, WOOD}, PILE = {.085f, .068f, .054f, WOOD},
             ROCK = {.165f, .155f, .145f, STONE}, ROOF = {.082f, .066f, .056f, SHINGLE}, SHUTTER = {.055f, .085f, .062f, WOOD}, FRAME = {.21f, .165f, .115f, WOOD},
-            CHALK = {.55f, .54f, .51f, STONE}, RED = {.36f, .055f, .04f, STONE}, FIR = {.012f, .026f, .016f, .24f}, LEAF = {.030f, .055f, .018f, SHINGLE}, BLOOM = {.36f, .045f, .040f, SHINGLE}, REED = {.10f, .105f, .040f, SHINGLE};
+            CHALK = {.55f, .54f, .51f, STONE}, RED = {.36f, .055f, .04f, STONE}, FIR = {.012f, .026f, .016f, .24f}, LEAF = {.030f, .055f, .018f, SHINGLE}, BLOOM = {.36f, .045f, .040f, SHINGLE}, MEADOW = {.085f, .118f, .036f, .24f}, REED = {.10f, .105f, .040f, SHINGLE};
 
     Hamlet(float lake, Ground ground) { this.lake = lake; this.ground = ground; }
 
@@ -412,11 +412,30 @@ final class Hamlet {
             float[] k = shade(REED, .3f), a = p(px - w, lake - .4f, pz), b = p(px + w, lake - .4f, pz), d = p(px + lean * .45f + w * .7f, lake + h * .6f, pz + lean2 * .45f), e = p(px + lean * .45f - w * .7f, lake + h * .6f, pz + lean2 * .45f), t = p(px + lean, lake + h, pz + lean2);
             quad(a, b, d, e, k); tri(e, d, t, k);
         }
+        // le pré : des touffes d'herbe plus hautes que le reste, par endroits fleuries
+        for (int i = 0; i < 5200; i++) {
+            float px = 1196 + r.nextFloat() * 45, pz = 1405 + r.nextFloat() * 125, h = ground.at(px, pz), clump = sin(px * .31 + pz * .17) + sin(pz * .43 - px * .11);
+            if (h < lake + .9f || clump < -.5f + jit(.8f) || onPath(px, pz)) continue;
+            float[] green = shade(MEADOW, .35f);
+            for (int b = 0; b < 3; b++) {
+                double a = r.nextFloat() * 6.28;
+                float tall = .16f + r.nextFloat() * .26f, lean = .05f + r.nextFloat() * .16f, w = .012f;
+                for (float[] q : new float[][]{p(px - w * sin(a), h - .03f, pz + w * cos(a)), p(px + w * sin(a), h - .03f, pz - w * cos(a)), p(px + lean * cos(a), h + tall, pz + lean * sin(a))}) vertex(q, 0, 1, 0, green); // éclairée comme le pré
+            }
+            if (i % 7 == 0) boulder(px + jit(.1f), h + .26f + r.nextFloat() * .10f, pz + jit(.1f), .030f, .022f, .030f, 2, shade(i % 3 == 0 ? BLOOM : i % 3 == 1 ? CHALK : FRAME, .2f));
+        }
         for (int i = 0; i < 26; i++) {
             float t = i / 25f, px = Flight.mix(1226.5f, 1237.6f, t), pz = Flight.mix(1455.2f, 1460.8f, t) + .5f * sin(t * 6) + (i % 2 == 0 ? .32f : -.32f);
             boulder(px + jit(.1f), ground.at(px, pz) + .01f, pz, .38f + jit(.08f), .07f, .32f + jit(.08f), 4, shade(ROCK, .20f));
         }
         shore[1] = n / 10 - shore[0];
+    }
+
+    /** Sur le sentier ou sous une maison : là, rien ne pousse. */
+    private boolean onPath(float px, float pz) {
+        if (px > 1225 && Math.abs(pz - Flight.mix(1455, 1461, (px - 1226) / 12)) < 1.1f) return true;
+        for (float[] h : plots) if (Math.hypot(px - h[0], pz - h[1]) < Math.hypot(h[4], h[5]) + .4) return true;
+        return false;
     }
 
     /** Un tour de corde. */

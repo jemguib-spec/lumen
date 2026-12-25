@@ -132,8 +132,9 @@ vec2 souffle(vec2 pied, float y) {
 
 //== feuille
 uniform sampler2D hor, sol; uniform float clip, pres; uniform vec4 pied, genre;
+// ample : distance au tronc, pour que l'arbre ne porte pas son ombre plate sur lui-même.
 // t : éclat, écorce, neige ; q : place en travers, hauteur, teinte ; sorte : 0 à 3 épicéas, 4 et 5 bouleaux, 6 et 7 érables
-vec3 arbre(vec3 t, vec3 q, float sorte, vec3 P, vec3 n) {
+vec3 arbre(vec3 t, vec3 q, float sorte, vec3 P, vec3 n, float ample) {
   vec2 u = P.xz / 6144.; float v = texture2D(tapis, P.xz / 420.).g, bois = smoothstep(.62, .80, t.g), ton = clamp(t.g * 1.5, 0., 1.), feuillu = step(3.5, sorte), bouleau = feuillu * step(sorte, 5.5);
   vec3 col = mix(vec3(.007, .014, .008), vec3(.050, .070, .032), clamp(t.r * t.r * 1.9, 0., 1.)) * (.65 + .6 * v) * (.75 + .5 * q.z) * mix(vec3(1.16, 1., .74), vec3(.92, 1., 1.02), fract(q.z * 7.3));
   float gold = automne * step(.86 - .42 * smoothstep(.5, .62, texture2D(tapis, P.xz / 700. + .2).b), fract(q.z * 5.1));
@@ -145,7 +146,7 @@ vec3 arbre(vec3 t, vec3 q, float sorte, vec3 P, vec3 n) {
   col *= mix(mix(.40, 1.12, q.y), mix(.50, 1.12, q.y), feuillu);
   float sn = texture2D(sol, u).g;
   col = mix(col, vec3(.72, .77, .84), clamp(smoothstep(.22, .85, t.b) * smoothstep(.2, .7, sn + hiver) * .72 + hiver * t.r * .05 * (1. - bois), 0., 1.));
-  float sh = ombre(hor, u, (1. - q.y) * .05); if (distance(P, cam) < 260.) sh *= mix(1., portee3(P + lum * 2.4, .5), .85);
+  float sh = ombre(hor, u, (1. - q.y) * .05); if (distance(P, cam) < 260.) sh *= mix(1., portee3(P + lum * (1.4 + ample), .5), .85);
   float thru = pow(max(dot(normalize(P - cam), lum), 0.), 4.) * (1. - bois) * (.4 + .8 * feuillu);
   vec3 c = col * (lumCol * sh * (max(dot(n, lum), 0.) * 1.05 + .10 + thru * t.r) + amb * (.20 + .80 * q.y) * (1. + eclair) + lampes(P, n) * .8);
   return film(haze(c, P));
@@ -157,7 +158,7 @@ float tamis(vec2 p) { p += 5.588238 * tour; return fract(52.9829189 * fract(dot(
 //== arbre.vert
 attribute vec3 pos; attribute vec4 inf;      // x, altitude, z ; taille, variante, coin
 uniform mat4 vp; uniform vec2 off; uniform vec3 cam; uniform float portee, pres;
-varying vec3 P; varying vec2 uv; varying vec4 q; varying float fade;
+varying vec3 P; varying vec2 uv; varying vec4 q; varying float fade, ample;
 void main() {
   float s = inf.x * .1, k = mod(inf.y, 4.), flip = mod(floor(inf.y / 4.), 2.) * 2. - 1., feuillu = step(127.5, inf.y); vec2 e = vec2(inf.z * 2. - 1., inf.w);
   vec3 b = vec3(pos.x / 8. + off.x, pos.y / 32. - 100., pos.z / 8. + off.y);
@@ -165,19 +166,19 @@ void main() {
   float L = distance(cam.xz, b.xz), y = e.y * 1.08 - .02; fade = 1. - smoothstep(portee * .72, portee, L);
   s *= mix(.55, 1., fade);
   b.xz += (r * e.x * mix(.25, .54, feuillu) * (.85 + .35 * fract(inf.y * .37)) + souffle(a, max(y, 0.))) * s; b.y += y * s;
-  P = b; q = vec4(e.x * flip, y, mod(floor(inf.y / 8.), 16.) / 16., k + 4. * feuillu); uv = vec2((k + .5 + e.x * .498 * flip) / 4., (feuillu + .004 + e.y * .992) / 2.);
+  ample = e.x * mix(.25, .54, feuillu) * 1.2 * s; P = b; q = vec4(e.x * flip, y, mod(floor(inf.y / 8.), 16.) / 16., k + 4. * feuillu); uv = vec2((k + .5 + e.x * .498 * flip) / 4., (feuillu + .004 + e.y * .992) / 2.);
   gl_Position = fade <= 0. || L < pres - 9. ? vec4(2., 2., 2., 1.) : vp * vec4(b, 1.);
 }
 
 //== arbre.frag
-varying vec3 P; varying vec2 uv; varying vec4 q; varying float fade;
+varying vec3 P; varying vec2 uv; varying vec4 q; varying float fade, ample;
 uniform sampler2D fiches;
 void main() {
   if (P.y < clip) discard;
   vec4 t = texture2D(fiches, uv, -1.5);
   if (t.a < mix(.70, .36, fade) || smoothstep(pres - 8., pres, distance(cam.xz, P.xz)) < tamis(gl_FragCoord.xy)) discard;
   vec2 d = normalize(cam.xz - P.xz); vec3 r = vec3(-d.y, 0., d.x);
-  gl_FragColor = vec4(arbre(t.rgb, q.xyz, q.w, P, normalize(r * (q.x * 1.3) + vec3(d.x, 0., d.y) * .6 + vec3(0., .25 + .5 * q.y, 0.))), 1.);
+  gl_FragColor = vec4(arbre(t.rgb, q.xyz, q.w, P, normalize(r * (q.x * 1.3) + vec3(d.x, 0., d.y) * .6 + vec3(0., .25 + .5 * q.y, 0.)), abs(ample)), 1.);
 }
 
 //== plante.vert
@@ -218,7 +219,7 @@ void main() {
   vec4 t = point();
   if (t.a < .42 || smoothstep(pres - 8., pres, distance(cam.xz, P.xz)) > tamis(gl_FragCoord.xy)) discard;
   vec3 n = normalize(N); if (m < .5 && dot(n, P - cam) > 0.) n = -n;
-  gl_FragColor = vec4(arbre(t.rgb, vec3(q.x, q.y, genre.w), sorte, P, n), 1.);
+  gl_FragColor = vec4(arbre(t.rgb, vec3(q.x, q.y, genre.w), sorte, P, n, q.z * pied.w * 1.2), 1.);
 }
 
 //== ciel.vert
