@@ -1,7 +1,7 @@
 {
-  "version": "4.56.0",
-  "size": 5684252,
-  "sha256": "05cd68650530c5234aaccc1db45a174e0ea49ce3d46be18c7967b367d1da36d7",
-  "file": "Lumen-4.56.0.apk",
-  "notes": "**Une télécommande complète sur le téléphone.**\n\n- **Chaîne + et −** : à côté du volume, pour zapper dans ton appli de télé.\n- **Chiffres et couleurs** : le bouton « Chiffres » remplace le pavé par 0 à 9, rouge, vert, jaune, bleu, Guide et Info.\n- **Un code, une seule fois** : au premier appui, la TV affiche un code à recopier sur le téléphone. Ces touches passent ensuite dans les autres applis ; chaque appli décide de ce qu'elle en fait."
+  "version": "4.57.0",
+  "size": 5704869,
+  "sha256": "e3a325ea7195cddd5c6b46b8bcd6232f74d01256b0faaabdb3c5437b034cb0b3",
+  "file": "Lumen-4.57.0.apk",
+  "notes": "**Les touches de télé, sur n'importe quel bouton.**\n\n- **Relier un bouton à une touche de télé** : Chaîne +, Chaîne −, dernière chaîne vue, rouge, vert, jaune, bleu, Guide ou Info. Dans Réglages › Système › Télécommande, choisis le bouton, puis « Touches de télé ».\n- **Chiffres et couleurs à l'écran** : relié à un bouton, un pavé s'ouvre par-dessus ton appli de télé, aux flèches de la télécommande.\n- **Le code de la TV, une seule fois** : il se recopie à l'écran, ou sur le téléphone. Le même sert aux deux.\n- **Lumen sur l'écran d'accueil du téléphone** : la page dit comment ajouter son icône (Android)."
 }
