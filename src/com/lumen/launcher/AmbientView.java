@@ -20,15 +20,20 @@ import android.widget.TextView;
 import java.util.Random;
 
 /**
- * Mode veille : plus d'applis, le fond en plein écran, et une seule ligne discrète en bas :
- * heure · date · météo · soleil · lune, et à droite la légende de l'image.
- * La ligne se déplace de quelques pixels chaque minute pour protéger l'écran.
+ * Mode veille : plus d'applis, le fond en plein écran, l'heure en très grand posée sur la ligne.
+ * La ligne est l'horizon : elle avance du lever au coucher du soleil, puis du coucher au lever.
+ * Dessous, la date et la météo ; à son bout, l'heure du prochain lever ou coucher.
+ * L'ensemble se déplace de quelques pixels chaque minute pour protéger l'écran.
  */
 final class AmbientView extends FrameLayout {
     private static final int TXT = 0xE6FFFFFF, DIM = 0x8CFFFFFF;
     private final float unit;
-    private final LinearLayout bar;
-    private final TextView weather, sky, caption, sepWeather, sepSky;
+    /** L'heure, la ligne et ce qui est écrit dessous : se déplacent et s'effacent ensemble. */
+    private final LinearLayout group;
+    /** Part éclairée de la ligne : le jour ou la nuit écoulés. */
+    private final View light;
+    private final TextView weather, sky, moon, caption;
+    private final FrameLayout captionHolder;
     private final Handler h = new Handler(Looper.getMainLooper());
     private final Random rnd = new Random();
     private final Weather weatherSrc;
@@ -56,51 +61,63 @@ final class AmbientView extends FrameLayout {
         tint = new View(c);
         addView(tint, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        // voile très léger, juste sous la ligne
+        // voile léger du côté de l'heure : elle reste lisible sur un ciel clair, l'image garde sa lumière
         View scrim = new View(c);
-        scrim.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
-                new int[]{0x8C04040A, 0x2604040A, 0x0004040A}));
-        addView(scrim, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, u(260), Gravity.BOTTOM));
+        scrim.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{0x8004040A, 0x4004040A, 0x1A04040A}));
+        addView(scrim, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        bar = new LinearLayout(c);
-        bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setGravity(Gravity.CENTER_VERTICAL);
+        group = new LinearLayout(c);
+        group.setOrientation(LinearLayout.VERTICAL);
 
         clock = new TextClock(c);
         clock.setFormat24Hour("H:mm");
         clock.setFormat12Hour("h:mm");
-        style(clock, 46, "sans-serif-light", 0xF5FFFFFF);
-        clock.setMinWidth(Math.round(clock.getPaint().measureText("00:00") * 1.04f));
-        bar.addView(clock);
+        style(clock, 340, "sans-serif-thin", 0xF5FFFFFF);
+        LinearLayout.LayoutParams kl = gap(-14); // le blanc à gauche du premier chiffre : il s'aligne sur la ligne
+        kl.bottomMargin = u(-34);
+        group.addView(clock, kl);
 
+        FrameLayout line = new FrameLayout(c);
+        View track = new View(c);
+        track.setBackgroundColor(0x40FFFFFF);
+        line.addView(track, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, u(2)), Gravity.CENTER_VERTICAL));
+        light = new View(c);
+        light.setBackgroundColor(0xF5FFFFFF);
+        light.setPivotX(0f);
+        light.setScaleX(0f);
+        line.addView(light, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        group.addView(line, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(2, u(3))));
+
+        LinearLayout first = under(c, 26);
         DateClock date = new DateClock(c); // dans la langue de Lumen, pas celle d'Android
-        style(date, 24, "sans-serif", TXT);
-        bar.addView(date, gap(18));
-
-        sepWeather = sep(c);
-        bar.addView(sepWeather);
-        weather = new TextView(c);
-        style(weather, 24, "sans-serif", TXT);
-        bar.addView(weather);
-
-        sepSky = sep(c);
-        bar.addView(sepSky);
+        style(date, 40, "sans-serif-light", 0xF5FFFFFF);
+        first.addView(date, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         sky = new TextView(c);
-        style(sky, 24, "sans-serif", DIM);
-        bar.addView(sky);
+        style(sky, 30, "sans-serif", TXT);
+        first.addView(sky);
 
-        // la légende prend la place qui reste, à droite, coupée proprement si elle est longue
+        LinearLayout second = under(c, 14);
+        weather = new TextView(c);
+        style(weather, 30, "sans-serif", TXT);
+        second.addView(weather, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        moon = new TextView(c);
+        style(moon, 24, "sans-serif", DIM);
+        second.addView(moon);
+
+        LayoutParams gl = new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP);
+        gl.leftMargin = gl.rightMargin = u(112);
+        gl.topMargin = u(250);
+        addView(group, gl);
+
         caption = new TextView(c);
         style(caption, 21, "sans-serif", DIM);
-        caption.setGravity(Gravity.END);
-        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        cl.leftMargin = u(48);
-        bar.addView(caption, cl);
-
-        LayoutParams bl = new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
-        bl.leftMargin = bl.rightMargin = u(112);
-        bl.bottomMargin = u(56);
-        addView(bar, bl);
+        captionHolder = new FrameLayout(c); // s'efface la nuit sans gêner le fondu du texte d'une image à l'autre
+        captionHolder.addView(caption);
+        LayoutParams cl = new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
+        cl.leftMargin = cl.rightMargin = u(112);
+        cl.bottomMargin = u(56);
+        addView(captionHolder, cl);
 
         night = new FrameLayout(c);
         night.setBackgroundColor(0xF5000000);
@@ -156,14 +173,18 @@ final class AmbientView extends FrameLayout {
                 night.setVisibility(VISIBLE);
                 night.setAlpha(0f);
                 night.animate().alpha(1f).setDuration(animate ? 6000 : 0).start();
-                bar.animate().alpha(0f).setDuration(animate ? 3000 : 0).start();
+                fadeTexts(0f, animate);
             } else {
                 night.animate().alpha(0f).setDuration(animate ? 6000 : 0).withEndAction(new Runnable() {
                     @Override public void run() { if (!nightOn) night.setVisibility(GONE); }
                 }).start();
-                bar.animate().alpha(1f).setDuration(animate ? 3000 : 0).start();
+                fadeTexts(1f, animate);
             }
         }
+    }
+
+    private void fadeTexts(float alpha, boolean animate) {
+        for (View v : new View[]{group, captionHolder}) v.animate().alpha(alpha).setDuration(animate ? 3000 : 0).start();
     }
 
     private int u(float px) { return Math.round(px * unit); }
@@ -184,12 +205,14 @@ final class AmbientView extends FrameLayout {
         return lp;
     }
 
-    private TextView sep(Context c) {
-        TextView s = new TextView(c);
-        style(s, 24, "sans-serif", 0x59FFFFFF);
-        s.setText("·");
-        s.setPadding(u(18), 0, u(18), 0);
-        return s;
+    /** Une rangée sous la ligne : un texte à gauche, un autre au bout. */
+    private LinearLayout under(Context c, int top) {
+        LinearLayout l = new LinearLayout(c);
+        l.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = u(top);
+        group.addView(l, lp);
+        return l;
     }
 
     void setCaption(final WallItem item) {
@@ -217,12 +240,15 @@ final class AmbientView extends FrameLayout {
         h.removeCallbacksAndMessages(null);
     }
 
-    /** « ↑ 7:58  ↓ 17:12  ·  Premier croissant » : soleil et Lune calculés sur la TV. */
+    /** La ligne avance avec le soleil, calculé sur la TV ; la nuit, la phase de la Lune s'ajoute. */
     private void refreshSky() {
         java.util.Calendar now = java.util.Calendar.getInstance();
-        sky.setText("↑ " + Sky.hhmm(Sky.sunrise(now)) + "   ↓ " + Sky.hhmm(Sky.sunset(now))
-                + "   ·   " + Sky.moonPhase(System.currentTimeMillis()));
-        if (active) h.postDelayed(new Runnable() { @Override public void run() { if (active) refreshSky(); } }, 30 * 60_000);
+        int rise = Sky.sunrise(now), set = Sky.sunset(now), m = now.get(java.util.Calendar.HOUR_OF_DAY) * 60 + now.get(java.util.Calendar.MINUTE);
+        float part = Sky.course(m, rise, set);
+        boolean day = Sky.isDay(m, rise, set);
+        light.animate().scaleX(Math.max(0f, part)).setDuration(1200).setInterpolator(Motion.EASE).start();
+        sky.setText(part < 0 ? "" : day ? "↓ " + Sky.hhmm(set) : "↑ " + Sky.hhmm(rise));
+        moon.setText(day ? "" : Sky.moonPhase(System.currentTimeMillis()));
     }
 
     private void refreshWeather() {
@@ -236,8 +262,6 @@ final class AmbientView extends FrameLayout {
                         @Override public void onWeather(String t) { if (!TextUtils.isEmpty(t)) weather.setText(today + "   ·   " + t); }
                     });
                 }
-                weather.setVisibility(has ? VISIBLE : GONE);
-                sepWeather.setVisibility(has ? VISIBLE : GONE);
             }
         });
         if (active) h.postDelayed(new Runnable() { @Override public void run() { if (active) refreshWeather(); } }, 15 * 60_000);
@@ -247,7 +271,9 @@ final class AmbientView extends FrameLayout {
     private final Runnable drift = new Runnable() {
         @Override public void run() {
             float dx = (rnd.nextFloat() - 0.5f) * u(40), dy = (rnd.nextFloat() - 0.5f) * u(24);
-            bar.animate().translationX(dx).translationY(dy).setDuration(8000).start();
+            group.animate().translationX(dx).translationY(dy).setDuration(8000).start();
+            captionHolder.animate().translationX(dx).translationY(dy).setDuration(8000).start();
+            refreshSky();
             // l'horloge de nuit se déplace bien plus largement (protection de l'écran)
             nightClock.animate().translationX((rnd.nextFloat() - 0.5f) * u(520)).translationY((rnd.nextFloat() - 0.5f) * u(300)).setDuration(20_000).start();
             updateMood(true);

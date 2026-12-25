@@ -64,21 +64,23 @@ Bouton ✦ de l'accueil : de vraies vidéos en plein écran avec leur son — **
 
 ## Mode veille
 
-<img src="docs/captures/veille-reglages.jpg" width="49%" alt="Réglages › Mode veille"> <img src="docs/captures/mode-veille.jpg" width="49%" alt="Le mode veille : le fond et une seule ligne en bas">
+<img src="docs/captures/veille-reglages.jpg" width="49%" alt="Réglages › Mode veille"> <img src="docs/captures/mode-veille.jpg" width="49%" alt="Le mode veille : l'heure en grand sur la ligne du soleil">
 
-- Après 1 à 10 minutes sans activité (ou jamais) : le fond en plein écran et **une seule ligne** discrète — heure, date, météo, lever et coucher du soleil, phase de la Lune, légende de l'image. Elle bouge de quelques pixels chaque minute pour protéger l'écran.
+- Après 1 à 10 minutes sans activité (ou jamais) : le fond en plein écran et l'heure en très grand, posée sur **une ligne** qui avance du lever au coucher du soleil, puis du coucher au lever. Dessous, la date, la météo, le prochain lever ou coucher et la phase de la Lune. L'ensemble bouge de quelques pixels chaque minute pour protéger l'écran.
 - **Écran de nuit** (de 22 h, 23 h ou minuit jusqu'à 7 h) : presque noir, une grande horloge très douce.
 - Images au choix (comme l'accueil, paysages, espace, nature, photos…), et Lumen peut devenir l'**économiseur d'écran officiel** de la TV, par-dessus n'importe quelle appli.
 
 ## Le téléphone comme télécommande
 
-<img src="docs/captures/telephone.jpg" width="49%" alt="Le QR code pour piloter la TV depuis le téléphone"> <img src="docs/captures/telecommande.jpg" width="49%" alt="Réglages › Télécommande : relier les touches sans rôle">
+<img src="docs/captures/telephone.jpg" width="49%" alt="Le QR code pour piloter la TV depuis le téléphone"> <img src="docs/captures/page-telephone.jpg" width="49%" alt="La page du téléphone : Télécommande, Ouvrir, Régler">
 
-Réglages › Réglages depuis le téléphone affiche un **QR code** : scanné sur le même Wi-Fi, il ouvre une page avec cinq onglets — **TV** (pavé tactile, volume, lecture, écrire ou dicter dans la recherche, ouvrir une appli, une source HDMI, une ambiance), **Accueil** (ranger les favoris, verrouiller une appli), **Vidéos** (cocher les vidéos sur aperçus), **Envois** (tes photos et vidéos), **Plus** (tous les réglages, Home Assistant, stockage, sauvegarde, code PIN). Chaque nouveau téléphone doit être accepté sur la TV ; tout reste sur le réseau local, un seul téléphone à la fois.
+Réglages › Téléphone affiche un **QR code** : scanné sur le même Wi-Fi, il ouvre une page avec trois onglets — **Télécommande** (pavé tactile, volume, lecture, écrire ou dicter dans la recherche), **Ouvrir** (une appli, une source HDMI, une ambiance, Ciné-Match à deux) et **Régler** (tes photos et vidéos, les fonds, les favoris, les profils, Home Assistant, le stockage, la sauvegarde, le code PIN). Chaque nouveau téléphone doit être accepté sur la TV ; tout reste sur le réseau local, un seul téléphone à la fois.
 
 ## Maison (Home Assistant)
 
-Bouton Maison de l'accueil, une fois Home Assistant relié depuis le téléphone : lumières, prises, scènes, volets et lecteurs en tuiles de verre. Une lumière allumée éclaire sa tuile dans sa vraie couleur ; OK maintenu puis ◀ ▶ règle l'intensité ou la position ; un onglet par pièce. Les scènes favorites se lancent depuis l'accueil, et le mode **Cinéma** tamise les lumières quand un film démarre. Serrures et alarmes ne sont jamais pilotables depuis la TV.
+<img src="docs/captures/maison.jpg" width="49%" alt="Maison : chaque appareil sur sa ligne, dans la couleur de la lumière">
+
+Bouton Maison de l'accueil, une fois Home Assistant relié depuis le téléphone : lumières, prises, scènes, volets et lecteurs chacun sur sa ligne. La ligne d'une lumière allumée prend sa vraie couleur, aussi loin que son intensité ; OK maintenu puis ◀ ▶ règle l'intensité ou la position ; un onglet par pièce. Les scènes favorites se lancent depuis l'accueil, et le mode **Cinéma** tamise les lumières quand un film démarre. Serrures et alarmes ne sont jamais pilotables depuis la TV.
 
 ## Profils, enfants et code PIN
 
@@ -97,7 +99,6 @@ Tout est synchronisé : profils, favoris, applis masquées et verrouillées, fon
 ## Tous les réglages
 
 <img src="docs/captures/reglages.jpg" width="49%" alt="Les réglages : les rubriques"> <img src="docs/captures/accueil-et-applis.jpg" width="49%" alt="Réglages › Accueil et applis">
-<img src="docs/captures/vignettes.jpg" width="49%" alt="Réglages › Vignettes des applis"> <img src="docs/captures/sons.jpg" width="49%" alt="Réglages › Sons : jeu de sons et volume propres à Lumen">
 <img src="docs/captures/systeme.jpg" width="49%" alt="Réglages › Système : mises à jour, code PIN, sauvegarde, diagnostic">
 
 Bouton Réglages ou touche Menu. Les réglages à deux états ont un interrupteur ; ceux à plusieurs valeurs se changent avec ◀ ▶ sans quitter la ligne.
@@ -105,13 +106,13 @@ Bouton Réglages ou touche Menu. Les réglages à deux états ont un interrupteu
 | Rubrique | Ce qu'on y règle |
 |---|---|
 | **Fond d'écran** | Source, suivre l'heure de la journée, rythme de changement, Paysages Lumen (animés, météo, décors de saison), galerie, fonds vidéo, fond suivant, masquer un fond ; Avancé : 4K/HD, place pour les vidéos, thème et villes des vidéos, clé Pexels |
-| **Accueil et applis** | Bandeau d'accueil, horloge, estomper l'interface au repos, applis selon l'heure ; Boutons de l'accueil (un interrupteur par mot de la rangée Lumen : Notifications, Rechercher, Ambiances, Entrées, Maison, Profils, Toutes les applications, Paramètres de la TV, Sons, Réglages) ; Vignettes des applis (nom, icône et nom, bannières officielles ; verre teinté, lueur, couleurs accordées au fond) ; Reprendre (affiches, fond de l'épisode en cours) ; Lisibilité (langue, taille du texte, contraste renforcé) ; À l'affiche (clé TMDB, plateformes, tri, historique) ; applis masquées |
+| **Accueil et applis** | Bandeau d'accueil, horloge, estomper l'interface au repos, applis selon l'heure ; Boutons de l'accueil (un interrupteur par mot de la rangée Lumen : Notifications, Rechercher, Ambiances, Entrées, Maison, Profils, Toutes les applications, Paramètres de la TV, Sons, Réglages) ; Reprendre (affiches, fond de l'épisode en cours) ; Lisibilité (langue, taille du texte, contraste renforcé) ; À l'affiche (clé TMDB, plateformes, tri, historique) ; applis masquées |
 | **Mode veille** | Délai, images, écran de nuit, lancer le mode veille, ville pour la météo, économiseur d'écran de la TV |
 | **Ambiances** | Ouvrir, choisir les vidéos, son de la vidéo |
 | **Sons** | Sons de l'interface, jeu de sons (Cristal, Bois, Gouttes, Ouate), volume propre à Lumen, écouter |
 | **Notifications** | Afficher les notifications sur l'accueil, accès aux notifications, durée à l'écran (6, 10 ou 20 s), applis qui notifient (les couper une à une), dernières notifications, essayer |
 | **Profils** | Ajouter, renommer, image du profil, supprimer, profil enfant, profil au démarrage |
-| **Réglages depuis le téléphone** | QR code, accès du téléphone (complet ou télécommande seulement), télécommande dans les autres applis |
+| **Téléphone** | QR code, accès du téléphone (complet ou télécommande seulement), télécommande dans les autres applis |
 | **Télécommande** | Relier les touches sans rôle (Guide, Info, couleurs, chiffres…) à une fonction ou à une appli |
 | **Système** | Mises à jour (automatiques, nouveautés), stockage, code PIN, sauvegarde des réglages, autres TV (relier deux TV pour qu'elles restent identiques), assistant de premier démarrage, assistant d'installation, diagnostic (mesures à l'écran, journal d'erreurs, redémarrer Lumen), à propos, licences |
 

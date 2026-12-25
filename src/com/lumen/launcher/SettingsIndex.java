@@ -61,7 +61,7 @@ final class SettingsIndex {
             new Entry("Installation", S, INSTALL, "installation installer adb accueil par defaut google launcher desactiver commandes"),
             new Entry("Nouveautés de la version", S, MAJ, "nouveautes version changements quoi de neuf"),
             new Entry("Touches de la télécommande", S, TOUCHES, "telecommande touche touches bouton boutons relier raccourci guide info couleur chiffre"),
-            new Entry("Réglages depuis le téléphone", "Réglages", PHONE, "telephone qr code smartphone telecommande"),
+            new Entry("Relier un téléphone", "Réglages", PHONE, "telephone qr code smartphone telecommande"),
             new Entry("Maison", "Home Assistant", HOME, "maison home assistant lumieres scenes volets"),
             new Entry("À l'affiche", "Films et séries du moment", RECO, "affiche films series tendances populaire recommandations nouveautes top"),
             new Entry("Ciné-Match", "Trouver un film en quelques ◀ ▶, seul ou à deux", MATCH, "cine match cinematch tinder swipe coup de coeur choisir un film quoi regarder ce soir duo a deux"),

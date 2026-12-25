@@ -130,7 +130,7 @@ final class Onboarding {
     }
 
     private static void title(MainActivity a, LinearLayout col, String t, String sub) {
-        TextView title = a.text(48, "sans-serif-light", Palette.TEXT);
+        TextView title = a.text(84, "sans-serif-thin", Palette.TEXT);
         title.setText(t);
         title.setPadding(a.u(32), 0, a.u(32), a.u(10));
         col.addView(title);
@@ -224,7 +224,7 @@ final class Onboarding {
             }
         });
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.setMargins(a.u(32), 0, a.u(32), a.u(20));
+        lp.setMargins(0, 0, 0, a.u(20));
         col.addView(in, lp);
     }
 
@@ -379,7 +379,7 @@ final class Onboarding {
     // ------------------------------------------------------------------ 4. clés et services
 
     private static View keys(final MainActivity a, LinearLayout col) {
-        title(a, col, L.t("Clés et services"), L.t("Facultatif. Les clés se tapent bien mieux sur le téléphone : scanne ce code, puis onglet « Plus »."));
+        title(a, col, L.t("Clés et services"), L.t("Facultatif. Les clés se tapent bien mieux sur le téléphone : scanne ce code, puis onglet « Régler »."));
         String url = a.phone.connected() ? null : a.phone.start();
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.HORIZONTAL);
@@ -400,8 +400,8 @@ final class Onboarding {
         }
         TextView how = a.text(22, "sans-serif", Palette.TEXT_2);
         how.setText(url != null
-                ? L.t("Même Wi-Fi que la TV. Accepte le téléphone quand la TV le demande, puis dans « Plus » :\n• TMDB pour « À l'affiche » (films et séries du moment)\n• Pexels pour plus de vidéos de fond\n• Home Assistant pour les lumières de la maison\n") + url.replaceFirst("#.*$", "")
-                : a.phone.connected() ? L.t("Téléphone connecté : onglet « Plus » pour TMDB, Pexels et Home Assistant.") : L.t("Pas de connexion réseau : les clés pourront se régler plus tard depuis le téléphone."));
+                ? L.t("Même Wi-Fi que la TV. Accepte le téléphone quand la TV le demande, puis dans « Régler » :\n• TMDB pour « À l'affiche » (films et séries du moment)\n• Pexels pour plus de vidéos de fond\n• Home Assistant pour les lumières de la maison\n") + url.replaceFirst("#.*$", "")
+                : a.phone.connected() ? L.t("Téléphone connecté : onglet « Régler » pour TMDB, Pexels et Home Assistant.") : L.t("Pas de connexion réseau : les clés pourront se régler plus tard depuis le téléphone."));
         how.setLineSpacing(0, 1.25f);
         box.addView(how, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         col.addView(box);

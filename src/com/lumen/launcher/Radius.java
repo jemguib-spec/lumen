@@ -46,8 +46,6 @@ final class Radius {
     static final float ROW_GAP = 6;
     /** Marge des menus, réglages, Reprendre et À l'affiche autour de leurs lignes. */
     static final float PAD = 24;
-    /** Menus, réglages, Reprendre, À l'affiche : 24 + 24. */
-    static final float CARD = outer(ROW, PAD);
     /** Marge des fenêtres de saisie (ville, clé, prénom, code PIN, nouveautés). */
     static final float FORM_PAD = 40;
     /** Écart autour de chaque touche du code PIN ; la carte garde FORM_PAD jusqu'aux touches. */
@@ -64,18 +62,9 @@ final class Radius {
 
     // ---- À l'affiche
 
-    /** Marge haute et basse d'une ligne de titre ; l'affiche y est posée. */
+    /** Marge haute et basse d'une ligne de titre. */
     static final float POSTER_PAD = 12;
-    /** Affiche dans sa ligne : 24 − 12. */
-    static final float POSTER = inner(ROW, POSTER_PAD);
-
     // ---- vignettes avec un rond dans le coin
-
-    /** Tuile Maison : pastille ronde du pictogramme, en haut à gauche. */
-    static final float HA_ICON = 64;
-    static final float HA_INSET = 16;
-    /** Tuile Maison : 32 + 16. */
-    static final float HA_TILE = outer(HA_ICON / 2, HA_INSET);
 
     /** Vignette à cocher (fonds, vidéos) : coche ronde, en haut à droite. */
     static final float CHECK = 40;

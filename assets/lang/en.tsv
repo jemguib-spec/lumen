@@ -373,7 +373,7 @@ Redémarrage	Restarting
 Redémarrer Lumen	Restart Lumen
 Refuser	Refuse
 Regarder sur 	Watch on 
-Relie Lumen à ton Home Assistant depuis le téléphone :\nonglet Plus › Home Assistant (adresse et jeton).	Link Lumen to your Home Assistant from the phone:\nMore tab › Home Assistant (address and token).
+Relie Lumen à ton Home Assistant depuis le téléphone :\nonglet Régler › Maison (adresse et jeton).	Link Lumen to your Home Assistant from the phone:\nSettings tab › Home control (address and token).
 Renommer	Rename
 Reprendre	Resume
 Reprendre 	Resume 
@@ -393,7 +393,6 @@ Réessayer	Try again
 Réessayer le téléchargement	Retry the download
 Réglages	Settings
 Réglages d'À l'affiche	Now showing settings
-Réglages depuis le téléphone	Settings from the phone
 Saisir ma propre clé sur la TV	Enter my own key on the TV
 Saisissez-le une seconde fois	Enter it a second time
 Sans ordinateur : l'appli « Send Files to TV » permet d'installer Lumen, mais pas de désactiver l'accueil Google.	Without a computer: the “Send Files to TV” app can install Lumen, but cannot disable the Google home.
@@ -683,12 +682,12 @@ Copier ses réglages	Copy its settings
 Démarrer de zéro	Start from scratch
 En attente	Waiting
 Facultatif : sans prénom, le profil s'appelle « Principal ». Profils enfants et code PIN : Réglages › Profils, plus tard.	Optional: without a first name, the profile is called “Principal”. Kids' profiles and PIN code: Settings › Profiles, later.
-Facultatif. Les clés se tapent bien mieux sur le téléphone : scanne ce code, puis onglet « Plus ».	Optional. Keys are much easier to type on your phone: scan this code, then the “More” tab.
+Facultatif. Les clés se tapent bien mieux sur le téléphone : scanne ce code, puis onglet « Régler ».	Optional. Keys are much easier to type on your phone: scan this code, then the “Settings” tab.
 Faire de Lumen l'accueil de la TV	Make Lumen the TV's home screen
 L'assistant reste dans Réglages › Système	The assistant stays in Settings › System
 Les mots au-dessus de tes applis (▲) : garde ceux qui te servent.	The words above your apps (▲): keep the ones you use.
 Me synchroniser avec une autre TV du foyer	Sync with another TV at home
-Même Wi-Fi que la TV. Accepte le téléphone quand la TV le demande, puis dans « Plus » :\n• TMDB pour « À l'affiche » (films et séries du moment)\n• Pexels pour plus de vidéos de fond\n• Home Assistant pour les lumières de la maison\n	Same Wi-Fi as the TV. Accept the phone when the TV asks, then in “More”:\n• TMDB for “Now showing” (current films and series)\n• Pexels for more background videos\n• Home Assistant for the lights at home\n
+Même Wi-Fi que la TV. Accepte le téléphone quand la TV le demande, puis dans « Régler » :\n• TMDB pour « À l'affiche » (films et séries du moment)\n• Pexels pour plus de vidéos de fond\n• Home Assistant pour les lumières de la maison\n	Same Wi-Fi as the TV. Accept the phone when the TV asks, then in “Settings”:\n• TMDB for “Now showing” (current films and series)\n• Pexels for more background videos\n• Home Assistant for the lights at home\n
 Nombre maximal de profils atteint	Maximum number of profiles reached
 Où tu en es	Where you are
 Pas de clé	No key
@@ -710,7 +709,7 @@ Ton accueil	Your home screen
 Ton accueil est réglé. Appui long sur OK sur une appli pour l'ajouter aux favoris ou la déplacer.	Your home screen is set. Long-press OK on an app to add it to favourites or move it.
 Ton prénom	Your first name
 Ton prénom crée ton profil : tes favoris, ton fond et tes réglages. Chaque personne de la maison peut avoir le sien.	Your first name creates your profile: your favourites, wallpaper and settings. Everyone at home can have their own.
-Téléphone connecté : onglet « Plus » pour TMDB, Pexels et Home Assistant.	Phone connected: “More” tab for TMDB, Pexels and Home Assistant.
+Téléphone connecté : onglet « Régler » pour TMDB, Pexels et Home Assistant.	Phone connected: “Settings” tab for TMDB, Pexels and Home Assistant.
 Une autre personne	Another person
 À l'affiche (TMDB)	Now showing (TMDB)
 Étape 	Step 
@@ -949,13 +948,13 @@ Enfants	Kids
 Films et séries	Films and series
  coups de cœur !	 favourites!
  duel(s) restant(s)	 duel(s) left
-CE SOIR	TONIGHT
+Ce soir	Tonight
 Je cherche d'autres titres…	Looking for more titles…
 Je cherche des titres pour toi…	Looking for titles for you…
 Le duel	The duel
 Match ! 	Match! 
-NON	NO
-OUI ♥	YES ♥
+Non	No
+Oui ♥	Yes ♥
 On choisit celui de ce soir, en duel ?	Shall we pick tonight's one, in a duel?
 Pas de bande-annonce pour ce titre	No trailer for this title
 Pas sur tes applis	Not on your apps
@@ -994,8 +993,7 @@ Lumen te connaît	Lumen knows you
 Tu aimes : 	You like: 
 Moins : 	Less: 
 Parce que tu aimes : 	Because you like: 
-DÉJÀ VU	ALREADY SEEN
-DÉJÀ VU ♥	ALREADY SEEN ♥
+Déjà vu ♥	Seen it ♥
 Pas aimé	Didn't like it
 Bof	Meh
 Adoré	Loved it
@@ -1011,10 +1009,9 @@ Espagnol	Spanish
 Italien	Italian
 Allemand	German
  votes, appris sur la TV et jamais envoyés. OK sur un goût pour l'oublier.	 votes, learned on the TV and never sent. OK on a taste to forget it.
-ADORÉ ♥	LOVED IT ♥
+Adoré ♥	Loved it ♥
 Alors, 	So, 
 Appuie encore pour tout effacer	Press again to erase everything
-FAISONS CONNAISSANCE	GETTING TO KNOW YOU
 Faisons connaissance	Let's get to know you
 Goûts effacés : Lumen repart de zéro	Tastes erased: Lumen starts from scratch
 Je choisis des titres connus…	Picking well-known titles…
@@ -1028,8 +1025,6 @@ Noté, merci	Noted, thanks
 Nouvelle saison de 	New season of 
 OK : oublier ce goût     Retour : revenir	OK: forget this taste     Back: return
 Oublié : 	Forgotten: 
-PAS AIMÉ	DIDN'T LIKE
-PAS VU	NOT SEEN
 Pas encore assez de votes	Not enough votes yet
 Pas vu	Not seen
 Peu importe	Any
@@ -1072,7 +1067,7 @@ Autoriser l'accès	Allow access
 C'est l'heure de choisir !	Time to choose!
 Choisis pour moi	Choose for me
 Je cherche le meilleur titre pour toi…	Finding the best title for you…
-LE CHOIX DE LUMEN	LUMEN'S PICK
+Le choix de Lumen	Lumen's pick
 Rien à proposer pour l'instant · essaie une autre envie	Nothing to suggest for now · try another mood
 Ton film en 5 minutes : ◀ non, ▶ oui, ▼ déjà vu. Au 3ᵉ oui, le duel désigne celui de ce soir.	Your film in 5 minutes: ◀ no, ▶ yes, ▼ already seen. On the 3rd yes, the duel picks tonight's.
 on choisit bientôt	choosing soon
@@ -1085,3 +1080,5 @@ Télécommande, clavier et réglages depuis le téléphone, sans rien installer.
 partout	everywhere
 sur tes applis	on your apps
 sur 	on 
+Vise le code avec ton téléphone	Point your phone at the code
+Il devient la télécommande, sans rien installer. Même Wi-Fi que la TV.	It becomes the remote, with nothing to install. Same Wi-Fi as the TV.

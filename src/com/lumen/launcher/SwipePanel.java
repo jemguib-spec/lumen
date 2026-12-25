@@ -3,14 +3,12 @@
 package com.lumen.launcher;
 
 import android.graphics.Bitmap;
-import android.graphics.Outline;
 import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewOutlineProvider;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -351,7 +349,7 @@ final class SwipePanel {
             if (sc > top) { top = sc; best = k; }
         }
         Tmdb.Title t = pool.remove(best);
-        winner(t, L.t("LE CHOIX DE LUMEN"));
+        winner(t, L.t("Le choix de Lumen"));
     }
 
     /** Retour sur un écran à pastilles (Mes goûts, choix du partenaire) : revenir plutôt que tout fermer. */
@@ -474,20 +472,14 @@ final class SwipePanel {
         final ImageView poster = new ImageView(a);
         poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
         poster.setBackgroundColor(0x22FFFFFF);
-        final float r = a.u(Radius.CARD);
-        poster.setOutlineProvider(new ViewOutlineProvider() {
-            @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), r); }
-        });
-        poster.setClipToOutline(true);
-        poster.setElevation(a.u(30));
         card.addView(poster, new LinearLayout.LayoutParams(a.u(380), a.u(570)));
         LinearLayout info = new LinearLayout(a);
         info.setOrientation(LinearLayout.VERTICAL);
         TextView step = a.text(20, "sans-serif-medium", 0xFFFFB3C6);
-        step.setLetterSpacing(0.12f);
-        step.setText(L.t("FAISONS CONNAISSANCE") + "  ·  " + (calibAt + 1) + " / " + calib.size());
+        step.setText(L.t("Faisons connaissance") + "  ·  " + (calibAt + 1) + " / " + calib.size());
         info.addView(step);
-        TextView name = a.text(54, "sans-serif-light", Palette.TEXT);
+        TextView name = a.text(titlePx(t.name), "sans-serif-thin", Palette.TEXT);
+        name.setLineSpacing(0, 0.95f);
         name.setText(t.name);
         name.setMaxLines(2);
         name.setEllipsize(TextUtils.TruncateAt.END);
@@ -502,11 +494,10 @@ final class SwipePanel {
         q.setPadding(0, a.u(44), 0, a.u(22));
         info.addView(q);
         calibTiles = new ChoiceTiles(a, new ChoiceTiles.Item[]{
-                new ChoiceTiles.Item(Glyph.CROSS, L.t("Pas aimé"), "◀", ChoiceTiles.NO),
-                new ChoiceTiles.Item(Glyph.HIDE, L.t("Pas vu"), "▼", ChoiceTiles.MEH),
-                new ChoiceTiles.Item(Glyph.HEART, L.t("Adoré"), "▶", ChoiceTiles.YES)}, false, null);
+                new ChoiceTiles.Item(L.t("Pas aimé"), "◀"),
+                new ChoiceTiles.Item(L.t("Pas vu"), "▼"),
+                new ChoiceTiles.Item(L.t("Adoré"), "▶")}, null);
         LinearLayout.LayoutParams ctl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        ctl.leftMargin = -a.u(8); // la première tuile s'aligne sur le texte
         info.addView(calibTiles.row, ctl);
         LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(a.u(760), ViewGroup.LayoutParams.WRAP_CONTENT);
         il.leftMargin = a.u(64);
@@ -552,7 +543,7 @@ final class SwipePanel {
             a.prefs.setTaste(model);
         }
         Sounds.get(a).tick();
-        animateOut(r == 0 ? 0 : r, r > 0 ? L.t("ADORÉ ♥") : r < 0 ? L.t("PAS AIMÉ") : L.t("PAS VU"), r > 0 ? 0xFF2FA36B : r < 0 ? 0xFFE0534A : 0xFF59606B, new Runnable() {
+        animateOut(r == 0 ? 0 : r, r > 0 ? L.t("Adoré ♥") : r < 0 ? L.t("Pas aimé") : L.t("Pas vu"), new Runnable() {
             @Override public void run() {
                 if (calib == null) return;
                 calibAt++;
@@ -980,6 +971,9 @@ final class SwipePanel {
 
     // ------------------------------------------------------------------ carte
 
+    /** Le titre aussi grand que sa longueur le permet, sur deux lignes au plus. */
+    private static int titlePx(String name) { return name.length() <= 14 ? 112 : name.length() <= 28 ? 88 : 64; }
+
     private void showCard(final Tmdb.Title t) {
         stageBox.removeAllViews();
         LinearLayout card = new LinearLayout(a);
@@ -989,16 +983,11 @@ final class SwipePanel {
         final ImageView poster = new ImageView(a);
         poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
         poster.setBackgroundColor(0x22FFFFFF);
-        final float r = a.u(Radius.CARD);
-        poster.setOutlineProvider(new ViewOutlineProvider() {
-            @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), r); }
-        });
-        poster.setClipToOutline(true);
-        poster.setElevation(a.u(30));
         card.addView(poster, new LinearLayout.LayoutParams(a.u(420), a.u(630)));
         LinearLayout info = new LinearLayout(a);
         info.setOrientation(LinearLayout.VERTICAL);
-        TextView name = a.text(54, "sans-serif-light", Palette.TEXT);
+        TextView name = a.text(titlePx(t.name), "sans-serif-thin", Palette.TEXT);
+        name.setLineSpacing(0, 0.95f);
         name.setText(t.name);
         name.setMaxLines(2);
         name.setEllipsize(TextUtils.TruncateAt.END);
@@ -1145,34 +1134,22 @@ final class SwipePanel {
         box.setOrientation(LinearLayout.HORIZONTAL);
         box.setGravity(Gravity.CENTER_VERTICAL);
         box.setPadding(a.u(40), a.u(40), a.u(48), a.u(40));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(a.u(Radius.CARD));
-        bg.setColor(0xF2101620);
-        bg.setStroke(Math.max(1, a.u(2)), 0x804C8DFF);
-        box.setBackground(bg);
-        box.setElevation(a.u(40));
         box.setClipChildren(false);
         final ImageView poster = new ImageView(a);
         poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
         poster.setBackgroundColor(0x22FFFFFF);
-        final float r = a.u(Radius.POSTER);
-        poster.setOutlineProvider(new ViewOutlineProvider() {
-            @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), r); }
-        });
-        poster.setClipToOutline(true);
         box.addView(poster, new LinearLayout.LayoutParams(a.u(170), a.u(255)));
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setClipChildren(false);
-        TextView stamp = stamp(L.t("DÉJÀ VU"), SEEN);
-        stamp.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, a.u(20));
-        stamp.setPadding(a.u(16), a.u(6), a.u(16), a.u(7));
-        col.addView(stamp, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        TextView q = a.text(38, "sans-serif-light", Palette.TEXT);
+        TextView seen = a.text(24, "sans-serif", Palette.TEXT_2);
+        seen.setText(L.t("Déjà vu"));
+        col.addView(seen);
+        TextView q = a.text(64, "sans-serif-thin", Palette.TEXT);
         q.setText(L.t("Tu as aimé ") + t.name + " ?");
         q.setMaxLines(2);
         q.setEllipsize(TextUtils.TruncateAt.END);
-        q.setMaxWidth(a.u(640));
+        q.setMaxWidth(a.u(900));
         q.setPadding(0, a.u(16), 0, a.u(6));
         col.addView(q);
         TextView s = a.text(20, "sans-serif", Palette.TEXT_2);
@@ -1181,11 +1158,10 @@ final class SwipePanel {
         s.setPadding(0, 0, 0, a.u(24));
         col.addView(s);
         seenTiles = new ChoiceTiles(a, new ChoiceTiles.Item[]{
-                new ChoiceTiles.Item(Glyph.CROSS, L.t("Pas aimé"), "◀", ChoiceTiles.NO),
-                new ChoiceTiles.Item(Glyph.MINUS, L.t("Bof"), "▼", ChoiceTiles.MEH),
-                new ChoiceTiles.Item(Glyph.HEART, L.t("Adoré"), "▶", ChoiceTiles.YES)}, false, null);
+                new ChoiceTiles.Item(L.t("Pas aimé"), "◀"),
+                new ChoiceTiles.Item(L.t("Bof"), "▼"),
+                new ChoiceTiles.Item(L.t("Adoré"), "▶")}, null);
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        tl.leftMargin = -a.u(8); // la première tuile s'aligne sur le texte
         col.addView(seenTiles.row, tl);
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         cl.leftMargin = a.u(36);
@@ -1195,7 +1171,7 @@ final class SwipePanel {
         box.setScaleX(0.92f);
         box.setScaleY(0.92f);
         box.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(240).setInterpolator(new DecelerateInterpolator(2f)).start();
-        stage.animate().alpha(0.2f).setDuration(240).start();
+        stage.animate().alpha(0f).setDuration(240).start();
         seenAsk = box;
         hint.setText(L.t("Retour : revenir à la carte"));
         img.execute(new Runnable() {
@@ -1207,7 +1183,6 @@ final class SwipePanel {
     }
 
     private ChoiceTiles seenTiles, calibTiles;
-    private static final int SEEN = 0xFF4C8DFF;
 
     /** Réponse aux touches : la tuile s'allume, puis la réponse s'applique. */
     private void answer(ChoiceTiles tiles, int index, Runnable then) {
@@ -1235,7 +1210,7 @@ final class SwipePanel {
         else if (r < 0) model.rate(tr, TasteModel.DISLIKED);
         if (r != 0) a.prefs.setTaste(model);
         Sounds.get(a).tick();
-        animateOut(0, r > 0 ? L.t("DÉJÀ VU ♥") : L.t("DÉJÀ VU"), SEEN, new Runnable() { @Override public void run() { next(); } });
+        animateOut(0, r > 0 ? L.t("Déjà vu ♥") : L.t("Déjà vu"), new Runnable() { @Override public void run() { next(); } });
     }
 
     private void addTo(String which, String id) {
@@ -1248,29 +1223,25 @@ final class SwipePanel {
     }
 
     private void animateOut(boolean right, final Runnable then) {
-        animateOut(right ? 1 : -1, right ? L.t("OUI ♥") : L.t("NON"), right ? 0xFF2FA36B : 0xFFE0534A, then);
+        animateOut(right ? 1 : -1, right ? L.t("Oui ♥") : L.t("Non"), then);
     }
 
-    private TextView stamp(String text, int color) {
-        TextView stamp = a.text(40, "sans-serif-medium", 0xFFFFFFFF);
+    /** La réponse, en un grand mot. */
+    private TextView stamp(String text) {
+        TextView stamp = a.text(150, "sans-serif-thin", 0xFFFFFFFF);
         stamp.setText(text);
-        stamp.setPadding(a.u(26), a.u(10), a.u(26), a.u(12));
-        GradientDrawable sb = new GradientDrawable();
-        sb.setCornerRadius(a.u(Radius.PILL));
-        sb.setColor(color);
-        stamp.setBackground(sb);
+        stamp.setShadowLayer(a.u(24), 0, 0, 0xB3000000);
         return stamp;
     }
 
-    /** La carte part à gauche (dir -1, non), à droite (1, oui) ou vers le bas (0, déjà vu), avec son tampon. */
-    private void animateOut(int dir, String text, int color, final Runnable then) {
+    /** La carte part à gauche (dir -1, non), à droite (1, oui) ou vers le bas (0, déjà vu), et sa réponse s'écrit en grand. */
+    private void animateOut(int dir, String text, final Runnable then) {
         if (stage == null) { then.run(); return; }
         busyAnim = true;
         final View s = stage;
-        TextView stamp = stamp(text, color);
+        TextView stamp = stamp(text);
         FrameLayout.LayoutParams stl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
         stageBox.addView(stamp, stl);
-        stamp.setRotation(dir * -8);
         s.animate().translationX(dir * a.u(1400)).translationY(dir == 0 ? a.u(900) : 0).rotation(dir * 10).alpha(0f).setDuration(240)
                 .setInterpolator(new android.view.animation.AccelerateInterpolator(1.4f)).withEndAction(new Runnable() {
                     @Override public void run() { busyAnim = false; then.run(); }
@@ -1359,16 +1330,15 @@ final class SwipePanel {
         c.setFocusable(true);
         c.setClickable(true);
         c.setSoundEffectsEnabled(false);
+        c.setPadding(0, 0, 0, a.u(18));
+        final LineBg line = new LineBg(a, c);
+        c.setBackground(line);
+        Lit.noHighlight(c);
         final ImageView p = new ImageView(a);
         p.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        final float r = a.u(Radius.CARD);
-        p.setOutlineProvider(new ViewOutlineProvider() {
-            @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), r); }
-        });
-        p.setClipToOutline(true);
         p.setBackgroundColor(0x22FFFFFF);
         c.addView(p, new LinearLayout.LayoutParams(a.u(360), a.u(540)));
-        TextView n = a.text(28, "sans-serif-light", Palette.TEXT);
+        TextView n = a.text(36, "sans-serif-light", Palette.TEXT);
         n.setText(t.name);
         n.setMaxLines(2);
         n.setGravity(Gravity.CENTER);
@@ -1384,7 +1354,7 @@ final class SwipePanel {
             @Override public void onFocusChange(View v, boolean f) {
                 if (f) Sounds.get(a).tick();
                 c.animate().scaleX(f ? 1.07f : 0.94f).scaleY(f ? 1.07f : 0.94f).alpha(f ? 1f : 0.7f).setDuration(Motion.FAST).start();
-                p.setForeground(f ? CheckCell.ring(a, r) : null);
+                line.set(false, f);
             }
         });
         c.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { Sounds.get(a).tock(); pick.run(); } });
@@ -1395,7 +1365,7 @@ final class SwipePanel {
         return c;
     }
 
-    private void winner(final Tmdb.Title t) { winner(t, L.t("CE SOIR")); }
+    private void winner(final Tmdb.Title t) { winner(t, L.t("Ce soir")); }
 
     /** Le titre de ce soir (gagnant du duel, ou « le choix de Lumen ») : Regarder en un appui. */
     private void winner(final Tmdb.Title t, String header) {
@@ -1407,19 +1377,16 @@ final class SwipePanel {
         box.setGravity(Gravity.CENTER_HORIZONTAL);
         TextView h = a.text(26, "sans-serif-medium", Palette.TEXT_2);
         h.setText(header);
-        h.setLetterSpacing(0.2f);
+        h.setGravity(Gravity.CENTER);
         box.addView(h);
         final ImageView p = new ImageView(a);
         p.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        final float r = a.u(Radius.CARD);
-        p.setOutlineProvider(new ViewOutlineProvider() {
-            @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), r); }
-        });
-        p.setClipToOutline(true);
         LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(a.u(320), a.u(480));
         pl.topMargin = a.u(16);
         box.addView(p, pl);
-        TextView n = a.text(40, "sans-serif-light", Palette.TEXT);
+        TextView n = a.text(88, "sans-serif-thin", Palette.TEXT);
+        n.setMaxLines(1);
+        n.setEllipsize(TextUtils.TruncateAt.END);
         n.setText(t.name);
         n.setGravity(Gravity.CENTER);
         n.setPadding(0, a.u(18), 0, a.u(24));
@@ -1440,7 +1407,8 @@ final class SwipePanel {
             @Override public void run() { setDuel(false); liked.clear(); updateCount(); hint.setText(L.t("◀ Non     ▶ Oui     ▼ Déjà vu     ▲ Bande-annonce     OK On regarde ça")); stageKeys.requestFocus(); next(); }
         });
         box.addView(row);
-        stageBox.addView(box, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        // largeur fixe : sinon la colonne prend celle de l'affiche et coupe le titre et les boutons
+        stageBox.addView(box, new FrameLayout.LayoutParams(a.u(1696), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
         hint.setText("");
         go.requestFocus();
         img.execute(new Runnable() {

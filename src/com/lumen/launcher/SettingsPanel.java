@@ -874,7 +874,7 @@ final class SettingsPanel {
                     }
                 }), a.rowLp());
                 col.addView(a.listRow(L.t("Sauvegarde des réglages"), new MainActivity.Value() {
-                    @Override public String get() { return "Téléphone › Plus"; }
+                    @Override public String get() { return "Sur le téléphone › Régler"; }
                 }, new View.OnClickListener() {
                     @Override public void onClick(View v) { PhonePanel.openPhonePanel(a); }
                 }), a.rowLp());

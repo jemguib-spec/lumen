@@ -80,7 +80,7 @@ final class PhoneServer {
         void onPhoneConnected(boolean connected);
         /** Touche de la télécommande du téléphone ; renvoie la réponse JSON. */
         String phoneKey(String key);
-        /** Le téléphone a changé de nom (page « Plus »). */
+        /** Le téléphone a changé de nom (page « Régler »). */
         void onPhoneName(String name);
         /** Home Assistant vient d'être relié : le bouton « Maison » apparaît. */
         void onHaLinked();
@@ -674,6 +674,10 @@ final class PhoneServer {
                 JSONObject tv = new JSONObject();
                 int[] amb = host.ambianceState();
                 tv.put("home", host.onTvHome());
+                if (!host.onTvHome() && !pr.recents().isEmpty()) { // la dernière appli ouverte depuis Lumen
+                    AppRepo.App last = host.repo().get(pr.recents().get(0)[0]);
+                    if (last != null && pr.appAllowed(last.key)) tv.put("app", last.label);
+                }
                 tv.put("veille", host.veilleOn());
                 tv.put("ambiance", amb[0]);
                 tv.put("timer", amb[1]);

@@ -657,7 +657,7 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
                 showNotice(L.t("Lumen a redémarré en mode sans échec après des erreurs"));
             }
             // trois conseils, un par démarrage, puis plus rien
-            h.postDelayed(new Runnable() { @Override public void run() { if (!isFinishing() && overlay == null && !appsOpen) Tips.showNext(MainActivity.this); } }, 4000);
+            h.postDelayed(new Runnable() { @Override public void run() { if (!isFinishing() && overlay == null && !appsOpen && !ambientOn) Tips.showNext(MainActivity.this); } }, 4000);
             // installation neuve : l'assistant du premier démarrage (jusqu'au bout ou « Plus tard ») ;
             // puis, si Lumen n'est pas l'écran d'accueil, l'assistant d'installation (une fois)
             h.postDelayed(new Runnable() { @Override public void run() {

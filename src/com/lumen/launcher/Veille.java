@@ -63,6 +63,8 @@ final class Veille {
 
     void exitAmbient(boolean animate) {
         a.ambientOn = false;
+        a.notice.animate().cancel();
+        a.notice.setAlpha(0f); // l'horloge de l'accueil reprend cette place
         if (animate) Sounds.get(a).wake(); // léger fondu sonore au réveil
         a.idle = false;
         a.ambient.stop();
