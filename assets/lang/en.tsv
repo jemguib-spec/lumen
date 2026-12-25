@@ -1103,3 +1103,9 @@ Ville de la météo : Réglages › Fonds et veille › Mode veille › Météo	
 une fois relié	once connected
 À changer quand tu veux dans Réglages › Système › Télécommande.	Change it anytime in Settings › System › Remote.
 ‹  Avancé	‹  Advanced
+La TV a refusé d'activer « Lumen télécommande »	The TV refused to turn on “Lumen remote”
+Si l'interrupteur revient tout seul sur Non : Android bloque ce service pour les applis installées hors du Play Store. À débloquer depuis un ordinateur du même Wi-Fi (débogage USB activé sur la TV), puis active-le à nouveau :	If the switch goes back to Off by itself: Android blocks this service for apps installed outside the Play Store. Unblock it from a computer on the same Wi-Fi (USB debugging turned on on the TV), then turn it on again:
+Rien ne se passe ?	Nothing happens?
+La TV garde ce bouton	The TV keeps this button
+Active d'abord « Boutons de la télécommande partout », puis recommence	First turn on “Remote buttons everywhere”, then try again
+Si rien ne se passe, la TV ne transmet ce bouton à aucune appli.	If nothing happens, the TV does not pass this button to any app.
