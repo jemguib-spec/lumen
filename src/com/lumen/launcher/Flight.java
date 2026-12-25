@@ -37,6 +37,7 @@ final class Flight {
         perch = post * step;
         this.postX = postX; this.postZ = postZ; this.lake = lake; this.homeX = homeX; this.homeZ = homeZ;
         postY = lake + 2.3f;
+        mesh = new float[room()];
         lap = LAND + PAUSE + (length / SPEED - BRAKE / 2 - LAND + BRAKE + LEAVE / 2);
     }
 
@@ -172,49 +173,54 @@ final class Flight {
 
     /** Sommets (position, normale, couleur : 10 nombres) et triangles ; les triangles ne changent jamais. */
     static final int STRIDE = 10;
-    private static final int[] FINE = {20, 12, 14, 4}, PLAIN = {10, 6, 8, 2};      // corps (long, tour), ailes (long, large)
-    final float[] mesh = new float[(count(FINE) + (BIRDS - 1) * count(PLAIN)) * STRIDE];
+    float[] mesh;
     /** Nombres écrits dans mesh. */
     int size;
-    private final float[] g = new float[21 * 13 * 3];
+    private final float[] g = new float[31 * 17 * 3], ink = new float[31 * 17 * 4];
+    /** Les nappes d'un oiseau, dans l'ordre où draw() les écrit : notées une fois, pour en tirer les triangles. */
+    private java.util.List<int[]> notes;
 
-    private static int count(int[] d) { return (d[0] + 1) * (d[1] + 1) + 25 + 2 * (d[2] + 1) * (d[3] + 1) + 8; }
+    /** Seulement pour compter : un oiseau qui ne vole pas. */
+    private Flight() { way = null; n = 0; step = 0; length = 0; perch = 0; postX = 0; postY = 0; postZ = 0; lake = 0; homeX = 0; homeZ = 0; lap = 0; }
+
+    private static int room() { int k = 0; for (int[] s : SHEETS) k += (s[0] + 1) * (s[1] + 1); return k * STRIDE; }
 
     /** Les triangles de toute la troupe, dans l'ordre où at() écrit les sommets. */
     static short[] triangles() {
-        java.util.ArrayList<Short> o = new java.util.ArrayList<>();
-        int base = 0;
-        for (int b = 0; b < BIRDS; b++) {
-            int[] d = b == 0 ? FINE : PLAIN;
-            int[][] grids = {{d[0], d[1]}, {4, 4}, {d[2], d[3]}, {d[2], d[3]}, {1, 1}, {1, 1}};
-            for (int[] s : grids) {
-                for (int i = 0; i < s[0]; i++) for (int j = 0; j < s[1]; j++) {
-                    int a = base + i * (s[1] + 1) + j, c = a + s[1] + 1;
-                    for (int v : new int[]{a, c, c + 1, a, c + 1, a + 1}) o.add((short) v);
-                }
-                base += (s[0] + 1) * (s[1] + 1);
+        int k = 0, base = 0;
+        for (int[] s : SHEETS) k += s[0] * s[1] * 6;
+        short[] r = new short[k];
+        k = 0;
+        for (int[] s : SHEETS) {
+            for (int i = 0; i < s[0]; i++) for (int j = 0; j < s[1]; j++) {
+                int a = base + i * (s[1] + 1) + j, c = a + s[1] + 1;
+                for (int v : new int[]{a, c, c + 1, a, c + 1, a + 1}) r[k++] = (short) v;
             }
+            base += (s[0] + 1) * (s[1] + 1);
         }
-        short[] r = new short[o.size()];
-        for (int i = 0; i < r.length; i++) r[i] = o.get(i);
         return r;
     }
 
-    private static final float[][] BODY = {{.31f, .004f}, {.285f, .018f}, {.255f, .042f}, {.215f, .056f}, {.17f, .056f}, {.11f, .075f}, {.02f, .098f}, {-.09f, .092f}, {-.19f, .060f}, {-.28f, .030f}, {-.34f, .012f}};
-    private static final float[] WHITE = {.62f, .63f, .66f, .6f}, GREY = {.20f, .22f, .26f, .8f}, BLACK = {.015f, .015f, .02f, .8f}, BEAK = {.75f, .28f, .03f, .6f};
-    private final float[] fw = new float[3], rt = new float[3], up = new float[3];
+    /** Le corps : place le long de l'oiseau, rayon. */
+    private static final float[][] BODY = {{.236f, .003f}, {.230f, .018f}, {.215f, .032f}, {.190f, .042f}, {.160f, .0455f}, {.130f, .045f}, {.095f, .054f}, {.045f, .078f}, {-.015f, .093f}, {-.08f, .092f}, {-.15f, .076f}, {-.22f, .052f}, {-.30f, .027f}, {-.35f, .008f}};
+    private static final float[] WHITE = {.62f, .63f, .65f, .6f}, GREY = {.150f, .168f, .198f, .8f}, BLACK = {.014f, .014f, .018f, .8f}, BEAK = {.66f, .43f, .07f, .3f}, SPOT = {.55f, .07f, .03f, .3f}, FOOT = {.60f, .33f, .17f, .3f}, IRIS = {.60f, .50f, .17f, .3f};
+    private final float[] fw = new float[3], rt = new float[3], up = new float[3], bone = new float[3], rest = new float[3], root = new float[3];
     private float ox, oy, oz, scale;
+    private boolean dark;
 
-    /** Un point du corps de l'oiseau (droite, haut, avant) dans le monde. */
-    private void put(int k, float x, float y, float z) {
+    /** Un point de l'oiseau (droite, haut, avant) dans le monde, et sa couleur, plus ou moins claire. */
+    private void put(int k, float x, float y, float z, float[] c, float light) {
         x *= scale; y *= scale; z *= scale;
         g[k * 3] = ox + rt[0] * x + up[0] * y + fw[0] * z;
         g[k * 3 + 1] = oy + rt[1] * x + up[1] * y + fw[1] * z;
         g[k * 3 + 2] = oz + rt[2] * x + up[2] * y + fw[2] * z;
+        if (dark) c = BLACK;
+        ink[k * 4] = c[0] * light; ink[k * 4 + 1] = c[1] * light; ink[k * 4 + 2] = c[2] * light; ink[k * 4 + 3] = c[3];
     }
 
-    /** Écrit une nappe de (m+1) x (w+1) points déjà posés dans g : normales tirées des voisins, couleur par rangée. */
-    private void sheet(int m, int w, int part) {
+    /** Écrit une nappe de (m+1) x (w+1) points déjà posés dans g : normales tirées des voisins. */
+    private void sheet(int m, int w) {
+        if (notes != null) notes.add(new int[]{m, w});
         for (int i = 0; i <= m; i++) for (int j = 0; j <= w; j++) {
             int a = (Math.min(m, i + 1) * (w + 1) + j) * 3, b = (Math.max(0, i - 1) * (w + 1) + j) * 3, c = (i * (w + 1) + Math.min(w, j + 1)) * 3, d = (i * (w + 1) + Math.max(0, j - 1)) * 3, k = (i * (w + 1) + j) * 3;
             float x1 = g[a] - g[b], y1 = g[a + 1] - g[b + 1], z1 = g[a + 2] - g[b + 2], x2 = g[c] - g[d], y2 = g[c + 1] - g[d + 1], z2 = g[c + 2] - g[d + 2];
@@ -222,61 +228,148 @@ final class Flight {
             if (l < 1e-12f) { nx = 0; ny = 1; nz = 0; l = 1; }
             mesh[size++] = g[k]; mesh[size++] = g[k + 1]; mesh[size++] = g[k + 2];
             mesh[size++] = nx / l; mesh[size++] = ny / l; mesh[size++] = nz / l;
-            float u = i / (float) m;
-            float[] col = bats && part != 9 && scale < .7f ? BLACK : part == 0 ? (u < .10f ? BEAK : WHITE) : part == 1 ? WHITE : part == 2 ? (u > .84f ? BLACK : j == w ? WHITE : GREY) : BEAK;
-            mesh[size++] = col[0]; mesh[size++] = col[1]; mesh[size++] = col[2]; mesh[size++] = col[3];
+            k = k / 3 * 4;
+            mesh[size++] = ink[k]; mesh[size++] = ink[k + 1]; mesh[size++] = ink[k + 2]; mesh[size++] = ink[k + 3];
         }
+    }
+
+    // l'instant du battement, commun aux deux ailes
+    private float c1, s1, c2, s2, sweep, twist, lag, fold, crane, yaw;
+
+    /** Un point de la tête ou du cou, qui se dresse quand l'oiseau est posé et tourne de côté et d'autre. */
+    private void head(int k, float x, float y, float z, float[] c, float light) {
+        float hd = smooth(.085f, .175f, z), dz = z - hd * fold * .075f - .11f, co = cos(hd * yaw), si = sin(hd * yaw);
+        put(k, x * co + dz * si, y + hd * crane, .11f + dz * co - x * si, c, light);
+    }
+
+    /** Un point de l'os de l'aile à la distance s de l'épaule : bras, poignet, main. */
+    private void bone(float s) {
+        if (s < .27f) { bone[0] = s * c1; bone[1] = s * s1; bone[2] = .060f * s / .27f; }
+        else { float y = s - .27f; bone[0] = .27f * c1 + y * c2; bone[1] = .27f * s1 + y * s2; bone[2] = .060f - y * sweep * .8f; }
+        bone[0] += .045f; bone[1] += .050f; bone[2] += .065f;
+    }
+
+    /**
+     * Une plume : sa tige part de root, dans le plan de l'aile, tournée de angle (0 : vers l'arrière, 90° : vers le bout) ;
+     * repliée, elle part de rest et file vers la queue. tip et tone : la couleur de son bout et de son corps.
+     */
+    private void feather(int side, int m, float angle, float len, float wide, float bend, float in, float drop, float[] tone, float[] tip, float from, boolean mirror) {
+        float sa = sin(angle), ca = cos(angle);
+        for (int i = 0; i <= m; i++) {
+            float t = i / (float) m, w = wide * (t < .75f ? .62f + .5f * t : 1.0f * (float) Math.sqrt(Math.max(.02f, 1 - (t - .75f) * (t - .75f) * 15)));
+            for (int j = 0; j < 3; j++) {
+                float e = (j - 1) * w, r = t * len, o = sa * r + ca * e, k = ca * r - sa * e, lift = bend * len * t * t - Math.abs(j - 1) * .0035f + (j == 0 ? -.0015f : 0);
+                float x = root[0] + c2 * o - s2 * lift, y = root[1] + s2 * o + c2 * lift + k * twist, z = root[2] - k;
+                float fx = rest[0] - in * t * t + (j - 1) * .004f, fy = rest[1] - drop * t + e * .9f, fz = rest[2] - r * .92f;
+                boolean end = t >= from;
+                put(i * 3 + j, side * mix(x, fx, fold), mix(y, fy, fold), mix(z, fz, fold), mirror && t > .99f ? WHITE : end ? tip : tone, (j == 0 ? .74f : j == 1 ? 1.06f : .95f));
+            }
+        }
+        sheet(m, 2);
     }
 
     /**
      * p : place ; f : direction du vol ; bank : inclinaison ; ph et amp : battement ; fold : ailes repliées (posée) ;
-     * pitch : cabré ; head : tête tournée.
+     * pitch : cabré ; look : tête tournée. fine : tous ses détails.
      */
-    private void draw(float[] p, float fx, float fy, float fz, float bank, float ph, float amp, float fold, float sc, float pitch, float head, boolean fine) {
-        int[] d = fine ? FINE : PLAIN;
-        ox = p[0]; oy = p[1]; oz = p[2]; scale = sc;
+    private void draw(float[] p, float fx, float fy, float fz, float bank, float ph, float amp, float fold, float sc, float pitch, float look, boolean fine) {
+        ox = p[0]; oy = p[1]; oz = p[2]; scale = sc; dark = bats && sc < .7f; this.fold = fold; yaw = look; crane = .115f * fold + .018f;
         fw[0] = fx; fw[1] = fy; fw[2] = fz; norm(fw);
         rt[0] = -fw[2]; rt[1] = 0; rt[2] = fw[0]; norm(rt);
         cross(rt, fw, up);
         turn(fw, up, pitch);          // cabré : l'avant se lève
         turn(rt, up, bank);           // penché dans le virage
-        for (int i = 0; i <= d[0]; i++) for (int j = 0; j <= d[1]; j++) {
-            float x = i / (float) d[0] * (BODY.length - 1);
+        int m = fine ? 30 : 13, w = fine ? 16 : 8;
+        for (int i = 0; i <= m; i++) for (int j = 0; j <= w; j++) {
+            float x = i / (float) m * (BODY.length - 1);
             int k = Math.min(BODY.length - 2, (int) x);
-            float z = mix(BODY[k][0], BODY[k + 1][0], x - k), r = mix(BODY[k][1], BODY[k + 1][1], x - k), an = (float) (j * 2 * Math.PI / d[1]);
-            float hd = smooth(.09f, .22f, z), lift = hd * (.125f * fold + .02f) - .02f * smooth(-.1f, -.3f, z) * fold;
-            float bx = cos(an) * r * (z < -.2f ? 1.5f : .95f), by = sin(an) * r * (z < -.25f ? .5f : 1), dz = z - hd * fold * .075f - .13f, c = cos(hd * head), s = sin(hd * head);
-            put(i * (d[1] + 1) + j, bx * c + dz * s, by + lift, .13f + dz * c - bx * s);
+            float[] a = BODY[Math.max(0, k - 1)], b = BODY[k], c = BODY[k + 1], d = BODY[Math.min(BODY.length - 1, k + 2)];
+            float t = x - k, z = mix(b[0], c[0], t), r = .5f * (2 * b[1] + (c[1] - a[1]) * t + (2 * a[1] - 5 * b[1] + 4 * c[1] - d[1]) * t * t + (3 * b[1] - a[1] - 3 * c[1] + d[1]) * t * t * t), an = (float) (j * 2 * Math.PI / w), ca = cos(an), sa = sin(an);
+            float slim = .87f + .13f * fold, bx = ca * r * slim * (z < -.2f ? 1.35f : .94f), by = sa * r * slim * (z < -.25f ? .55f : 1) - .02f * smooth(-.1f, -.3f, z) * fold;
+            // le dos gris commence derrière la nuque ; ailleurs, un duvet blanc à peine nuancé
+            float back = smooth(.25f, .55f, sa) * smooth(.085f, .03f, z) * smooth(-.235f, -.17f, z), down = 1 + .05f * sin(i * 2.4 + j * 1.7) * (fine ? 1 : 0);
+            head(i * (w + 1) + j, bx, by, z, WHITE, down);
+            if (back > 0 && !dark) for (int e = 0; e < 4; e++) { int o = (i * (w + 1) + j) * 4 + e; ink[o] = mix(ink[o], GREY[e] * (e < 3 ? down : 1), back); }
         }
-        sheet(d[0], d[1], 0);
-        for (int i = 0; i <= 4; i++) for (int j = 0; j <= 4; j++) { // la queue, en éventail
-            float a = i / 4f, b = j / 4f - .5f;
-            put(i * 5 + j, b * mix(.05f, .20f * (1 - .55f * fold), a), .012f - .03f * a * fold - .03f * a * b * b, mix(-.24f, -.44f, a) + .05f * Math.abs(b) * a);
-        }
-        sheet(4, 4, 1);
-        // l'épaule mène, le bout de l'aile suit avec retard ; l'aile se replie un peu en remontant
-        float beat = sin(ph) * amp, late = sin(ph - .95) * amp, th1 = mix(beat * .75f + .10f, -.35f, fold), th2 = mix(th1 * .35f + late * .85f - .08f, -.35f, fold);
-        float sweep = mix(.16f + .21f * Math.max(0, cos(ph)) * amp, 1, fold), twist = cos(ph) * amp * .22f, c1 = cos(th1), s1 = sin(th1), c2 = cos(th2), s2 = sin(th2);
-        for (int side = -1; side <= 1; side += 2) {
-            for (int i = 0; i <= d[2]; i++) for (int j = 0; j <= d[3]; j++) {
-                float a = i / (float) d[2], b = j / (float) d[3], x = a * .70f, px, py, pz;
-                if (x < .27f) { px = x * c1; py = x * s1; pz = .055f * x / .27f; }
-                else { float y = x - .27f; px = .27f * c1 + y * c2; py = .27f * s1 + y * s2; pz = .055f - y * sweep * .75f - y * y * .28f; }
-                float tip = Math.max(0, (x - .27f) / .43f), ch = x < .27f ? mix(.175f, .171f, x / .27f) : .165f * (float) Math.pow(Math.max(0, 1 - Math.pow(tip, 2.1)), .62) + .006f;
-                px += .045f; py += .045f + .020f * sin(b * Math.PI) * (1 - a * .6f) - (b - .3f) * ch * twist * a; pz += .065f - b * ch;
-                if (fold > 0) {
-                    px = mix(px, .072f + .022f * sin(a * 2.6) - .055f * smooth(.5f, 1, a), fold);
-                    py = mix(py, .082f - b * .095f * (1 - a * .65f) - .02f * a, fold);
-                    pz = mix(pz, .10f - a * .50f, fold);
-                }
-                put(i * (d[3] + 1) + j, px * side, py, pz);
+        sheet(m, w);
+        // le bec : deux mandibules, la pointe crochue, la tache rouge
+        for (int jaw = 0; jaw < 2; jaw++) {
+            m = fine ? 7 : 3; w = fine ? 8 : 4;
+            for (int i = 0; i <= m; i++) for (int j = 0; j <= w; j++) {
+                float t = i / (float) m, an = (float) (j * 2 * Math.PI / w), l = jaw == 0 ? .088f : .072f, r = (jaw == 0 ? .0145f : .0095f) * (1 - (float) Math.pow(t, 2.6)) + .0008f;
+                float y = jaw == 0 ? .001f + .002f * sin(t * 3) - .014f * t * t * t * t : -.0125f + .003f * t - .004f * sin(Math.PI * t);
+                head(i * (w + 1) + j, cos(an) * r * .72f, y + sin(an) * r, .222f + t * l, jaw == 1 && t > .55f && t < .9f ? SPOT : BEAK, 1 - .12f * t);
             }
-            sheet(d[2], d[3], 2);
+            sheet(m, w);
         }
-        for (int side = -1; side <= 1; side += 2) { // les pattes, seulement posée
-            float on = smooth(.4f, .8f, fold);
-            for (int i = 0; i <= 1; i++) for (int j = 0; j <= 1; j++) put(i * 2 + j, side * .03f + (j - .5f) * .012f * on, -.08f - .09f * i * on, -.02f);
-            sheet(1, 1, 9);
+        if (fine) for (int side = -1; side <= 1; side += 2) { // l'œil : pupille noire, iris pâle, paupière rouge
+            for (int i = 0; i <= 4; i++) for (int j = 0; j <= 8; j++) {
+                float r = i * .0021f, an = (float) (j * Math.PI / 4);
+                head(i * 9 + j, side * (.0405f - i * i * .00055f), .0135f + sin(an) * r, .193f + cos(an) * r, i < 3 ? BLACK : i == 3 ? IRIS : SPOT, 1);
+            }
+            sheet(4, 8);
+        }
+        // la queue : des plumes en éventail, qui se ferme quand l'oiseau est posé
+        int rect = fine ? 9 : 5;
+        for (int q = 0; q < rect; q++) {
+            float e = q / (rect - 1f) * 2 - 1, open = e * mix(.40f, .10f, fold) * (1 + .5f * Math.min(1, pitch)), wide = fine ? .019f : .030f;
+            for (int i = 0; i <= 3; i++) for (int j = 0; j < 3; j++) {
+                float t = i / 3f, r = t * (.185f - .012f * e * e), o = (j - 1) * wide * (t < .9f ? .7f + .35f * t : .75f);
+                put(i * 3 + j, e * .018f + sin(open) * r + cos(open) * o, .012f - .034f * t * fold - .010f * e * e * t - Math.abs(e) * .004f - (j == 0 ? .002f : 0), -.245f - cos(open) * r + sin(open) * o, WHITE, j == 0 ? .78f : 1);
+            }
+            sheet(3, 2);
+        }
+        // l'épaule mène, le bout de l'aile suit avec retard ; l'aile se replie un peu en remontant
+        float beat = sin(ph) * amp, late = sin(ph - .95) * amp, th1 = beat * .75f + .10f, th2 = th1 * .35f + late * .85f - .08f;
+        sweep = .16f + .30f * Math.max(0, cos(ph)) * amp; twist = cos(ph) * amp * .30f; lag = -cos(ph - .5) * amp * .24f + .05f;
+        c1 = cos(th1); s1 = sin(th1); c2 = cos(th2); s2 = sin(th2);
+        int prim = fine ? 10 : 6, sec = fine ? 11 : 5;
+        for (int side = -1; side <= 1; side += 2) {
+            for (int q = 0; q < sec; q++) { // les plumes du bras
+                float t = q / (sec - 1f);
+                bone(.015f + .255f * t);
+                root[0] = bone[0]; root[1] = bone[1] - .004f + q * .0006f; root[2] = bone[2] - .030f;
+                rest[0] = .083f + .004f * t; rest[1] = .070f - .042f * t; rest[2] = .035f - .07f * t;
+                feather(side, 3, mix(-.06f, .22f, t), mix(.135f, .150f, t), fine ? .0175f : .036f, lag * .4f, .035f, .055f - .02f * t, GREY, WHITE, .95f, false);
+            }
+            for (int q = 0; q < prim; q++) { // celles de la main, qui s'écartent comme des doigts
+                float t = q / (prim - 1f);
+                bone(.265f + .105f * t);
+                root[0] = bone[0]; root[1] = bone[1] - .002f + q * .0009f; root[2] = bone[2] - .018f * (1 - t);
+                rest[0] = .078f - .006f * t; rest[1] = .060f - .010f * t; rest[2] = -.045f - .05f * t;
+                feather(side, 4, mix(.26f, 1.36f, (float) Math.pow(t, .85)) - sweep * 1.05f * t, mix(.165f, .335f, (float) Math.pow(t, 1.1)), (fine ? .0155f : .027f) * (1 - .22f * t), lag, .055f, .085f - .015f * t, GREY, BLACK, mix(.98f, .42f, t), t > .55f);
+            }
+            if (fine) for (int q = 0; q < 13; q++) { // les couvertures, en écailles par-dessus
+                float t = q / 12f;
+                bone(.012f + .32f * t);
+                root[0] = bone[0]; root[1] = bone[1] + .0065f + q * .0004f; root[2] = bone[2] - .028f;
+                rest[0] = .092f; rest[1] = .092f - .040f * t; rest[2] = .070f - .075f * t;
+                feather(side, 2, mix(-.05f, .50f, t), .078f - .012f * t, .0165f, .02f, .010f, .020f, GREY, GREY, 2, false);
+            }
+            m = fine ? 16 : 8; w = 4;
+            for (int i = 0; i <= m; i++) for (int j = 0; j <= w; j++) { // le bras lui-même, épais devant
+                float a = i / (float) m, s = a * .385f, b = j / (float) w, ch = .062f * (1 - .72f * smooth(.55f, 1, a));
+                bone(s);
+                float y = bone[1] + (j == 0 ? -.012f : j == 1 ? .004f : .013f) * (1 - .6f * a), z = bone[2] - (j == 0 ? .016f : j == 1 ? -.004f : (b - .25f) * ch / .75f);
+                put(i * (w + 1) + j, side * mix(bone[0], .076f + .024f * sin(Math.PI * Math.min(1, b * 1.1f)) - .030f * smooth(.6f, 1, a), fold), mix(y, .100f - .095f * b - .012f * a, fold), mix(z, .115f - a * .22f - .02f * b, fold), j == 0 ? WHITE : GREY, 1 + (j == 1 ? .25f : 0));
+            }
+            sheet(m, w);
+        }
+        // les pattes : tendues vers l'arrière en vol, dépliées pour se poser
+        float down = Math.max(smooth(0, .5f, fold), smooth(.15f, .5f, pitch));
+        for (int side = -1; side <= 1; side += 2) {
+            float ax = side * .032f, ay = mix(-.045f, -.072f, down), az = mix(-.15f, -.018f, down), bx = side * mix(.022f, .034f, down), by = mix(-.040f, -.166f, down), bz = mix(-.27f, -.006f - .02f * (1 - fold), down);
+            for (int i = 0; i <= 2; i++) for (int j = 0; j <= 4; j++) {
+                float t = i / 2f, r = (i == 0 ? .0085f : .0048f) + (i == 1 ? .001f : 0), an = (float) (j * Math.PI / 2), knee = i == 1 ? -.010f * down : 0;
+                put(i * 5 + j, mix(ax, bx, t) + cos(an) * r, mix(ay, by, t) + sin(an) * r * (1 - down), mix(az, bz, t) + knee + sin(an) * r * down, i == 0 ? WHITE : FOOT, 1);
+            }
+            sheet(2, 4);
+            for (int i = 0; i <= 2; i++) for (int j = 0; j <= 4; j++) { // trois doigts et leur palmure
+                float t = i / 2f, e = j / 4f - .5f, toe = j % 2 == 0 ? 1 : .80f, r = t * .062f * toe, o = e * 1.15f;
+                float x = bx + sin(o) * r, h = by - (j % 2 == 0 ? 0 : .002f) + (j % 2 == 0 ? .004f * (1 - t) : 0), z = bz + cos(o) * r;
+                put(i * 5 + j, x, mix(by + .004f * e, h, down), mix(bz - cos(o) * r * .9f, z, down), FOOT, j % 2 == 0 ? 1.1f : .70f);
+            }
+            sheet(2, 4);
         }
     }
 
@@ -288,5 +381,14 @@ final class Flight {
     private static void turn(float[] a, float[] b, float angle) {
         float c = cos(angle), s = sin(angle);
         for (int k = 0; k < 3; k++) { float x = a[k] * c + b[k] * s; b[k] = b[k] * c - a[k] * s; a[k] = x; }
+    }
+
+    // après les couleurs et le corps, dont il se sert
+    private static final java.util.List<int[]> SHEETS = new java.util.ArrayList<>();
+    static {
+        Flight f = new Flight();
+        f.mesh = new float[400_000];
+        f.notes = SHEETS;
+        for (int b = 0; b < BIRDS; b++) f.draw(new float[3], 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, b == 0);
     }
 }

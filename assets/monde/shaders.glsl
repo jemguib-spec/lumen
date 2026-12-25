@@ -80,12 +80,14 @@ void main() {
   gx2 = texture2D(grain, P.zy / 9.1).rgb; gz2 = texture2D(grain, P.xy / 9.1).rgb; t2 = texture2D(tapis, P.xz / 7.3).rgb;
   g2 = gx2 * w.x + gz2 * w.z + gy * w.y;
 #endif
-  float rockB = (g.b - .5) * 1.5 + (g2.b - .5) * near * 1.2 + (far.b - .5) * 1.1;
+  float recul = smoothstep(500., 1500., L); vec3 loin3 = texture2D(grain, (P.xz * .7 + P.y * vec2(.3, 1.1)) / 1150.).rgb;
+  float rockB = (g.b - .5) * 1.5 * (1. - .75 * recul) + (g2.b - .5) * near * 1.2 + (far.b - .5) * 1.1 + (loin3.b - .5) * 1.0;
   // des bancs de roche plus clairs et plus sombres suivent l'altitude
   float banc = sin(P.y * .11 + (t3.g - .5) * 26. + (far.b - .5) * 7.) * .5 + .5;
-  vec3 rock = mix(vec3(.105, .098, .098), vec3(.275, .25, .228), clamp(.5 + rockB, 0., 1.)) * mix(vec3(1.08, .97, .87), vec3(.90, .98, 1.08), t3.g) * (.84 + .28 * banc);
+  vec3 rock = mix(vec3(.082, .082, .080), vec3(.262, .252, .232), clamp(.5 + rockB, 0., 1.)) * mix(vec3(1.07, .98, .86), vec3(.92, .99, 1.04), t3.g) * (.84 + .28 * banc);
   // fissures sombres, arêtes claires : la pierre garde du relief de près comme de loin
-  rock *= 1. - .50 * smoothstep(.46, .26, g.b) - .38 * near * smoothstep(.45, .25, g2.b) - .16 * smoothstep(.45, .25, far.b);
+  rock *= 1. - .50 * (1. - .7 * recul) * smoothstep(.46, .26, g.b) - .38 * near * smoothstep(.45, .25, g2.b) - .16 * smoothstep(.45, .25, far.b);
+  rock = mix(rock, vec3(.070, .082, .034) * (.5 + g.b), .60 * smoothstep(.50, .80, n.y + (far.b - .5) * .5) * smoothstep(760., 420., P.y));       // lichens et herbe rase sur les vires
   vec3 grass = mix(vec3(.036, .062, .018), vec3(.118, .132, .044), clamp((t1.g - .3) * 1.3 + (t2.g - .5) * .9 * near, 0., 1.)) * (.65 + .7 * t3.b);
 #ifdef PRES
   float tout = 1. - smoothstep(12., 95., L); vec3 t4 = texture2D(tapis, P.xz / 1.7).rgb, t5 = texture2D(tapis, P.zx / .61).rgb;
