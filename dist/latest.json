@@ -1,7 +1,7 @@
 {
-  "version": "4.57.0",
-  "size": 5704869,
-  "sha256": "e3a325ea7195cddd5c6b46b8bcd6232f74d01256b0faaabdb3c5437b034cb0b3",
-  "file": "Lumen-4.57.0.apk",
-  "notes": "**Les touches de télé, sur n'importe quel bouton.**\n\n- **Relier un bouton à une touche de télé** : Chaîne +, Chaîne −, dernière chaîne vue, rouge, vert, jaune, bleu, Guide ou Info. Dans Réglages › Système › Télécommande, choisis le bouton, puis « Touches de télé ».\n- **Chiffres et couleurs à l'écran** : relié à un bouton, un pavé s'ouvre par-dessus ton appli de télé, aux flèches de la télécommande.\n- **Le code de la TV, une seule fois** : il se recopie à l'écran, ou sur le téléphone. Le même sert aux deux.\n- **Lumen sur l'écran d'accueil du téléphone** : la page dit comment ajouter son icône (Android)."
+  "version": "4.58.0",
+  "size": 9997549,
+  "sha256": "4c19e17273d4e915ce7ebf7dcd7b3cd29a553e3f332de63edce89823e2ec4d95",
+  "file": "Lumen-4.58.0.apk",
+  "notes": "**Des paysages nets jusque dans les détails, et un voyage sans coupure.**\n\n- **Haute définition** : roche, neige, forêts et eau redessinées, sapin par sapin. Bien plus net, même de près.\n- **Une seule visite** : la caméra avance doucement dans le paysage, se lève dans les nuages et redescend sur le suivant. Le fond ne change plus d'un coup.\n- **L'eau vit** : des rides de lumière courent sur le lac et sur la mer.\n- **Les oiseaux volent vraiment** : ils s'élancent, planent, tournent, et la troupe s'ouvre et se resserre.\n- **« Changer de fond »** ne concerne plus que tes photos et vidéos.\n- **Volet des notifications** : la carte choisie grandit sur place et ne cache plus « Maison » ni « Réglages rapides ».\n- **La vraie température de la maison** : seuls comptent un chauffage ou un thermomètre rangé dans une pièce. Un processeur, une box ou une chaudière à 61° ne s'affichent plus à la place."
 }
