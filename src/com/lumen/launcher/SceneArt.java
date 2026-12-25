@@ -1,0 +1,355 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 jemguib-spec — Lumen, lanceur pour Android TV (voir LICENSE)
+package com.lumen.launcher;
+
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.ColorFilter;
+import android.graphics.ColorMatrix;
+import android.graphics.ColorMatrixColorFilter;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffColorFilter;
+import android.graphics.PorterDuffXfermode;
+import android.graphics.Rect;
+import android.graphics.RectF;
+import android.graphics.Shader;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Random;
+
+/**
+ * Les images d'un paysage Lumen, prêtes à animer : ciel, calques du lointain au proche, eau, nuages,
+ * brume. Tout ce qui ne bouge pas est posé une fois pour toutes ici, hors du thread principal (neige
+ * au sol, étoiles, reflet du lac) : l'animation n'a plus que quelques images à faire glisser.
+ * Images et plan.txt produits par tools/scenes.py.
+ */
+final class SceneArt {
+    /** Largeur et hauteur des images d'origine : toutes les positions sont dans ce repère. */
+    static final float W = 1920, H = 1080;
+
+    final String scene, period;
+    final Mood mood;
+    Bitmap sky, clouds, cover, mist, water, moon;
+    /** Le paysage à plat et en petit, pour le verre de l'interface et le fondu. */
+    Bitmap glass;
+    Bitmap[] layers;
+    /** Haut de chaque calque, en pixels d'origine. */
+    float[] tops;
+    /** Couleurs du moment et de la météo, une par calque ; null = image telle quelle. */
+    ColorFilter skyTone, cloudTone, mistTone;
+    ColorFilter[] tones;
+    /** Pixels chargés pour un pixel d'origine (1 en 1080p, moins sur une petite TV ou une TV à 1 Go). */
+    final float k;
+    /** Ligne d'eau (fraction de la hauteur), -1 sans eau ; calques devant l'eau ; mer ou lac. */
+    final float waterY;
+    final int front;
+    final boolean sea, scrolls;
+    final float sunX, sunY;
+    /** Fenêtres (x, y, largeur, hauteur…), sapin (x, pied, hauteur) et phare (x, y), en fractions. */
+    final float[] windows, tree, beacon;
+
+    static boolean handles(String path) { return path != null && path.startsWith("paysages/"); }
+
+    /** Chargement (hors du thread principal) ; null si une image manque ou si la mémoire ne suffit pas. */
+    static SceneArt load(Context c, String path, Mood mood, float k) {
+        SceneArt a = null;
+        try {
+            a = new SceneArt(c, path, mood, k);
+            a.build(c);
+            a.glass = a.still(640);
+            return a;
+        } catch (Exception | OutOfMemoryError e) {
+            if (a != null) a.recycle();
+            return null;
+        }
+    }
+
+    /** Image à plat du paysage (galerie, téléphone), sans météo ni animation. */
+    static Bitmap flat(Context c, String path, int width) {
+        SceneArt a = load(c, path, Mood.of(java.util.Calendar.getInstance(), 1, 10, 0, false), width / W);
+        if (a == null) return null;
+        Bitmap b = a.still(width);
+        a.recycle();
+        return b;
+    }
+
+    private SceneArt(Context c, String path, Mood mood, float k) throws Exception {
+        String[] p = path.split("/"); // paysages/<scène>/<moment>
+        scene = p[1];
+        period = p[2];
+        this.mood = mood;
+        this.k = k;
+        Map<String, float[]> plan = new HashMap<>();
+        for (String l : read(c, dir() + "plan.txt").split("\n")) {
+            int eq = l.indexOf('=');
+            if (eq <= 0) continue;
+            String[] v = l.substring(eq + 1).trim().split(" ");
+            float[] f = new float[v.length];
+            for (int i = 0; i < v.length; i++) f[i] = Float.parseFloat(v[i]);
+            plan.put(l.substring(0, eq), f);
+        }
+        tops = plan.get("tops");
+        waterY = one(plan, "eau", -1);
+        front = (int) one(plan, "devant", 0);
+        sea = one(plan, "mer", 0) > 0;
+        scrolls = one(plan, "defile", 0) > 0;
+        float[] sun = plan.get("astre_" + period);
+        sunX = sun[0];
+        sunY = sun[1];
+        windows = list(plan, "fenetres");
+        tree = list(plan, "sapin");
+        beacon = list(plan, "phare");
+    }
+
+    private static float one(Map<String, float[]> m, String key, float def) { float[] f = m.get(key); return f == null ? def : f[0]; }
+    private static float[] list(Map<String, float[]> m, String key) { float[] f = m.get(key); return f == null ? new float[0] : f; }
+    private String dir() { return "paysages/" + scene + "/"; }
+
+    private void build(Context c) throws Exception {
+        sky = image(c, dir() + period + "_ciel.jpg", k);
+        layers = new Bitmap[tops.length];
+        for (int i = 0; i < layers.length; i++) {
+            layers[i] = image(c, dir() + period + "_" + i + ".webp", k);
+            if (mood.winter) coat(c, i);
+        }
+        // nuages et brume sont flous par nature : la moitié des pixels suffit
+        float soft = Math.min(1f, k);
+        if (mood.clouds > 0 && mood.overcast < .9f) clouds = image(c, "paysages/nuages.webp", soft);
+        if (mood.overcast > 0) cover = image(c, "paysages/couvert.webp", soft * .75f);
+        mist = image(c, "paysages/brume.webp", soft * .75f);
+        colors();
+        if (night() && mood.overcast < .5f) { stars(); moon = moon(Math.round(moonRadius() * 2 * k)); }
+        if (sea) water = image(c, dir() + period + "_eau.webp", k);
+        else if (waterY > 0) water = mirror();
+    }
+
+    boolean night() { return period.equals("nuit"); }
+    /** Heures où les fenêtres sont allumées. */
+    boolean dim() { return !period.equals("jour"); }
+
+    // ------------------------------------------------------------------ couleurs
+
+    /** Couleur de l'air (brume, lointain noyé) selon le moment. */
+    int air() {
+        switch (period) {
+            case "aube": return 0xFFC9ACB6;
+            case "soir": return 0xFFA8747A;
+            case "nuit": return 0xFF26344F;
+            default: return 0xFFA9BCCB;
+        }
+    }
+
+    /** Ciel bouché : plus gris et plus sourd que l'air du moment. */
+    private int lead() {
+        switch (period) {
+            case "aube": return 0xFF7F7886;
+            case "soir": return 0xFF464A5A;
+            case "nuit": return 0xFF141B2B;
+            default: return 0xFF76838F;
+        }
+    }
+
+    /** Lumière reçue par les nuages. */
+    int cloudLight() {
+        switch (period) {
+            case "aube": return 0xFFFFD2C4;
+            case "soir": return 0xFFF2A088;
+            case "nuit": return 0xFF39486A;
+            default: return 0xFFFFFFFF;
+        }
+    }
+
+    private void colors() {
+        float o = mood.overcast;
+        skyTone = blend(1 - .75f * o, 1, lead(), .80f * o);
+        cloudTone = new PorterDuffColorFilter(o > 0 ? mix(cloudLight(), lead(), .3f + .65f * o) : cloudLight(), PorterDuff.Mode.MULTIPLY);
+        mistTone = new PorterDuffColorFilter(mix(air(), lead(), .8f * o), PorterDuff.Mode.MULTIPLY);
+        tones = new ColorFilter[layers.length];
+        int fogColor = mix(air(), lead(), .9f * o);
+        for (int i = 0; i < tones.length; i++) {
+            float far = layers.length < 2 ? 1 : 1 - i / (float) (layers.length - 1); // 1 = lointain, 0 = premier plan
+            float f = .82f * mood.fog * (.06f + .94f * far) + .22f * o * far;
+            tones[i] = blend(1 - .65f * o, 1 - .22f * o, fogColor, Math.min(.9f, f));
+        }
+    }
+
+    static int mix(int a, int b, float t) {
+        int r = 0xFF;
+        for (int s = 16; s >= 0; s -= 8) r = r << 8 | Math.round(((a >> s) & 255) * (1 - t) + ((b >> s) & 255) * t);
+        return r;
+    }
+
+    /** Désature, assombrit, puis fond vers une couleur ; null si rien ne change (dessin plus rapide). */
+    private static ColorFilter blend(float sat, float gain, int color, float t) {
+        if (sat > .995f && gain > .995f && t < .005f) return null;
+        ColorMatrix m = new ColorMatrix();
+        m.setSaturation(sat);
+        float g = gain * (1 - t);
+        m.postConcat(new ColorMatrix(new float[]{
+                g, 0, 0, 0, ((color >> 16) & 255) * t,
+                0, g, 0, 0, ((color >> 8) & 255) * t,
+                0, 0, g, 0, (color & 255) * t,
+                0, 0, 0, 1, 0}));
+        return new ColorMatrixColorFilter(m);
+    }
+
+    // ------------------------------------------------------------------ ce qui est posé une fois pour toutes
+
+    /** Manteau de neige : un masque teinté à la lumière du moment, posé sur le relief et les sapins. */
+    private void coat(Context c, int i) throws Exception {
+        Bitmap m = image(c, dir() + "neige_" + i + ".webp", Math.min(1f, k * 1.5f));
+        int tint;
+        switch (period) {
+            case "aube": tint = 0xFFDCC8D6; break;
+            case "soir": tint = 0xFFC89CA8; break;
+            case "nuit": tint = 0xFF52678F; break;
+            default: tint = 0xFFE4EDF8;
+        }
+        Paint q = new Paint(Paint.FILTER_BITMAP_FLAG);
+        q.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SRC_ATOP));
+        q.setColorFilter(new PorterDuffColorFilter(tint, PorterDuff.Mode.MULTIPLY));
+        q.setAlpha(i == layers.length - 1 ? 170 : 215);
+        new Canvas(layers[i]).drawBitmap(m, null, new Rect(0, 0, layers[i].getWidth(), layers[i].getHeight()), q);
+        m.recycle();
+    }
+
+    /** Les étoiles fixes ; celles qui scintillent sont dessinées par LivingScene. */
+    private void stars() {
+        Canvas c = new Canvas(sky);
+        Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
+        Random r = new Random(11);
+        float horizon = Math.min(sky.getHeight(), .5f * H * k);
+        for (int i = 0; i < 620; i++) {
+            float m = r.nextFloat(), y = (float) Math.pow(r.nextFloat(), 1.35);
+            m = m * m * m;
+            int a = (int) ((40 + 190 * m) * (1 - .75f * y));
+            int hue = i % 9 == 0 ? 0xFFE2C4 : i % 5 == 0 ? 0xC4D6FF : 0xF2F5FF;
+            q.setColor(a << 24 | hue);
+            c.drawCircle(r.nextFloat() * W * k, y * horizon, (.55f + .75f * m) * Math.max(.7f, k), q);
+        }
+    }
+
+    float moonRadius() { return mood.event == Mood.HALLOWEEN ? 48 : 27; }
+    /** Halloween : une lune basse et ambrée, toujours pleine. Sinon la vraie phase du soir. */
+    float moonX() { return mood.event == Mood.HALLOWEEN ? .66f : sunX; }
+    float moonY() { return mood.event == Mood.HALLOWEEN ? .25f : sunY; }
+
+    /** Part éclairée de la Lune, 0 (nouvelle) à 1 (pleine). */
+    float moonLight() {
+        if (mood.event == Mood.HALLOWEEN) return 1;
+        return (float) (.5 - .5 * Math.cos(2 * Math.PI * Sky.moonAge(System.currentTimeMillis()) / 29.530588853));
+    }
+
+    /** La Lune, point par point : une sphère éclairée de côté, avec ses mers sombres. */
+    private Bitmap moon(int size) {
+        if (size < 8) return null;
+        boolean amber = mood.event == Mood.HALLOWEEN;
+        double phase = amber ? Math.PI : 2 * Math.PI * Sky.moonAge(System.currentTimeMillis()) / 29.530588853;
+        // direction du soleil vue de la Lune : pleine = de face ; croissante = éclairée à droite (hémisphère nord)
+        double lx = Math.sin(phase), lz = -Math.cos(phase);
+        if (Sky.lat() < 0) lx = -lx;
+        float[][] seas = {{-.30f, -.42f, .30f}, {-.55f, -.02f, .32f}, {-.38f, .34f, .20f}, {.12f, -.34f, .20f}, {.34f, -.16f, .20f}, {.50f, .08f, .15f}, {-.08f, .02f, .24f}, {.10f, .30f, .13f}, {.60f, -.34f, .11f}};
+        int[] px = new int[size * size];
+        float r = size / 2f;
+        for (int j = 0; j < size; j++) for (int i = 0; i < size; i++) {
+            float x = (i + .5f - r) / (r - 1), y = (j + .5f - r) / (r - 1), d = (float) Math.sqrt(x * x + y * y);
+            float edge = Math.max(0, Math.min(1, (1 - d) * (r - 1) + .5f));
+            if (edge <= 0) continue;
+            double z = Math.sqrt(Math.max(0, 1 - d * d));
+            double lit = Math.max(0, Math.min(1, (x * lx + z * lz) * 5 + .15)) * (.82 + .18 * z);
+            float dark = 0;
+            for (float[] s : seas) {
+                float q = ((x - s[0]) * (x - s[0]) + (y - s[1]) * (y - s[1])) / (s[2] * s[2]);
+                dark += (float) Math.exp(-q * q) * (amber ? .13f : .20f);
+            }
+            double v = lit * (1 - Math.min(.36f, dark));
+            int a = (int) (255 * edge * Math.min(1, .05 + lit * 1.1));
+            int red = (int) (252 * v), g = (int) ((amber ? 190 : 247) * v), b = (int) ((amber ? 118 : 234) * v);
+            px[j * size + i] = a << 24 | red << 16 | g << 8 | b;
+        }
+        return Bitmap.createBitmap(px, size, size, Bitmap.Config.ARGB_8888);
+    }
+
+    /** Le lac : ce qui est au-dessus de l'eau, retourné, assombri vers nous. Moitié moins de pixels : l'eau est floue. */
+    private Bitmap mirror() {
+        float s = k * .5f, wy = waterY * H;
+        int w = Math.max(1, Math.round(W * s)), h = Math.max(1, Math.round((H - wy) * s));
+        Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        Paint q = new Paint(Paint.FILTER_BITMAP_FLAG);
+        c.save();
+        c.scale(1, -1);
+        c.translate(0, -wy * s);
+        q.setColorFilter(skyTone);
+        put(c, sky, 0, s, q);
+        for (int i = 0; i < layers.length - front; i++) { q.setColorFilter(tones[i]); put(c, layers[i], tops[i], s, q); }
+        c.restore();
+        q.setColorFilter(null);
+        q.setShader(new LinearGradient(0, 0, 0, h, new int[]{0x2E04080F, 0x7804080F, 0xE004080F}, new float[]{0, .45f, 1}, Shader.TileMode.CLAMP));
+        c.drawRect(0, 0, w, h, q);
+        return b;
+    }
+
+    private void put(Canvas c, Bitmap b, float top, float s, Paint q) {
+        c.drawBitmap(b, null, new RectF(0, top * s, W * s, top * s + b.getHeight() / k * s), q);
+    }
+
+    /** Le paysage à plat, sans animation : verre de l'interface, aperçus. */
+    Bitmap still(int width) {
+        float s = width / W;
+        Bitmap b = Bitmap.createBitmap(width, Math.round(H * s), Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        c.drawColor(0xFF05070C);
+        Paint q = new Paint(Paint.FILTER_BITMAP_FLAG);
+        q.setColorFilter(skyTone);
+        put(c, sky, 0, s, q);
+        for (int i = 0; i <= layers.length; i++) {
+            q.setColorFilter(null);
+            if (i == layers.length - front && water != null) c.drawBitmap(water, null, new RectF(0, waterY * H * s, W * s, H * s), q);
+            if (i == layers.length) break;
+            q.setColorFilter(tones[i]);
+            put(c, layers[i], tops[i], s, q);
+        }
+        return b;
+    }
+
+    void recycle() {
+        for (Bitmap b : new Bitmap[]{sky, clouds, cover, mist, water, moon}) if (b != null) b.recycle();
+        if (layers != null) for (Bitmap b : layers) if (b != null) b.recycle();
+    }
+
+    // ------------------------------------------------------------------ fichiers
+
+    private static Bitmap image(Context c, String path, float k) throws Exception {
+        BitmapFactory.Options o = new BitmapFactory.Options();
+        o.inMutable = true;
+        int half = 1;
+        while (k * half * 2 <= 1f) half *= 2; // grande réduction : par moitiés dès la lecture, puis au plus juste
+        o.inSampleSize = half;
+        float left = k * half;
+        if (left < .99f) { o.inScaled = true; o.inDensity = 1000; o.inTargetDensity = Math.round(1000 * left); }
+        try (InputStream in = c.getAssets().open(path)) {
+            Bitmap b = BitmapFactory.decodeStream(in, null, o);
+            if (b == null) throw new java.io.IOException(path);
+            if (!b.isMutable()) { Bitmap m = b.copy(Bitmap.Config.ARGB_8888, true); b.recycle(); b = m; }
+            b.setDensity(Bitmap.DENSITY_NONE);
+            return b;
+        }
+    }
+
+    private static String read(Context c, String path) throws Exception {
+        try (InputStream in = c.getAssets().open(path)) {
+            ByteArrayOutputStream o = new ByteArrayOutputStream();
+            byte[] b = new byte[2048];
+            for (int n; (n = in.read(b)) > 0; ) o.write(b, 0, n);
+            return o.toString("UTF-8");
+        }
+    }
+}

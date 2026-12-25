@@ -161,36 +161,7 @@ final class GalleryPanel {
     static Bitmap thumbnail(final MainActivity a, WallItem it) {
         try {
             android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
-            if (it.kind == WallItem.IMAGE_ASSET) {
-                o.inSampleSize = 4;
-                java.io.InputStream in = a.getAssets().open(it.path);
-                Bitmap b = android.graphics.BitmapFactory.decodeStream(in, null, o);
-                in.close();
-                return b;
-            }
-            if (it.kind == WallItem.ANIM) {
-                o.inSampleSize = 4;
-                java.io.InputStream in = a.getAssets().open(it.path + "/sky.jpg");
-                Bitmap sky = android.graphics.BitmapFactory.decodeStream(in, null, o);
-                in.close();
-                Bitmap out = sky.copy(Bitmap.Config.ARGB_8888, true);
-                sky.recycle();
-                android.graphics.Canvas c = new android.graphics.Canvas(out);
-                android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG);
-                for (String l : new String[]{"l0", "l1", "l2", "l3", "fog"}) {
-                    java.io.InputStream li = a.getAssets().open(it.path + "/" + l + ".png");
-                    Bitmap lb = android.graphics.BitmapFactory.decodeStream(li, null, o);
-                    li.close();
-                    java.io.InputStream ti = a.getAssets().open(it.path + "/" + l + ".txt");
-                    byte[] buf = new byte[16];
-                    int n = ti.read(buf);
-                    ti.close();
-                    int top = Integer.parseInt(new String(buf, 0, Math.max(0, n)).trim()) / 4;
-                    c.drawBitmap(lb, 0, top, p);
-                    lb.recycle();
-                }
-                return out;
-            }
+            if (it.kind == WallItem.SCENE) return SceneArt.flat(a, it.path, 480);
             if (it.kind == WallItem.IMAGE_FILE) {
                 o.inJustDecodeBounds = true;
                 android.graphics.BitmapFactory.decodeFile(it.path, o);
