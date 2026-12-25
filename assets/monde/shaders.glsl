@@ -140,7 +140,7 @@ vec3 arbre(vec3 t, vec3 q, float sorte, vec3 P, vec3 n) {
   col = mix(col, mix(vec3(.045, .025, .008), vec3(.190, .108, .028), t.r) * (.8 + .4 * q.z), gold);
   vec3 vert = mix(vec3(.010, .021, .005), mix(vec3(.060, .086, .024), vec3(.094, .104, .034), ton), t.r * t.r * 1.15) * (.72 + .5 * q.z), roux = mix(mix(vec3(.40, .235, .030), vec3(.36, .28, .06), ton), mix(vec3(.40, .115, .020), vec3(.42, .22, .035), ton * .7 + q.z * .3), 1. - bouleau) * (.07 + .72 * t.r * t.r);
   col = mix(col, mix(vert, roux, clamp(automne * (.55 + .9 * fract(q.z * 3.7 + ton * .4)), 0., 1.)), feuillu);
-  vec3 ecorce = mix(mix(vec3(.026, .019, .014), vec3(.048, .040, .033), feuillu), vec3(.26, .245, .22), bouleau * smoothstep(.70, .30, q.y)) * (.35 + 1.3 * t.r);
+  vec3 ecorce = mix(mix(vec3(.015, .012, .009), vec3(.048, .040, .033), feuillu), vec3(.26, .245, .22), bouleau * smoothstep(.70, .30, q.y)) * (.35 + 1.3 * t.r);
   col = mix(col, ecorce, bois);
   col *= mix(mix(.40, 1.12, q.y), mix(.50, 1.12, q.y), feuillu);
   float sn = texture2D(sol, u).g;
@@ -409,7 +409,10 @@ void main() {
   vec4 p = retour * vec4(s, texture2D(profondeur, i).r * 2. - 1., 1.); vec2 u = p.xy / p.w * .5 + .5;      // où ce point était à l'image d'avant
   vec3 bas = min(c, min(min(a, b), min(h, g))), haut = max(c, max(max(a, b), max(h, g)));
   vec3 v = clamp(texture2D(avant, u).rgb, bas - .015, haut + .015);
-  float k = max(max(neuf, step(.5, max(abs(u.x - .5), abs(u.y - .5)))), mix(.035, .30, exp(-1.4 * dot(d, d))));
+  // entre deux points de la passe, on fond les voisins ; pile sur un point, on le prend tel quel
+  vec2 f = abs(q - floor(q) - .5); float juste = exp(-1.4 * dot(d, d));
+  c = mix(c + f.x * ((q.x > floor(q.x) + .5 ? a : b) - c) + f.y * ((q.y > floor(q.y) + .5 ? h : g) - c), c, juste);
+  float k = max(max(neuf, step(.5, max(abs(u.x - .5), abs(u.y - .5)))), mix(.045, .30, juste));
   gl_FragColor = vec4(mix(v, c, k), 1.);
 }
 
