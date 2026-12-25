@@ -52,6 +52,8 @@ final class SceneArt {
     final int front;
     final boolean sea, scrolls;
     final float sunX, sunY;
+    /** Bas de la nappe de nuages (fraction de la hauteur). */
+    final float cloudBase;
     /** Fenêtres (x, y, largeur, hauteur…), sapin (x, pied, hauteur) et phare (x, y), en fractions. */
     final float[] windows, tree, beacon;
 
@@ -97,6 +99,7 @@ final class SceneArt {
         }
         tops = plan.get("tops");
         waterY = one(plan, "eau", -1);
+        cloudBase = one(plan, "nuages", .5f);
         front = (int) one(plan, "devant", 0);
         sea = one(plan, "mer", 0) > 0;
         scrolls = one(plan, "defile", 0) > 0;
@@ -117,11 +120,12 @@ final class SceneArt {
         layers = new Bitmap[tops.length];
         for (int i = 0; i < layers.length; i++) {
             layers[i] = image(c, dir() + period + "_" + i + ".webp", k);
-            if (mood.winter) coat(c, i);
+            if (mood.winter) coat(c, i, "neige_", snowTint(), i == layers.length - 1 ? 170 : 215);
+            else if (mood.autumn) coat(c, i, "automne_", goldTint(), 235);
         }
-        // nuages et brume sont flous par nature : la moitié des pixels suffit
+        // nuages et brume sont flous par nature : moins de pixels suffisent
         float soft = Math.min(1f, k);
-        if (mood.clouds > 0 && mood.overcast < .9f) clouds = image(c, "paysages/nuages.webp", soft);
+        if (mood.clouds > 0 && mood.overcast < .9f) clouds = image(c, dir() + period + "_nuages.webp", soft);
         if (mood.overcast > 0) cover = image(c, "paysages/couvert.webp", soft * .75f);
         mist = image(c, "paysages/brume.webp", soft * .75f);
         colors();
@@ -151,7 +155,7 @@ final class SceneArt {
         switch (period) {
             case "aube": return 0xFF7F7886;
             case "soir": return 0xFF464A5A;
-            case "nuit": return 0xFF141B2B;
+            case "nuit": return 0xFF26324C;
             default: return 0xFF76838F;
         }
     }
@@ -169,14 +173,14 @@ final class SceneArt {
     private void colors() {
         float o = mood.overcast;
         skyTone = blend(1 - .75f * o, 1, lead(), .80f * o);
-        cloudTone = new PorterDuffColorFilter(o > 0 ? mix(cloudLight(), lead(), .3f + .65f * o) : cloudLight(), PorterDuff.Mode.MULTIPLY);
+        cloudTone = new PorterDuffColorFilter(mix(cloudLight(), lead(), .3f + .65f * o), PorterDuff.Mode.MULTIPLY);
         mistTone = new PorterDuffColorFilter(mix(air(), lead(), .8f * o), PorterDuff.Mode.MULTIPLY);
         tones = new ColorFilter[layers.length];
         int fogColor = mix(air(), lead(), .9f * o);
         for (int i = 0; i < tones.length; i++) {
             float far = layers.length < 2 ? 1 : 1 - i / (float) (layers.length - 1); // 1 = lointain, 0 = premier plan
-            float f = .82f * mood.fog * (.06f + .94f * far) + .22f * o * far;
-            tones[i] = blend(1 - .65f * o, 1 - .22f * o, fogColor, Math.min(.9f, f));
+            float f = .74f * mood.fog * (.06f + .94f * far) + .22f * o * far;
+            tones[i] = blend(1 - .65f * o, night() ? 1 + .25f * o : 1 - .22f * o, fogColor, Math.min(.9f, f));
         }
     }
 
@@ -202,22 +206,37 @@ final class SceneArt {
 
     // ------------------------------------------------------------------ ce qui est posé une fois pour toutes
 
-    /** Manteau de neige : un masque teinté à la lumière du moment, posé sur le relief et les sapins. */
-    private void coat(Context c, int i) throws Exception {
-        Bitmap m = image(c, dir() + "neige_" + i + ".webp", Math.min(1f, k * 1.5f));
-        int tint;
-        switch (period) {
-            case "aube": tint = 0xFFDCC8D6; break;
-            case "soir": tint = 0xFFC89CA8; break;
-            case "nuit": tint = 0xFF52678F; break;
-            default: tint = 0xFFE4EDF8;
-        }
+    /** Un masque teinté à la lumière du moment, posé sur le relief et les sapins : neige, ou mélèzes dorés. */
+    private void coat(Context c, int i, String mask, int tint, int alpha) throws Exception {
+        if (covered == null) covered = java.util.Arrays.asList(c.getAssets().list("paysages/" + scene));
+        if (!covered.contains(mask + i + ".webp")) return; // ce calque n'en a pas (mer de nuages…)
+        Bitmap m = image(c, dir() + mask + i + ".webp", Math.min(1f, k * 1.5f));
         Paint q = new Paint(Paint.FILTER_BITMAP_FLAG);
         q.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SRC_ATOP));
         q.setColorFilter(new PorterDuffColorFilter(tint, PorterDuff.Mode.MULTIPLY));
-        q.setAlpha(i == layers.length - 1 ? 170 : 215);
+        q.setAlpha(alpha);
         new Canvas(layers[i]).drawBitmap(m, null, new Rect(0, 0, layers[i].getWidth(), layers[i].getHeight()), q);
         m.recycle();
+    }
+
+    private java.util.List<String> covered;
+
+    private int snowTint() {
+        switch (period) {
+            case "aube": return 0xFFDCC8D6;
+            case "soir": return 0xFFC89CA8;
+            case "nuit": return 0xFF7F96C4;
+            default: return 0xFFE4EDF8;
+        }
+    }
+
+    private int goldTint() {
+        switch (period) {
+            case "aube": return 0xFFC98A48;
+            case "soir": return 0xFFD07A34;
+            case "nuit": return 0xFF3C3A3A;
+            default: return 0xFFD39A3C;
+        }
     }
 
     /** Les étoiles fixes ; celles qui scintillent sont dessinées par LivingScene. */
@@ -289,12 +308,23 @@ final class SceneArt {
         c.translate(0, -wy * s);
         q.setColorFilter(skyTone);
         put(c, sky, 0, s, q);
+        veil(c, s, q);
         for (int i = 0; i < layers.length - front; i++) { q.setColorFilter(tones[i]); put(c, layers[i], tops[i], s, q); }
         c.restore();
         q.setColorFilter(null);
         q.setShader(new LinearGradient(0, 0, 0, h, new int[]{0x2E04080F, 0x7804080F, 0xE004080F}, new float[]{0, .45f, 1}, Shader.TileMode.CLAMP));
         c.drawRect(0, 0, w, h, q);
         return b;
+    }
+
+    /** Part visible de la nappe de nuages : discrète par ciel dégagé, cachée par le ciel bouché. */
+    float veil() { return Math.min(1, .30f + .75f * mood.clouds) * (1 - mood.overcast); }
+
+    private void veil(Canvas c, float s, Paint q) {
+        if (clouds == null) return;
+        q.setAlpha((int) (255 * veil()));
+        c.drawBitmap(clouds, null, new RectF(-.05f * W * s, 0, 1.05f * W * s, cloudBase * H * s), q);
+        q.setAlpha(255);
     }
 
     private void put(Canvas c, Bitmap b, float top, float s, Paint q) {
@@ -310,6 +340,7 @@ final class SceneArt {
         Paint q = new Paint(Paint.FILTER_BITMAP_FLAG);
         q.setColorFilter(skyTone);
         put(c, sky, 0, s, q);
+        veil(c, s, q);
         for (int i = 0; i <= layers.length; i++) {
             q.setColorFilter(null);
             if (i == layers.length - front && water != null) c.drawBitmap(water, null, new RectF(0, waterY * H * s, W * s, H * s), q);

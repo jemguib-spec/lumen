@@ -22,15 +22,17 @@ final class Mood {
     final int falling;
     /** Neige au sol et sur les sapins. */
     final boolean winter;
+    /** Mélèzes dorés, d'octobre à la mi-novembre. */
+    final boolean autumn;
     final int event;
     /** Soir du 24 et jour de Noël : une étoile plus vive que les autres. */
     final boolean star;
     /** Force du vent, 0 (calme) à 1 (tempête). */
     final float wind;
 
-    private Mood(float clouds, float overcast, float fog, int falling, boolean winter, int event, boolean star, float wind) {
+    private Mood(float clouds, float overcast, float fog, int falling, boolean winter, boolean autumn, int event, boolean star, float wind) {
         this.clouds = clouds; this.overcast = overcast; this.fog = fog; this.falling = falling;
-        this.winter = winter; this.event = event; this.star = star; this.wind = wind;
+        this.winter = winter; this.autumn = autumn; this.event = event; this.star = star; this.wind = wind;
     }
 
     /**
@@ -57,7 +59,7 @@ final class Mood {
         int m = now.get(Calendar.MONTH), d = now.get(Calendar.DAY_OF_MONTH);
         boolean star = event == NOEL && m == Calendar.DECEMBER && (d == 24 || d == 25);
         float wind = known ? Math.max(0, Math.min(1, windKmh / 70f)) : .15f;
-        return new Mood(clouds, overcast, fog, falling, winter, event, star, wind);
+        return new Mood(clouds, overcast, fog, falling, winter, seasonal && !winter && golden(now), event, star, wind);
     }
 
     /** Ce qui tombe, d'après le code météo d'Open-Meteo (WMO) ; DRY s'il est inconnu. */
@@ -66,6 +68,12 @@ final class Mood {
         if (code >= 61 && code <= 67 || code >= 80 && code <= 82) return RAIN;
         if (code >= 71 && code <= 77 || code == 85 || code == 86) return SNOW;
         return code >= 95 ? STORM : DRY;
+    }
+
+    /** L'automne des mélèzes : du 5 octobre au 18 novembre (hémisphère sud : avril et mai). */
+    static boolean golden(Calendar c) {
+        int m = c.get(Calendar.MONTH), d = c.get(Calendar.DAY_OF_MONTH), first = Sky.lat() < 0 ? Calendar.APRIL : Calendar.OCTOBER;
+        return m == first && d >= 5 || m == first + 1 && d <= 18;
     }
 
     /** Le moment de l'année, ou NONE. */
@@ -82,7 +90,7 @@ final class Mood {
 
     /** Deux humeurs de même clé donnent la même image : inutile de recharger le paysage. */
     String key() {
-        return Math.round(clouds * 20) + "/" + Math.round(overcast * 20) + "/" + Math.round(fog * 20) + "/" + falling + "/" + winter + "/" + event + "/" + star
+        return Math.round(clouds * 20) + "/" + Math.round(overcast * 20) + "/" + Math.round(fog * 20) + "/" + falling + "/" + winter + "/" + autumn + "/" + event + "/" + star
                 + "/" + Math.round(wind * 4);
     }
 }

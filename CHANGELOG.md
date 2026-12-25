@@ -2,6 +2,16 @@
 
 Chaque version a sa section « ## version ». `tools/publish.sh` publie le texte de la section dans la GitHub Release et dans `dist/latest.json` : c'est ce que la TV affiche dans Réglages › Système › Nouveautés.
 
+## 4.54.0
+
+**Des paysages bien plus vrais.**
+
+- **Montagnes, forêts et neige redessinées** avec un relief deux fois plus fin : roche, arbres un par un, neige dans les couloirs.
+- **De vrais nuages**, éclairés par le soleil du moment. Chaque paysage a maintenant son ciel, avec le soleil et la Lune à sa place.
+- **La mer de nuages en est une** : des sommets en îles, des nuages en vagues qui défilent.
+- **À l'aube et le soir**, les sommets s'allument ; sur la mer, le soleil touche l'horizon. **La nuit**, la Voie lactée.
+- **En automne**, les mélèzes virent à l'or, d'octobre à la mi-novembre. **Par temps froid**, un filet de fumée monte des chalets du lac. Se coupe avec Décors de saison.
+
 ## 4.52.0
 
 **La ligne : une nouvelle interface.**

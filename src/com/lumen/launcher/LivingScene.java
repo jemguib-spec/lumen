@@ -30,7 +30,7 @@ final class LivingScene extends View {
     private static final long SLOW_MS = 50, FAST_MS = 33;
     private static final float W = SceneArt.W, H = SceneArt.H;
     /** Mer de nuages : défilement des calques, du lointain au proche, en pixels d'origine par seconde. */
-    private static final float[] SCROLL = {1.2f, 2.4f, 4.2f, 7f};
+    private static final float[] SCROLL = {1f, 1.9f, 2.9f, 5.2f, 8f};
     private static final int STRIPS = 80;
 
     private final SceneArt a;
@@ -158,9 +158,12 @@ final class LivingScene extends View {
 
         float v = .6f + 3.4f * a.mood.wind;
         if (a.clouds != null) {
-            float q = a.mood.clouds * (night ? .75f : .9f);
-            sheet(c, a.clouds, a.cloudTone, 2.2f * v, 0, 2300, -30, 470, q * .8f);
-            sheet(c, a.clouds, a.cloudTone, 4.0f * v, 900, 3300, -120, 560, q * q * .7f);
+            // la nappe éclairée par le soleil du moment : un lent va-et-vient, pour que la lumière reste du bon côté
+            float x = -.05f * W * (1 + (float) Math.sin(t * .012f * v));
+            img.setColorFilter(a.skyTone);
+            img.setAlpha((int) (255 * a.veil()));
+            dst.set(x, 0, x + 1.1f * W, a.cloudBase * H);
+            c.drawBitmap(a.clouds, null, dst, img);
         }
         if (a.cover != null) {
             sheet(c, a.cover, a.cloudTone, 5f * v, 300, 2700, -40, 640, Math.min(1, a.mood.overcast * 1.05f));
@@ -391,6 +394,7 @@ final class LivingScene extends View {
             p.setColor((int) (245 * q * Math.max(.7f, power)) << 24 | 0xFFD08A);
             c.drawRect(x - hw, y - hh, x + hw, y + hh, p);
         }
+        if (a.waterY > 0 && (a.mood.winter || a.mood.autumn)) smoke(c);
         if (noel && a.tree.length == 3) christmasTree(c, on ? Math.max(.75f, power) : .55f);
         if (a.beacon.length == 2 && on) { // le phare : un éclat toutes les six secondes
             float q = (t % 6) / 6, f = (float) Math.exp(-Math.pow((q - .5f) * 9, 2));
@@ -398,6 +402,18 @@ final class LivingScene extends View {
             spot(c, lamp, x, y, 60 + 150 * f, (.22f + .5f * f) * power);
             p.setColor((int) (150 + 105 * f) << 24 | 0xFFF0CC);
             c.drawCircle(x, y, 2 + 1.4f * f, p);
+        }
+    }
+
+    /** Saison froide : un filet de fumée monte des deux plus grands chalets du lac et se couche dans le vent. */
+    private void smoke(Canvas c) {
+        for (int i = 0; i < 2 && i * 8 + 1 < a.windows.length; i++) {
+            float x = a.windows[i * 8] * W + 8, y = a.windows[i * 8 + 1] * H - 16;
+            for (int k = 0; k < 9; k++) {
+                float q = (t * .045f + k / 9f + i * .37f) % 1;
+                float dx = 120 * a.mood.wind * q * q + (3 + 9 * q) * (float) Math.sin(q * 7 + t * .25f + i * 2);
+                spot(c, gleam, x + dx, y - 74 * q, 4 + 17 * q, (night ? .05f : .13f) * (float) Math.sin(Math.PI * Math.min(1, q + .12f)));
+            }
         }
     }
 

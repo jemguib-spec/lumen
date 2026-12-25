@@ -1418,6 +1418,10 @@ public class LumenTests {
                 && Mood.event(new java.util.GregorianCalendar(2026, java.util.Calendar.NOVEMBER, 2, 20, 0)) == Mood.NONE
                 && Mood.event(new java.util.GregorianCalendar(2026, java.util.Calendar.JULY, 14, 22, 0)) == Mood.QUATORZE_JUILLET
                 && Mood.event(new java.util.GregorianCalendar(2026, java.util.Calendar.AUGUST, 12, 22, 0)) == Mood.PERSEIDES);
+        java.util.Calendar oct = new java.util.GregorianCalendar(2026, java.util.Calendar.OCTOBER, 20, 14, 0);
+        check("mélèzes dorés en octobre, sauf sous la neige ou décors coupés", Mood.of(oct, 1, 9, 5, true).autumn && !Mood.of(oct, 1, 9, 5, false).autumn
+                && !Mood.of(oct, 73, 0, 5, true).autumn && !Mood.of(mai, 1, 9, 5, true).autumn && !Mood.of(noel, 1, 9, 5, true).autumn
+                && Mood.of(new java.util.GregorianCalendar(2026, java.util.Calendar.NOVEMBER, 18, 9, 0), 1, 9, 5, true).autumn);
         check("l'humeur ne change de clé que si l'image change", Mood.of(mai, 2, 12, 10, true).key().equals(Mood.of(mai, 2, 14, 11, true).key())
                 && !Mood.of(mai, 2, 12, 10, true).key().equals(Mood.of(mai, 63, 12, 10, true).key()));
         check("décembre = fêtes", Sky.festive(new java.util.GregorianCalendar(2026, java.util.Calendar.DECEMBER, 15)));

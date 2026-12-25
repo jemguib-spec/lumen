@@ -45,8 +45,8 @@ Réglages › Fond d'écran, au choix :
 
 | Source | Ce que c'est |
 |---|---|
-| **Paysages Lumen** | Haute vallée, lac, cap et son phare : un relief calculé par Lumen (`tools/scenes.py`). Aube, jour, soir, nuit suivent le vrai lever et coucher du soleil de ta ville ; vraie phase de la Lune ; brume, pluie, neige au sol, orage selon la météo réelle ; touches discrètes à Noël, au Nouvel An, à Halloween, le 14 juillet, mi-août et les soirs de juin. |
-| **Paysages animés** | Une mer de nuages qui défile lentement, avec la même météo et les mêmes saisons. |
+| **Paysages Lumen** | Haute vallée, lac, cap et son phare : relief et nuages calculés par Lumen (`tools/scenes.py`), un ciel propre à chacun. Aube, jour, soir, nuit suivent le vrai lever et coucher du soleil de ta ville ; vraie phase de la Lune ; brume, pluie, neige au sol, orage selon la météo réelle ; touches discrètes à Noël, au Nouvel An, à Halloween, le 14 juillet, mi-août et les soirs de juin ; mélèzes dorés en automne. |
+| **Paysages animés** | Des sommets en îles sur une mer de nuages qui défile lentement, avec la même météo et les mêmes saisons. |
 | **Espace, Nature, Animaux** | Photos primées de Wikimedia Commons et de la NASA, jusqu'en 4K, avec auteur et licence. |
 | **Vidéos 4K** | Vraies prises de vue (villes en drone, paysages, la Terre vue de l'ISS), à choisir sur aperçus : rien n'est téléchargé sans être coché. |
 | **Mélange de photos**, **Photo du jour** | Les photos mélangées, ou la photo du jour de Wikimedia Commons avec sa légende. |
