@@ -18,7 +18,9 @@ final class Glyph extends Drawable {
             CHEVRON_DOWN = 34, BELL = 35, TV = 36, WIFI = 37, BLUETOOTH = 38, PICTURE = 39,
             SUN = 40, PARTLY = 41, CLOUD = 42, RAIN = 43, SNOW = 44, STORM = 45, FOG = 46,
             THERMO = 47, DROP = 48, PLUS = 49, MINUS = 50,
-            SOFA = 51, BED = 52, POT = 53, TABLE = 54, DESK = 55, DOOR = 56, TREE = 57, GARAGE = 58, CHEVRON_RIGHT = 59, STAR_SMALL = 60, HEART = 61, CROSS = 62;
+            SOFA = 51, BED = 52, POT = 53, TABLE = 54, DESK = 55, DOOR = 56, TREE = 57, GARAGE = 58, CHEVRON_RIGHT = 59, STAR_SMALL = 60, HEART = 61, CROSS = 62,
+            // entrées de la TV : la prise vue de face
+            HDMI = 63, AV = 64, VGA = 65, SCART = 66, DISPLAYPORT = 67, ANTENNA = 68;
     private int type;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
 
@@ -516,6 +518,53 @@ final class Glyph extends Drawable {
                 c.drawPath(q, p);
                 c.drawLine(cx - s * .06f, cy - s * .08f, cx - s * .06f, cy + s * .20f, p);
                 c.drawLine(cx + s * .06f, cy - s * .08f, cx + s * .06f, cy + s * .20f, p);
+                break;
+            }
+            case HDMI: { // trapèze aux coins du bas coupés, et sa languette
+                q.moveTo(cx - s * .42f, cy - s * .19f); q.lineTo(cx + s * .42f, cy - s * .19f); q.lineTo(cx + s * .42f, cy + s * .04f);
+                q.lineTo(cx + s * .28f, cy + s * .19f); q.lineTo(cx - s * .28f, cy + s * .19f); q.lineTo(cx - s * .42f, cy + s * .04f); q.close();
+                c.drawPath(q, p);
+                c.drawLine(cx - s * .23f, cy - s * .01f, cx + s * .23f, cy - s * .01f, p);
+                break;
+            }
+            case AV: { // trois prises rondes
+                p.setStrokeWidth(s * .055f);
+                for (int i = -1; i <= 1; i++) {
+                    p.setStyle(Paint.Style.STROKE);
+                    c.drawCircle(cx + i * s * .32f, cy, s * .11f, p);
+                    p.setStyle(Paint.Style.FILL);
+                    c.drawCircle(cx + i * s * .32f, cy, s * .035f, p);
+                }
+                break;
+            }
+            case VGA: {
+                q.moveTo(cx - s * .42f, cy - s * .20f); q.lineTo(cx + s * .42f, cy - s * .20f); q.lineTo(cx + s * .32f, cy + s * .20f); q.lineTo(cx - s * .32f, cy + s * .20f); q.close();
+                c.drawPath(q, p);
+                p.setStyle(Paint.Style.FILL);
+                for (int j = 0; j < 2; j++) for (int i = -2; i <= 2 - j; i++) c.drawCircle(cx + (i + j * .5f) * s * .12f, cy + (j - .5f) * s * .15f, s * .03f, p);
+                break;
+            }
+            case SCART: {
+                q.moveTo(cx - s * .42f, cy - s * .16f); q.lineTo(cx + s * .42f, cy - s * .16f); q.lineTo(cx + s * .42f, cy + s * .16f); q.lineTo(cx - s * .30f, cy + s * .16f); q.close();
+                c.drawPath(q, p);
+                for (int i = -2; i <= 2; i++) c.drawLine(cx + (i * .13f + .03f) * s, cy - s * .04f, cx + (i * .13f + .03f) * s, cy + s * .04f, p);
+                break;
+            }
+            case DISPLAYPORT: { // rectangle, un coin coupé
+                q.moveTo(cx - s * .42f, cy - s * .17f); q.lineTo(cx + s * .42f, cy - s * .17f); q.lineTo(cx + s * .42f, cy + s * .17f); q.lineTo(cx - s * .26f, cy + s * .17f); q.lineTo(cx - s * .42f, cy + s * .02f); q.close();
+                c.drawPath(q, p);
+                c.drawLine(cx - s * .20f, cy, cx + s * .24f, cy, p);
+                break;
+            }
+            case ANTENNA: { // chaînes de la TV
+                c.drawLine(cx, cy - s * .06f, cx, cy + s * .36f, p);
+                for (int i = 1; i <= 2; i++) {
+                    RectF o = new RectF(cx - s * .19f * i, cy - s * .06f - s * .19f * i, cx + s * .19f * i, cy - s * .06f + s * .19f * i);
+                    c.drawArc(o, -45, 90, false, p);
+                    c.drawArc(o, 135, 90, false, p);
+                }
+                p.setStyle(Paint.Style.FILL);
+                c.drawCircle(cx, cy - s * .06f, s * .06f, p);
                 break;
             }
             default: { // étincelle : ambiances

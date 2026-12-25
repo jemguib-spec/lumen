@@ -13,6 +13,17 @@ Chaque version a sa section « ## version ». `tools/publish.sh` publie le texte
 - **Des fonds plus simples** : Paysages Lumen, ou tes photos et vidéos. Les vidéos 4K et les photos téléchargées (espace, nature, animaux, photo du jour) disparaissent, et leur place est rendue à la TV. Ce que tu as envoyé depuis ton téléphone ne bouge pas.
 - **Ambiances** : la qualité 4K et la clé Pexels se règlent maintenant dans Réglages › Fonds et veille › Ambiances.
 
+## 4.55.0
+
+**Des icônes propres, et un seul style partout.**
+
+- **Plus de logos qui bavent** : quand l'icône s'ouvre sur ta vidéo en cours, seul le fond de la carte s'agrandit. Netflix et Crunchyroll sont nets.
+- **HDMI, AV et les autres entrées** ont de nouvelles icônes, dessinées pour Lumen, sans carré gris.
+- **Applis sans grande image** : la carte prend la couleur de l'icône, et le logo se pose directement dessus.
+- **Reflet au sol** : lisse et légèrement flou, sans pixels.
+- **Notifications en cartes** : le volet reprend les cartes mates de l'accueil. Minuterie, ambiances, sons et maison ont chacun leur icône.
+- **Réglages et menus** : la ligne choisie se pose sur une plaque arrondie, à la place du trait.
+
 ## 4.54.0
 
 **Des paysages bien plus vrais.**
