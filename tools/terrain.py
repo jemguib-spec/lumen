@@ -85,12 +85,12 @@ def grow(h, m):
 @njit(parallel=True, cache=True)
 def shadow(h, sx, sy, slope, soft):
     """Ombre portée douce : 1 = au soleil. (sx, sy) = direction vers le soleil sur la carte."""
-    n = h.shape[0]; out = np.ones((n, n), np.float32)
+    n = h.shape[0]; out = np.ones((n, n), np.float32); r = n / 2048
     for j in prange(n):
         for i in range(n):
             z = h[j, i]; m = 1.
             for k in range(1, 260):
-                x = i + sx * k; y = j + sy * k
+                x = i + sx * k * r; y = j + sy * k * r
                 q = h[int(y) % n, int(x) % n]
                 e = z + slope * k - q
                 if e < 0: m = min(m, 0.) if -e > soft * k else min(m, 1 + e / (soft * k))
@@ -104,17 +104,18 @@ def view(h, col, W, H, cx, cz, camh, horizon, focal, z0, z1, persp, rise):
     """
     Vue « voxel » du relief, de l'avant vers l'arrière, colonne par colonne.
     persp=1 : vraie perspective ; persp=0 : largeur constante, l'image se raccorde sur elle-même.
+    Les distances sont comptées pour une carte de 2048, quelle que soit sa finesse.
     rise : distance sur laquelle le sol monte depuis z0 (pas de falaise coupée net au premier plan).
     Rend couleur (carte col), distance et altitude par pixel ; distance 0 = vide.
     """
-    n = h.shape[0]
+    n = h.shape[0]; r = n / 2048
     out = np.zeros((H, W, 3), np.float32); dist = np.zeros((H, W), np.float32); alt = np.zeros((H, W), np.float32)
     for X in prange(W):
         top = H; z = z0
         while z < z1 and top > 0:
             if persp: wx = cx + (X - W / 2) / focal * z
-            else: wx = X / W * n
-            wz = cz + z
+            else: wx = X / W * 2048
+            wz = (cz + z) * r; wx *= r
             i = int(np.floor(wx)); j = int(np.floor(wz)); u = wx - i; w = wz - j
             i %= n; j %= n; i1 = (i + 1) % n; j1 = (j + 1) % n
             a = (1 - u) * (1 - w); b = u * (1 - w); c = (1 - u) * w; d = u * w
@@ -128,5 +129,5 @@ def view(h, col, W, H, cx, cz, camh, horizon, focal, z0, z1, persp, rise):
                     for yy in range(y, top): out[yy, X, ch] = q
                 for yy in range(y, top): dist[yy, X] = z; alt[yy, X] = e
                 top = y
-            z += max(.12, z * .0011)
+            z += max(.10, z * .0008)
     return out, dist, alt
