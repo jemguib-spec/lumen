@@ -2,7 +2,6 @@
 // Copyright (C) 2026 jemguib-spec — Lumen, lanceur pour Android TV (voir LICENSE)
 package com.lumen.launcher;
 
-import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.text.TextUtils;
 import android.util.DisplayMetrics;
@@ -63,13 +62,12 @@ final class About {
         android.widget.FrameLayout o = a.openOverlay(null);
         // la ligne OK finit dans le coin bas gauche : marge FORM_PAD, coins FORM
         LinearLayout card = a.formCard(48, false);
-        TextView title = a.text(44, "sans-serif-light", Palette.TEXT);
-        title.setText(L.t("Nouveautés · Lumen ") + version);
+        TextView title = a.heading(L.t("Nouveautés · Lumen ") + version);
         card.addView(title);
         TextView body = a.text(26, "sans-serif", Palette.TEXT);
         body.setText(notes);
         body.setLineSpacing(0, 1.3f);
-        body.setPadding(0, a.u(24), 0, a.u(8));
+        body.setPadding(a.u(GlassUi.INSET), a.u(24), a.u(GlassUi.INSET), a.u(8));
         card.addView(body);
         LinearLayout ok = a.listRow("OK", null, new View.OnClickListener() {
             @Override public void onClick(View v) { a.closeOverlay(true); }
@@ -148,15 +146,11 @@ final class About {
 
     /** Ligne d'information : titre et texte, sélectionnable pour pouvoir défiler à la télécommande. */
     static LinearLayout info(final MainActivity a, String title, String text) {
-        final LinearLayout r = new LinearLayout(a);
+        final GlassUi.Row r = new GlassUi.Row(a);
         r.setOrientation(LinearLayout.VERTICAL);
         r.setFocusable(true);
         r.setPadding(a.u(32), a.u(20), a.u(32), a.u(20));
-        final GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(a.u(Radius.ROW));
-        bg.setColor(0x00FFFFFF);
-        r.setBackground(bg);
-        final TextView t = a.text(24, "sans-serif", Palette.TEXT);
+        final TextView t = a.text(32, "sans-serif-light", Palette.TEXT);
         if (title != null) { t.setText(title); r.addView(t); } else t.setVisibility(View.GONE);
         final TextView s = a.text(title == null ? 21 : 22, "sans-serif", Palette.TEXT_2);
         s.setText(text);
@@ -167,12 +161,11 @@ final class About {
         r.setContentDescription(title == null ? text : title + ". " + text);
         r.setOnFocusChangeListener(new View.OnFocusChangeListener() {
             @Override public void onFocusChange(View v, boolean f) {
-                bg.setColor(f ? 0x1FFFFFFF : 0x00FFFFFF);
+                r.select(f);
                 if (f) Sounds.get(a).tick();
             }
         });
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.bottomMargin = a.u(4);
         r.setLayoutParams(lp);
         return r;
     }

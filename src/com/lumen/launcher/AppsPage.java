@@ -4,14 +4,12 @@ package com.lumen.launcher;
 
 import android.content.Context;
 import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
-import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.HorizontalScrollView;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -21,8 +19,9 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Page Applications : recherche en haut, puis une rangée par catégorie (Favoris, Vidéo et TV,
- * Musique et radio, Jeux, Outils et autres). Construite d'avance par MainActivity pour s'ouvrir
+ * Page Applications : le champ de recherche sur un filet, puis les applis en mots, sur quatre colonnes,
+ * catégorie par catégorie (Favoris, Vidéo et TV, Musique et radio, Jeux, Outils et autres). Dès qu'on
+ * tape, le mot cherché s'écrit en très grand et les résultats prennent la place des applis. Construite d'avance par MainActivity pour s'ouvrir
  * instantanément ; l'ouverture, la fermeture et les gestes restent dans MainActivity.
  */
 final class AppsPage {
@@ -30,6 +29,11 @@ final class AppsPage {
     ScrollView scroll;
     LinearLayout sections;
     android.widget.EditText search;
+    private TextView title;
+    private Lit searchLine;
+    /** Un mot est tapé : il est écrit en grand, à la place du titre. */
+    private boolean searching;
+    private static final int SIDE = 112, COLS = 4, GAP = 32, SEARCH_REST = 38, SEARCH_BIG = 132;
 
     AppsPage(MainActivity a) { this.a = a; }
 
@@ -46,14 +50,8 @@ final class AppsPage {
         if (search != null) { hideKeyboard(search); if (search.length() > 0) search.setText(""); }
     }
 
-    /** À l'ouverture : la page et ses rangées repartent du début. */
-    void rewind() {
-        if (scroll != null) scroll.scrollTo(0, 0);
-        if (sections != null) for (int i = 0; i < sections.getChildCount(); i++) {
-            View v = sections.getChildAt(i);
-            if (v instanceof HorizontalScrollView) v.scrollTo(0, 0);
-        }
-    }
+    /** À l'ouverture : la page repart du début. */
+    void rewind() { if (scroll != null) scroll.scrollTo(0, 0); }
 
     boolean built() { return scroll != null; }
 
@@ -70,22 +68,17 @@ final class AppsPage {
             if (c == sections) for (int k = 0; k < sections.getChildCount(); k++) parts.add(sections.getChildAt(k));
             else parts.add(c);
         }
-        android.view.animation.DecelerateInterpolator di = new android.view.animation.DecelerateInterpolator(2.4f);
         int n = 0;
         for (final View v : parts) {
             if (n >= 9) break; // au-delà, hors de l'écran : rien à animer
             v.animate().cancel();
             v.setAlpha(0f);
-            v.setTranslationY(a.u(46));
-            v.animate().alpha(1f).translationY(0).setStartDelay(90 + n * 55L).setDuration(460).setInterpolator(di)
-                    .withEndAction(new Runnable() {
-                        @Override public void run() { v.animate().setStartDelay(0); a.refreshGlass(scroll); }
-                    }).start();
+            v.setTranslationY(a.u(28));
+            v.animate().alpha(1f).translationY(0).setStartDelay(n * 28L).setDuration(Motion.MEDIUM).setInterpolator(Motion.EASE).start();
             n++;
         }
     }
 
-    /** Texte tapé sur le téléphone : il remplit la recherche (la liste se filtre aussitôt). */
     /**
      * Texte qui arrive du téléphone : le champ de recherche prend le focus pour que son curseur
      * clignote à l'écran (sans ouvrir le clavier de la TV), et suit la frappe en direct.
@@ -123,10 +116,6 @@ final class AppsPage {
     }
 
 
-    /**
-     * Page Applications : recherche en haut, puis une rangée par catégorie (Favoris, Vidéo et TV,
-     * Musique et radio, Jeux, Outils et autres). Pendant une recherche, une seule grille de résultats.
-     */
     /** Tranche horaire de la dernière construction (la rangée « Ce soir… » change avec l'heure). */
     private int builtSlot = -1;
 
@@ -136,12 +125,7 @@ final class AppsPage {
         a.dirtyApps = false;
         builtSlot = Habits.slot(java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY));
         if (scroll != null) a.appsLayer.removeView(scroll);
-        scroll = new ScrollView(a) {
-            @Override protected void onScrollChanged(int l, int t, int ol, int ot) {
-                super.onScrollChanged(l, t, ol, ot);
-                a.refreshGlass(this);
-            }
-        };
+        scroll = new ScrollView(a);
         scroll.setVerticalScrollBarEnabled(false);
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         scroll.setClipChildren(false);
@@ -156,32 +140,41 @@ final class AppsPage {
         col.setPadding(0, a.u(64), 0, a.u(120));
         scroll.addView(col);
 
-        // en-tête : titre à gauche, recherche à droite
-        LinearLayout head = new LinearLayout(a);
-        head.setOrientation(LinearLayout.HORIZONTAL);
-        head.setGravity(Gravity.CENTER_VERTICAL);
-        head.setPadding(a.u(112), 0, a.u(112), a.u(8));
-        TextView title = a.text(52, "sans-serif-light", Palette.TEXT);
-        title.setText(L.t("Applications"));
-        head.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        // en-tête : le titre, puis le champ sur un filet qui traverse la page
+        title = a.text(76, "sans-serif-light", Palette.TEXT);
+        title.setText(L.t("Toutes les applis"));
+        title.setLetterSpacing(-0.03f);
+        title.setPadding(a.u(SIDE), 0, a.u(SIDE), a.u(22));
+        col.addView(title);
         String keep = search != null ? search.getText().toString() : "";
+        FrameLayout bar = new FrameLayout(a);
         search = searchField();
-        search.setText(keep);
-        head.addView(search, new LinearLayout.LayoutParams(a.u(520), a.u(76)));
-        if (a.voiceAvailable()) {
-            Tile mic = Tile.button(a, Glyph.MIC, L.t("Recherche vocale"), a.u(76));
+        searching = false;
+        boolean voice = a.voiceAvailable();
+        FrameLayout.LayoutParams sl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
+        if (voice) sl.rightMargin = a.u(96);
+        bar.addView(search, sl);
+        if (voice) {
+            Tile mic = Tile.glyph(a, Glyph.MIC, L.t("Recherche vocale"), a.u(38));
             mic.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { a.startVoiceSearch(); } });
-            LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(a.u(76), a.u(76));
-            ml.leftMargin = a.u(16);
-            head.addView(mic, ml);
+            bar.addView(mic, new FrameLayout.LayoutParams(a.u(76), a.u(76), Gravity.BOTTOM | Gravity.END));
         }
-        col.addView(head);
+        View rule = new View(a);
+        rule.setBackgroundColor(Palette.LINE);
+        bar.addView(rule, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, a.u(1.5f)), Gravity.BOTTOM));
+        searchLine = new Lit(a);
+        bar.addView(searchLine, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Lit.thick(a), Gravity.BOTTOM));
+        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        bl.leftMargin = bl.rightMargin = a.u(SIDE);
+        col.addView(bar, bl);
 
-        sections = new LinearLayout(a);
+        sections = new Grid(a);
         sections.setOrientation(LinearLayout.VERTICAL);
         sections.setClipChildren(false);
         sections.setClipToPadding(false);
         col.addView(sections);
+        search.setText(keep);
+        search.setSelection(keep.length());
         Tile toFocus = fillApps(keep, focusKey);
 
         a.appsLayer.addView(scroll, MainActivity.match());
@@ -190,7 +183,7 @@ final class AppsPage {
         }
     }
 
-    /** Champ de recherche en verre ; la liste se filtre à chaque lettre. */
+    /** Champ de recherche, posé sur un filet ; la liste se filtre à chaque lettre. */
     private android.widget.EditText searchField() {
         final android.widget.EditText e = new android.widget.EditText(a);
         e.setSingleLine(true);
@@ -198,22 +191,18 @@ final class AppsPage {
         e.setContentDescription(L.t("Recherche"));
         e.setHintTextColor(Palette.TEXT_3);
         e.setTextColor(Palette.TEXT);
-        e.setTextSize(TypedValue.COMPLEX_UNIT_PX, 26 * a.unit);
-        e.setTypeface(Fonts.get("sans-serif", Typeface.NORMAL));
-        e.setPadding(a.u(30), 0, a.u(30), 0);
+        e.setTextSize(TypedValue.COMPLEX_UNIT_PX, SEARCH_REST * a.unit);
+        e.setTypeface(Fonts.get("sans-serif-light", Typeface.NORMAL));
+        e.setPadding(0, a.u(8), 0, a.u(16));
+        e.setIncludeFontPadding(false);
+        Lit.noHighlight(e);
         e.setGravity(Gravity.CENTER_VERTICAL);
         e.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH | android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         e.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        final GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(a.u(Radius.PILL));
-        bg.setColor(0x26FFFFFF);
-        bg.setStroke(Math.max(1, a.u(1.5f)), 0x33FFFFFF);
-        e.setBackground(bg);
+        e.setBackground(null);
         e.setOnFocusChangeListener(new View.OnFocusChangeListener() {
             @Override public void onFocusChange(View v, boolean f) {
-                bg.setColor(f ? Palette.SELECTED : 0x26FFFFFF);
-                e.setTextColor(f ? Palette.ON_SELECTED : Palette.TEXT);
-                e.setHintTextColor(f ? Palette.ON_SELECTED_2 : Palette.TEXT_3);
+                searchLine.on(f);
                 if (f) Sounds.get(a).tick();
                 if (!f) e.setShowSoftInputOnFocus(true); // la saisie depuis le téléphone est terminée
             }
@@ -221,7 +210,7 @@ final class AppsPage {
         e.addTextChangedListener(new android.text.TextWatcher() {
             @Override public void beforeTextChanged(CharSequence c, int a, int b, int d) { }
             @Override public void onTextChanged(CharSequence c, int a, int b, int d) { }
-            @Override public void afterTextChanged(android.text.Editable ed) { if (sections != null) fillApps(ed.toString(), null); }
+            @Override public void afterTextChanged(android.text.Editable ed) { if (sections == null) return; big(ed.toString().trim().length() > 0); fillApps(ed.toString(), null); }
         });
         e.setOnEditorActionListener(new TextView.OnEditorActionListener() {
             @Override public boolean onEditorAction(TextView v, int action, KeyEvent ev) {
@@ -234,6 +223,17 @@ final class AppsPage {
             }
         });
         return e;
+    }
+
+    /** On cherche : le titre laisse la place au mot tapé, écrit en très grand. */
+    private void big(boolean on) {
+        if (on == searching) return;
+        searching = on;
+        title.setVisibility(on ? View.GONE : View.VISIBLE);
+        search.setTextSize(TypedValue.COMPLEX_UNIT_PX, (on ? SEARCH_BIG : SEARCH_REST) * a.unit);
+        search.setTypeface(Fonts.get(on ? "sans-serif-thin" : "sans-serif-light", Typeface.NORMAL));
+        search.setLetterSpacing(on ? -0.04f : 0f);
+        if (on) scroll.scrollTo(0, 0);
     }
 
     private void hideKeyboard(View v) {
@@ -395,11 +395,10 @@ final class AppsPage {
         }
     }
 
-    /** Ligne de résultat (épisode, réglage) alignée sur les vignettes, de largeur raisonnable. */
+    /** Ligne de résultat : le nom à gauche, ce que c'est à droite, sur un filet. */
     private void resultRow(LinearLayout r) {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(a.u(1100), a.u(84 * a.textScale));
-        lp.leftMargin = a.u(112);
-        lp.bottomMargin = a.u(6);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, a.u(96 * a.textScale));
+        lp.leftMargin = lp.rightMargin = a.u(SIDE - GlassUi.INSET); // le filet s'aligne sur la page
         sections.addView(r, lp);
     }
 
@@ -417,12 +416,9 @@ final class AppsPage {
     private Tile fillApps(String query, String focusKey) {
         sections.removeAllViews();
         Set<String> hidden = a.prefs.hiddenApps();
-        final List<String> favs = a.prefs.favorites();
+        List<String> favs = a.prefs.favorites();
         List<AppRepo.App> apps = new ArrayList<>();
         for (AppRepo.App x : a.repo.all()) if (a.prefs.appAllowed(x.key)) apps.add(x);
-        final boolean bn = a.banner();
-        int screenW = a.root.getWidth() > 0 ? a.root.getWidth() : a.u(1920);
-        final int cols = 6, gap = a.u(30), tw = (screenW - a.u(224) - gap * (cols - 1)) / cols, th = tw * 9 / 16;
         Tile[] focus = {null};
         boolean[] first = {true};
 
@@ -442,7 +438,7 @@ final class AppsPage {
                 for (SearchTarget t : targets) if (app.pkg.equals(t.pkg)) t0 = t;
                 final SearchTarget direct = t0;
                 sections.addView(sectionLabel(L.t("Meilleur résultat")));
-                LinearLayout best = a.iconRow(Glyph.SEARCH, L.t("Chercher « ") + title + L.t(" » dans ") + app.label,
+                LinearLayout best = a.actionRow(L.t("Chercher « ") + title + L.t(" » dans ") + app.label,
                         new MainActivity.Value() { @Override public String get() { return direct != null ? "Entrée" : "Ouvrir l'appli"; } },
                         new View.OnClickListener() {
                             @Override public void onClick(View v) {
@@ -464,7 +460,7 @@ final class AppsPage {
             if (ask != null && ask.match) {
                 // « trouve-moi une comédie », « Ciné-Match » : Ciné-Match commence, réglé ainsi
                 sections.addView(sectionLabel(L.t("Ciné-Match")));
-                LinearLayout cm = a.iconRow(Glyph.HEART, L.t("Ciné-Match") + "  ·  " + recoLabel(ask), new MainActivity.Value() { @Override public String get() { return "›"; } },
+                LinearLayout cm = a.actionRow(L.t("Ciné-Match") + "  ·  " + recoLabel(ask), new MainActivity.Value() { @Override public String get() { return "›"; } },
                         new View.OnClickListener() {
                             @Override public void onClick(View v) { remember(q0()); SwipePanel.openWith(a, ask.type, ask.mood); }
                         }, false);
@@ -472,7 +468,7 @@ final class AppsPage {
                 if (bestView == null) bestView = cm;
             } else if (ask != null) {
                 sections.addView(sectionLabel(L.t("À l'affiche")));
-                LinearLayout rr = a.iconRow(Glyph.SPARK, recoLabel(ask), new MainActivity.Value() { @Override public String get() { return "›"; } },
+                LinearLayout rr = a.actionRow(recoLabel(ask), new MainActivity.Value() { @Override public String get() { return "›"; } },
                         new View.OnClickListener() {
                             @Override public void onClick(View v) {
                                 remember(q0());
@@ -489,24 +485,21 @@ final class AppsPage {
             }
             if (!found.isEmpty() || none)
                 sections.addView(sectionLabel(none ? L.t("Rien ne correspond à « ") + q.trim() + L.t(" » · un autre mot, ou « Chercher dans… » ci-dessous pour chercher dans une appli") : found.size() + (found.size() > 1 ? L.t(" applis") : L.t(" appli"))));
-            LinearLayout line = null;
-            for (int i = 0; i < found.size(); i++) {
-                if (i % cols == 0) { line = appsLine(); sections.addView(line); }
-                addAppCell(line, found.get(i), tw, th, bn, favs, i % cols != cols - 1 && i < found.size() - 1 ? gap : 0, focusKey, focus, first);
-                if (bestView == null && line != null && line.getChildCount() > 0 && SmartSearch.score(found.get(i).label, q) >= 700)
-                    bestView = line.getChildAt(line.getChildCount() - 1);
+            if (!found.isEmpty()) {
+                Tile t = addApps(found, focusKey, focus, first); // la mieux classée d'abord
+                if (bestView == null && SmartSearch.score(found.get(0).label, q) >= 700) bestView = t;
             }
             if (!house.isEmpty()) {
                 sections.addView(sectionLabel(L.t("Maison")));
                 for (final HomeAssistant.Entity e : house) {
-                    resultRow(a.iconRow(Glyph.HOME, e.name, new MainActivity.Value() { @Override public String get() { return HomeAssistant.label(e); } },
+                    resultRow(a.actionRow(e.name, new MainActivity.Value() { @Override public String get() { return HomeAssistant.label(e); } },
                             new View.OnClickListener() { @Override public void onClick(View v) { remember(q0()); toggleHouse(e); } }, false));
                 }
             }
             if (!moods.isEmpty()) {
                 sections.addView(sectionLabel(L.t("Ambiances")));
                 for (final int k : moods) {
-                    resultRow(a.iconRow(Glyph.SPARK, L.t(Online.COSY_NAMES[k]), new MainActivity.Value() { @Override public String get() { return "Lancer l'ambiance"; } },
+                    resultRow(a.actionRow(L.t(Online.COSY_NAMES[k]), new MainActivity.Value() { @Override public String get() { return "Lancer l'ambiance"; } },
                             new View.OnClickListener() { @Override public void onClick(View v) { remember(q0()); a.phoneHost.phoneAmbiance(k); } }, false));
                 }
             }
@@ -516,7 +509,7 @@ final class AppsPage {
                     AppRepo.App owner = a.repo.findByPackage(e.pkg);
                     final String sub = owner == null ? "" : owner.label;
                     String label = e.title + (e.subtitle == null || e.subtitle.isEmpty() ? "" : " · " + e.subtitle);
-                    resultRow(a.iconRow(Glyph.SPARK, label, new MainActivity.Value() { @Override public String get() { return sub; } },
+                    resultRow(a.actionRow(label, new MainActivity.Value() { @Override public String get() { return sub; } },
                             new View.OnClickListener() {
                                 @Override public void onClick(View v) {
                                     android.content.Intent i = WatchNext.intentFor(e);
@@ -531,15 +524,14 @@ final class AppsPage {
                 sections.addView(sectionLabel(L.t("Chercher « ") + q + L.t(" » dans…")));
                 for (final SearchTarget t : targets) {
                     final String qq = q;
-                    resultRow(a.iconRow(Glyph.SEARCH, t.label, new MainActivity.Value() { @Override public String get() { return t.hint; } },
+                    resultRow(a.actionRow(t.label, new MainActivity.Value() { @Override public String get() { return t.hint; } },
                             new View.OnClickListener() { @Override public void onClick(View v) { remember(qq); searchIn(t, qq); } }, false));
                 }
             }
             if (!sets.isEmpty()) {
                 sections.addView(sectionLabel(L.t("Réglages")));
                 for (final SettingsIndex.Entry e : sets) {
-                    resultRow(a.iconRow(e.page == SettingsIndex.HOME ? Glyph.HOME : e.page == SettingsIndex.PHONE ? Glyph.PHONE : e.page == SettingsIndex.RECO ? Glyph.SPARK : Glyph.SLIDERS,
-                            L.t(e.label), new MainActivity.Value() { @Override public String get() { return L.t(e.where); } },
+                    resultRow(a.actionRow(L.t(e.label), new MainActivity.Value() { @Override public String get() { return L.t(e.where); } },
                             new View.OnClickListener() { @Override public void onClick(View v) { openSetting(e); } }, false));
                 }
             }
@@ -550,11 +542,11 @@ final class AppsPage {
         if (search != null && search.hasFocus() && !a.prefs.searches().isEmpty()) {
             sections.addView(sectionLabel(L.t("Recherches récentes")));
             for (final String r : a.prefs.searches()) {
-                resultRow(a.iconRow(Glyph.SEARCH, r, null, new View.OnClickListener() {
+                resultRow(a.actionRow(r, null, new View.OnClickListener() {
                     @Override public void onClick(View v) { search.setText(r); search.setSelection(search.length()); }
                 }, false));
             }
-            resultRow(a.iconRow(Glyph.TRASH, L.t("Effacer l'historique"), null, new View.OnClickListener() {
+            resultRow(a.actionRow(L.t("Effacer l'historique"), null, new View.OnClickListener() {
                 @Override public void onClick(View v) { a.prefs.clearSearches(); fillApps("", null); }
             }, false));
         }
@@ -563,93 +555,86 @@ final class AppsPage {
             int hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
             List<AppRepo.App> usual = new ArrayList<>();
             for (String k : a.prefs.habits().top(hour, 6, 2)) { AppRepo.App x = a.repo.get(k); if (x != null && !hidden.contains(k)) usual.add(x); }
-            if (usual.size() >= 2) addAppRow(Habits.SLOT_NAMES[Habits.slot(hour)], usual, tw, th, bn, favs, gap, focusKey, focus, first);
+            if (usual.size() >= 2) addAppRow(Habits.SLOT_NAMES[Habits.slot(hour)], usual, focusKey, focus, first);
         }
         // Favoris d'abord, dans l'ordre de l'accueil
         List<AppRepo.App> favApps = new ArrayList<>();
         for (String k : favs) { AppRepo.App x = a.repo.get(k); if (x != null && !hidden.contains(k)) favApps.add(x); }
-        addAppRow(L.t("Favoris"), favApps, tw, th, bn, favs, gap, focusKey, focus, first);
+        addAppRow(L.t("Favoris"), favApps, focusKey, focus, first);
         List<List<AppRepo.App>> groups = new ArrayList<>();
         for (int i = 0; i < AppCategory.NAMES.length; i++) groups.add(new ArrayList<AppRepo.App>());
         for (AppRepo.App x : apps) if (!favs.contains(x.key)) groups.get(x.section()).add(x); // pas de doublon avec les favoris
         for (int i : AppCategory.ORDER)
-            addAppRow(L.t(AppCategory.NAMES[i]), groups.get(i), tw, th, bn, favs, gap, focusKey, focus, first);
+            addAppRow(L.t(AppCategory.NAMES[i]), groups.get(i), focusKey, focus, first);
         return focus[0];
     }
 
     private TextView sectionLabel(String s) {
-        TextView t = a.text(22, "sans-serif-medium", Palette.TEXT_2);
-        t.setText(s.toUpperCase());
-        t.setLetterSpacing(0.08f);
-        t.setPadding(a.u(112), a.u(34), 0, a.u(2));
+        TextView t = a.text(24, "sans-serif", Palette.TEXT_2);
+        t.setText(s);
+        t.setPadding(a.u(SIDE), a.u(46), a.u(SIDE), a.u(6));
         return t;
     }
 
-    private LinearLayout appsLine() {
-        LinearLayout line = new LinearLayout(a);
-        line.setOrientation(LinearLayout.HORIZONTAL);
-        line.setClipChildren(false);
-        line.setClipToPadding(false);
-        line.setPadding(a.u(112), a.u(22), a.u(112), a.u(a.banner() ? 10 : 22));
-        return line;
-    }
-
-    /** Une rangée qui défile horizontalement (toutes les applis d'une catégorie). */
-    private void addAppRow(String name, List<AppRepo.App> list, int tw, int th, boolean bn, List<String> favs, int gap,
-                           String focusKey, Tile[] focus, boolean[] first) {
+    /** Une catégorie : son nom, puis ses applis sur quatre colonnes. */
+    private void addAppRow(String name, List<AppRepo.App> list, String focusKey, Tile[] focus, boolean[] first) {
         if (list.isEmpty()) return;
         sections.addView(sectionLabel(name));
-        LinearLayout line = appsLine();
-        HorizontalScrollView hs = new HorizontalScrollView(a) {
-            @Override protected void onScrollChanged(int l, int t, int ol, int ot) {
-                super.onScrollChanged(l, t, ol, ot);
-                a.refreshGlass(this);
-            }
-        };
-        hs.setHorizontalScrollBarEnabled(false);
-        hs.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        hs.setClipChildren(false);
-        hs.setClipToPadding(false);
-        hs.addView(line);
-        sections.addView(hs, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        for (int i = 0; i < list.size(); i++)
-            addAppCell(line, list.get(i), tw, th, bn, favs, i < list.size() - 1 ? gap : 0, focusKey, focus, first);
+        addApps(list, focusKey, focus, first);
     }
 
-    private void addAppCell(LinearLayout line, final AppRepo.App app, int tw, int th, boolean bn, List<String> favs, int rightGap,
-                            String focusKey, Tile[] focus, boolean[] first) {
-        LinearLayout cell = new LinearLayout(a);
-        cell.setOrientation(LinearLayout.VERTICAL);
-        cell.setClipChildren(false);
-        cell.setClipToPadding(false);
-        final Tile t = Tile.app(a, app, tw, th, bn, a.prefs.showIcons(), a.prefs.tintTiles(), bn, a.wordTiles());
+    /** Applis posées en mots, quatre par rangée. Renvoie le premier mot posé. */
+    private Tile addApps(List<AppRepo.App> list, String focusKey, Tile[] focus, boolean[] first) {
+        int w = (a.u(1920) - 2 * a.u(SIDE) - (COLS - 1) * a.u(GAP)) / COLS;
+        LinearLayout row = null;
+        Tile head = null;
+        for (int i = 0; i < list.size(); i++) {
+            if (i % COLS == 0) {
+                row = new LinearLayout(a);
+                row.setPadding(a.u(SIDE), 0, a.u(SIDE), 0);
+                sections.addView(row);
+            }
+            Tile t = word(list.get(i), w, first);
+            if (head == null) head = t;
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(w, a.u(92 * a.textScale));
+            if (i % COLS < COLS - 1) lp.rightMargin = a.u(GAP);
+            row.addView(t, lp);
+            if (focus[0] == null && list.get(i).key.equals(focusKey)) focus[0] = t;
+        }
+        return head;
+    }
+
+    private Tile word(final AppRepo.App app, int w, boolean[] first) {
+        final Tile t = Tile.word(a, app.label, 46 * a.unit * a.textScale, w);
+        t.tag = app;
         if (first[0]) { t.setTag("first"); first[0] = false; }
-        t.setFavoriteMark(favs.contains(app.key));
         t.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { a.launchAnimated(app, t); } });
         t.setOnLongClickListener(new View.OnLongClickListener() {
             @Override public boolean onLongClick(View v) { a.openAppMenu(t, false); return true; }
         });
-        cell.addView(t);
-        if (bn) {
-            final TextView name = a.text(22, "sans-serif", Palette.TEXT_2);
-            name.setText(app.label);
-            name.setSingleLine(true);
-            name.setEllipsize(TextUtils.TruncateAt.END);
-            name.setGravity(Gravity.CENTER_HORIZONTAL);
-            LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(tw, ViewGroup.LayoutParams.WRAP_CONTENT);
-            nl.topMargin = a.u(16);
-            cell.addView(name, nl);
-            t.setFocusListener(new Tile.FocusListener() {
-                @Override public void onTileFocus(Tile tile, boolean f) {
-                    name.setTextColor(f ? 0xFFFFFFFF : Palette.TEXT_2);
-                    name.animate().translationY(f ? a.u(12) : 0).setDuration(Motion.FAST).start();
-                }
-            });
-        }
-        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        cl.rightMargin = rightGap;
-        line.addView(cell, cl);
-        if (focus[0] == null && app.key.equals(focusKey)) focus[0] = t;
+        return t;
     }
 
+    /**
+     * Rangées de la page : ▲ ▼ va toujours à la rangée voisine, même plus courte (Android, seul,
+     * sauterait une catégorie d'une appli quand on descend par la quatrième colonne).
+     */
+    private static final class Grid extends LinearLayout {
+        Grid(Context c) { super(c); }
+
+        @Override public View focusSearch(View focused, int direction) {
+            if (direction == FOCUS_UP || direction == FOCUS_DOWN) {
+                View row = focused;
+                while (row != null && row.getParent() != this) row = row.getParent() instanceof View ? (View) row.getParent() : null;
+                int step = direction == FOCUS_DOWN ? 1 : -1, col = row instanceof ViewGroup && row != focused ? ((ViewGroup) row).indexOfChild(focused) : 0;
+                for (int i = row == null ? -1 : indexOfChild(row) + step; i >= 0 && i < getChildCount(); i += step) {
+                    View c = getChildAt(i);
+                    if (c.isFocusable()) return c;
+                    if (c instanceof ViewGroup && ((ViewGroup) c).getChildCount() > 0) return ((ViewGroup) c).getChildAt(Math.min(Math.max(0, col), ((ViewGroup) c).getChildCount() - 1));
+                }
+                if (direction == FOCUS_DOWN) return focused; // dernière rangée
+            }
+            return super.focusSearch(focused, direction);
+        }
+    }
 }

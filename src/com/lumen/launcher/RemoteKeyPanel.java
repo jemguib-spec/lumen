@@ -2,8 +2,6 @@
 // Copyright (C) 2026 jemguib-spec — Lumen, lanceur pour Android TV (voir LICENSE)
 package com.lumen.launcher;
 
-import android.content.Intent;
-import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -22,7 +20,7 @@ final class RemoteKeyPanel {
     /** Depuis l'accueil : ouvre le choix de la fonction pour la touche qui vient d'être pressée. */
     static void ask(final MainActivity a, final String id) {
         FrameLayout o = a.openOverlay(null);
-        LinearLayout card = a.glassCard(Radius.CARD);
+        LinearLayout card = a.panel();
         FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(a.u(760), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.END);
         cl.topMargin = cl.bottomMargin = cl.rightMargin = a.u(48);
         o.addView(card, cl);
@@ -53,33 +51,33 @@ final class RemoteKeyPanel {
 
         // les trois choix les plus probables d'abord ; le reste dans « Autres fonctions »
         View first;
-        LinearLayout tv = a.iconRow(Glyph.GEAR, RemoteKeys.actionName(RemoteKeys.TV_SETTINGS), null, new View.OnClickListener() {
+        LinearLayout tv = a.actionRow(RemoteKeys.actionName(RemoteKeys.TV_SETTINGS), null, new View.OnClickListener() {
             @Override public void onClick(View v) { save(a, card, id, RemoteKeys.TV_SETTINGS, inSettings); }
         }, false);
         col.addView(tv, a.rowLp());
         first = tv;
         // boutons d'appli des télécommandes (Netflix, Prime Video, YouTube…) : ces applis d'abord, celles déjà reliées à un autre bouton en dernier
         for (final AppRepo.App sug : suggestions(a, id, 3)) {
-            LinearLayout r = a.iconRow(Glyph.PLAY, sug.label, null, new View.OnClickListener() {
+            LinearLayout r = a.actionRow(sug.label, null, new View.OnClickListener() {
                 @Override public void onClick(View v) { save(a, card, id, RemoteKeys.APP_PREFIX + sug.key, inSettings); }
             }, false);
             col.addView(r, a.rowLp());
             if ((RemoteKeys.APP_PREFIX + sug.key).equals(current)) first = r;
         }
-        LinearLayout app = a.iconRow(Glyph.GRID, L.t("Autre appli"), new MainActivity.Value() {
+        LinearLayout app = a.actionRow(L.t("Autre appli"), new MainActivity.Value() {
             @Override public String get() { return RemoteKeys.isApp(current) ? label(a, current) + "   ›" : "›"; }
         }, new View.OnClickListener() {
             @Override public void onClick(View v) { apps(a, card, id, inSettings); }
         }, false);
         col.addView(app, a.rowLp());
         if (RemoteKeys.isApp(current)) first = app;
-        LinearLayout none = a.iconRow(Glyph.CLOSE, RemoteKeys.actionName(RemoteKeys.NONE), null, new View.OnClickListener() {
+        LinearLayout none = a.actionRow(RemoteKeys.actionName(RemoteKeys.NONE), null, new View.OnClickListener() {
             @Override public void onClick(View v) { save(a, card, id, RemoteKeys.NONE, inSettings); }
         }, false);
         col.addView(none, a.rowLp());
         if (RemoteKeys.NONE.equals(current)) first = none;
         final boolean inMore = current != null && !RemoteKeys.tvSettings(current) && !RemoteKeys.isApp(current) && !RemoteKeys.NONE.equals(current);
-        LinearLayout more = a.iconRow(Glyph.SLIDERS, L.t("Autres fonctions"), new MainActivity.Value() {
+        LinearLayout more = a.actionRow(L.t("Autres fonctions"), new MainActivity.Value() {
             @Override public String get() { return inMore ? label(a, current) + "   ›" : "›"; }
         }, new View.OnClickListener() {
             @Override public void onClick(View v) { more(a, card, id, inSettings); }
@@ -87,7 +85,7 @@ final class RemoteKeyPanel {
         col.addView(more, a.rowLp());
         if (inMore) first = more;
         if (inSettings) {
-            col.addView(a.iconRow(Glyph.TRASH, L.t("Oublier cette touche"), null, new View.OnClickListener() {
+            col.addView(a.actionRow(L.t("Oublier cette touche"), null, new View.OnClickListener() {
                 @Override public void onClick(View v) { save(a, card, id, null, inSettings); }
             }, true), a.rowLp());
         }
@@ -135,7 +133,7 @@ final class RemoteKeyPanel {
         View focus = null;
         for (final String action : RemoteKeys.MORE) {
             if (RemoteKeys.HOME.equals(action) && !a.prefs.haConfigured()) continue; // pas de Home Assistant : pas de page Maison
-            LinearLayout r = a.iconRow(glyph(action), RemoteKeys.actionName(action), null, new View.OnClickListener() {
+            LinearLayout r = a.actionRow(RemoteKeys.actionName(action), null, new View.OnClickListener() {
                 @Override public void onClick(View v) { save(a, card, id, action, inSettings); }
             }, false);
             col.addView(r, a.rowLp());
@@ -190,25 +188,6 @@ final class RemoteKeyPanel {
         if (!RemoteKeys.isApp(action)) return RemoteKeys.actionName(action);
         AppRepo.App app = a.repo.get(RemoteKeys.appKey(action));
         return app != null ? app.label : L.t("Appli désinstallée");
-    }
-
-    private static int glyph(String action) {
-        switch (action) {
-            case RemoteKeys.SETTINGS: return Glyph.SLIDERS;
-            case RemoteKeys.APPS: return Glyph.GRID;
-            case RemoteKeys.SEARCH: return Glyph.MIC;
-            case RemoteKeys.RESUME: return Glyph.PLAY;
-            case RemoteKeys.RECO: return Glyph.SPARK;
-            case RemoteKeys.MATCH: return Glyph.HEART;
-            case RemoteKeys.HOME: return Glyph.HOME;
-            case RemoteKeys.VEILLE: return Glyph.MOON;
-            case RemoteKeys.AMBIANCE: return Glyph.IMAGE;
-            case RemoteKeys.SOUNDS: return Glyph.SOUND;
-            case RemoteKeys.INPUTS: return Glyph.INPUT;
-            case RemoteKeys.TV_SETTINGS:
-            case RemoteKeys.ANDROID_SETTINGS: return Glyph.GEAR;
-            default: return Glyph.RESTART; // retour
-        }
     }
 
     /** Lance la fonction reliée à une touche. */

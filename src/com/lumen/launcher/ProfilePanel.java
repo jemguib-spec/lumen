@@ -29,11 +29,11 @@ final class ProfilePanel {
     static void manage(final MainActivity a) {
         FrameLayout o = a.openOverlay(null);
         LinearLayout card = a.menuCard(40);
-        card.addView(a.menuHeader(null, false, L.t("Profils"),
+        card.addView(a.menuHeader(L.t("Profils"),
                 L.t("Chacun a ses favoris, ses fonds et son affichage. Clés, Maison et code PIN restent communs.")));
         LinearLayout first = null;
         for (final Profiles.Profile p : a.prefs.profiles()) {
-            LinearLayout row = a.iconRow(Glyph.PERSON, p.name, new MainActivity.Value() {
+            LinearLayout row = a.actionRow(p.name, new MainActivity.Value() {
                 @Override public String get() { return (p.id == a.prefs.activeProfile() ? "Actif   " : "") + "›"; }
             }, new View.OnClickListener() {
                 @Override public void onClick(View v) { a.closeOverlay(false); edit(a, p); }
@@ -41,14 +41,14 @@ final class ProfilePanel {
             card.addView(row, a.rowLp());
             if (first == null) first = row;
         }
-        card.addView(a.iconRow(Glyph.PERSON, L.t("Au démarrage"), new MainActivity.Value() {
+        card.addView(a.actionRow(L.t("Au démarrage"), new MainActivity.Value() {
             @Override public String get() { return a.prefs.askProfileAtStart() ? "Demander qui regarde" : "Reprendre le dernier profil"; }
         }, new View.OnClickListener() {
             @Override public void onClick(View v) { a.prefs.setAskProfileAtStart(!a.prefs.askProfileAtStart()); }
         }, false), a.rowLp());
         if (a.prefs.profiles().size() < Profiles.MAX) {
             card.addView(a.menuDivider());
-            card.addView(a.iconRow(Glyph.STAR, L.t("Ajouter un profil"), null, new View.OnClickListener() {
+            card.addView(a.actionRow(L.t("Ajouter un profil"), null, new View.OnClickListener() {
                 @Override public void onClick(View v) {
                     a.closeOverlay(false);
                     askName(a, L.t("Nouveau profil"), "", new Name() {
@@ -75,13 +75,13 @@ final class ProfilePanel {
         fl.gravity = Gravity.CENTER_HORIZONTAL;
         fl.topMargin = a.u(8);
         card.addView(face.view, fl);
-        card.addView(a.menuHeader(null, false, p.name, p.id == Profiles.MAIN ? L.t("Profil principal") : p.kid ? L.t("Profil enfant") : null));
-        LinearLayout use = a.iconRow(Glyph.PERSON, L.t("Utiliser ce profil"), null, new View.OnClickListener() {
+        card.addView(a.menuHeader(p.name, p.id == Profiles.MAIN ? L.t("Profil principal") : p.kid ? L.t("Profil enfant") : null));
+        LinearLayout use = a.actionRow(L.t("Utiliser ce profil"), null, new View.OnClickListener() {
             @Override public void onClick(View v) { a.closeOverlay(true); switchTo(a, p.id); }
         }, false);
         card.addView(use, a.rowLp());
         if (p.id != Profiles.MAIN) {
-            card.addView(a.iconRow(p.kid ? Glyph.UNLOCK : Glyph.LOCK, L.t("Profil enfant"), new MainActivity.Value() {
+            card.addView(a.actionRow(L.t("Profil enfant"), new MainActivity.Value() {
                 @Override public String get() { return a.prefs.isKidProfile(p.id) ? "Oui · seulement ses favoris" : "Non"; }
             }, new View.OnClickListener() {
                 @Override public void onClick(View v) {
@@ -104,7 +104,7 @@ final class ProfilePanel {
         }
         if (p.id != Profiles.MAIN && a.prefs.isKidProfile(p.id)) {
             // temps d'écran par jour : OK passe à la durée suivante (30 min, 1 h… illimité)
-            card.addView(a.iconRow(Glyph.MOON, L.t("Temps d'écran par jour"), new MainActivity.Value() {
+            card.addView(a.actionRow(L.t("Temps d'écran par jour"), new MainActivity.Value() {
                 @Override public String get() {
                     int lim = a.prefs.screenLimitOf(p.id);
                     if (lim <= 0) return L.t(ScreenTime.label(0));
@@ -115,7 +115,7 @@ final class ProfilePanel {
                 @Override public void onClick(View v) { a.prefs.setScreenLimit(p.id, ScreenTime.next(a.prefs.screenLimitOf(p.id))); }
             }, false), a.rowLp());
         }
-        card.addView(a.iconRow(Glyph.IMAGE, L.t("Image du profil"), new MainActivity.Value() {
+        card.addView(a.actionRow(L.t("Image du profil"), new MainActivity.Value() {
             @Override public String get() {
                 int i = a.prefs.avatarOf(p.id);
                 return (AvatarArt.valid(i) ? L.t(AvatarArt.NAMES[i]) : L.t("Initiale")) + "   ›";
@@ -123,7 +123,7 @@ final class ProfilePanel {
         }, new View.OnClickListener() {
             @Override public void onClick(View v) { a.closeOverlay(false); pickAvatar(a, p); }
         }, false), a.rowLp());
-        card.addView(a.iconRow(Glyph.DOC, L.t("Renommer"), null, new View.OnClickListener() {
+        card.addView(a.actionRow(L.t("Renommer"), null, new View.OnClickListener() {
             @Override public void onClick(View v) {
                 a.closeOverlay(false);
                 askName(a, L.t("Renommer"), p.name, new Name() {
@@ -133,7 +133,7 @@ final class ProfilePanel {
         }, false), a.rowLp());
         if (p.id != Profiles.MAIN) {
             card.addView(a.menuDivider());
-            card.addView(a.iconRow(Glyph.TRASH, L.t("Supprimer ce profil et ses réglages"), null, new View.OnClickListener() {
+            card.addView(a.actionRow(L.t("Supprimer ce profil et ses réglages"), null, new View.OnClickListener() {
                 @Override public void onClick(View v) {
                     if (!remove(a, p.id)) return;
                     a.closeOverlay(true);
@@ -150,7 +150,7 @@ final class ProfilePanel {
         LinearLayout card = a.menuCard(40);
         card.setClipChildren(false);
         card.setClipToPadding(false);
-        card.addView(a.menuHeader(null, false, L.t("Image de ") + p.name, null));
+        card.addView(a.menuHeader(L.t("Image de ") + p.name, null));
         final TextView name = a.text(26, "sans-serif", Palette.TEXT_2);
         name.setGravity(Gravity.CENTER);
         final int current = a.prefs.avatarOf(p.id);
@@ -210,9 +210,8 @@ final class ProfilePanel {
     private static void askName(final MainActivity a, String title, String initial, final Name done) {
         FrameLayout o = a.openOverlay(null);
         LinearLayout card = a.formCard(44, true);
-        TextView t = a.text(44, "sans-serif-light", Palette.TEXT);
-        t.setText(title);
-        t.setPadding(0, 0, 0, a.u(28));
+        TextView t = a.heading(title);
+        t.setPadding(a.u(GlassUi.INSET), 0, a.u(GlassUi.INSET), a.u(28));
         card.addView(t);
         final android.widget.EditText in = new android.widget.EditText(a);
         in.setSingleLine(true);
@@ -221,12 +220,8 @@ final class ProfilePanel {
         in.setHint(L.t("Prénom"));
         in.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(Profiles.MAX_NAME)});
         in.setTextSize(TypedValue.COMPLEX_UNIT_PX, 30 * a.unit);
-        in.setTypeface(Fonts.get("sans-serif", android.graphics.Typeface.NORMAL));
-        in.setTextColor(Palette.ON_SELECTED);
-        in.setHintTextColor(Palette.ON_SELECTED_2);
-        in.setPadding(a.u(28), a.u(20), a.u(28), a.u(20));
         in.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_WORDS);
-        in.setBackground(a.fieldBackground());
+        a.ui.field(in);
         in.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE | android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         final Runnable save = new Runnable() {
             @Override public void run() {
@@ -239,7 +234,7 @@ final class ProfilePanel {
         });
         card.addView(in, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         card.addView(new View(a), new LinearLayout.LayoutParams(1, a.u(20)));
-        card.addView(a.iconRow(Glyph.UNLOCK, L.t("Enregistrer"), null, new View.OnClickListener() {
+        card.addView(a.actionRow(L.t("Enregistrer"), null, new View.OnClickListener() {
             @Override public void onClick(View v) { save.run(); }
         }, false), a.rowLp());
         o.addView(card, new FrameLayout.LayoutParams(a.u(760), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
@@ -303,7 +298,9 @@ final class ProfilePanel {
         a.addInputsOnce();
         a.phoneHost.onSettingsChangedFromPhone(false);
         SettingsPanel.applyWallChange(a);
-        a.buildRow(null);
+        a.lineRows.resume(); // et les applis
+        a.lineRows.screen();
+        a.refreshHouse();
         a.markAppsDirty();
         a.updateProfileButton();
     }

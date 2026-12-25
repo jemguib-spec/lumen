@@ -11,24 +11,40 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Fond immersif : quand la sélection s'arrête une seconde sur une appli de l'accueil qui a un film
- * ou un épisode en cours, le paysage laisse place à l'image de ce programme, adoucie et assombrie ;
- * il revient dès que la sélection passe ailleurs. Avec plusieurs programmes en cours, le fond suit
- * celui qui est sélectionné dans « Reprendre ». Mêmes images et mêmes règles que « Reprendre »
- * (rien de plus n'est téléchargé si « Affiches des épisodes » est désactivé), rien n'est enregistré.
+ * Fond immersif : quand la sélection s'arrête sur une appli qui a un film ou un épisode en cours, le
+ * paysage laisse place à l'image de ce programme, assombrie ; de même dans les rangées Reprendre et
+ * À l'affiche, où le fond suit le titre choisi. Le paysage revient dès que la sélection passe à autre
+ * chose. Mêmes règles que « Reprendre » (rien n'est téléchargé pour un programme en cours si
+ * « Affiches des épisodes » est désactivé), rien n'est enregistré.
  */
 final class Immersive {
-    private static final long DWELL_MS = 1000, ENTRY_MS = 350;
+    private static final long DWELL_MS = 700, TITLE_MS = 350;
+    /** Petite TV (peu de mémoire par appli) : images plus légères. */
+    private static final boolean SMALL = Runtime.getRuntime().maxMemory() < 160L << 20;
+
+    /** Une image de fond possible. */
+    abstract static class Art {
+        /** Distingue les images : la même n'est pas rechargée. */
+        final String id;
+        final boolean portrait;
+
+        Art(String id, boolean portrait) { this.id = id; this.portrait = portrait; }
+
+        /** Chargée hors de l'écran (fichier ou réseau) ; null si elle n'est pas disponible. */
+        abstract Bitmap load();
+    }
+
+    /** Trouve l'image au moment de l'afficher (les « en cours » arrivent parfois après la sélection). */
+    interface Source { Art art(); }
 
     private final MainActivity a;
     final FrameLayout view;
     private final ImageView image;
     private final ExecutorService io = Executors.newSingleThreadExecutor();
-    private AppRepo.App wanted;
-    /** Le programme sélectionné dans « Reprendre » (null = le plus récent de l'appli). */
-    private WatchNext.Entry wantedEntry;
-    private String shownPkg, shownPoster;
-    private int generation;
+    private Source wanted;
+    /** Groupe choisi (une appli, une rangée) et groupe affiché : dans un même groupe, les images se fondent l'une dans l'autre. */
+    private String group, shownGroup, shownArt;
+    private volatile int generation;
     /** Verre du vrai fond (rendu au départ) et verre de l'image affichée. */
     private Bitmap wallGlass, posterGlass;
 
@@ -38,57 +54,84 @@ final class Immersive {
         image = new ImageView(a);
         image.setScaleType(ImageView.ScaleType.CENTER_CROP);
         view.addView(image, MainActivity.match());
-        View veil = new View(a); // l'image reste un fond : les vignettes et l'heure doivent rester lisibles
-        veil.setBackgroundColor(0x5204040A);
+        View veil = new View(a); // l'image reste un fond : les mots et l'heure doivent rester lisibles
+        veil.setBackgroundColor(0x4D04040A);
         view.addView(veil, MainActivity.match());
         view.setAlpha(0f);
         view.setVisibility(View.GONE);
     }
 
-    boolean showing() { return shownPkg != null; }
+    boolean showing() { return shownGroup != null; }
 
-    /** Une vignette de l'accueil vient d'être sélectionnée (null = autre chose qu'une appli). */
-    void focusApp(AppRepo.App app) { focus(app, null, DWELL_MS); }
+    /** Une appli vient d'être choisie : son programme en cours, si elle en publie un. */
+    void focusApp(final AppRepo.App app) {
+        focus("app:" + app.pkg, new Source() {
+            @Override public Art art() { return a.prefs.topShelf() ? entryArt(a.shelf.firstWithArt(app.pkg)) : null; }
+        }, DWELL_MS);
+    }
 
-    /** Un programme de « Reprendre » vient d'être sélectionné : le fond devient le sien. */
-    void focusEntry(AppRepo.App app, WatchNext.Entry e) { focus(app, e, ENTRY_MS); }
+    /** Un programme de la rangée Reprendre vient d'être choisi : le fond devient le sien. */
+    void focusEntry(final WatchNext.Entry e) {
+        focus("resume", new Source() { @Override public Art art() { return entryArt(e); } }, TITLE_MS);
+    }
 
-    private void focus(AppRepo.App app, WatchNext.Entry e, long delay) {
-        wanted = app;
-        wantedEntry = e;
+    /** Un titre de la rangée À l'affiche vient d'être choisi. */
+    void focusTitle(final Tmdb.Title t) {
+        focus("screen", new Source() {
+            @Override public Art art() {
+                if (t.backdrop == null || t.backdrop.isEmpty()) return null;
+                return new Art(t.backdrop, false) { @Override Bitmap load() { return Tmdb.poster(t.backdrop, SMALL ? 780 : 1280); } };
+            }
+        }, TITLE_MS);
+    }
+
+    /** La sélection est sur autre chose : le paysage revient. */
+    void leave() { focus(null, null, 0); }
+
+    private Art entryArt(final WatchNext.Entry e) {
+        if (e == null || e.poster == null || e.poster.isEmpty()) return null;
+        final boolean network = a.prefs.shelfPosters();
+        if (!network && !e.poster.startsWith("content://")) return null;
+        return new Art(e.poster, e.portrait) { @Override Bitmap load() { return WatchNext.poster(a, e.poster, network); } };
+    }
+
+    private void focus(String g, Source s, long delay) {
+        group = g;
+        wanted = s;
         a.h.removeCallbacks(arm);
         generation++; // une image encore en chargement pour l'ancienne sélection ne s'affichera pas
-        if (showing() && (app == null || !app.pkg.equals(shownPkg))) clear(true);
-        if (app != null) a.h.postDelayed(arm, delay);
+        if (showing() && !shownGroup.equals(g)) clear(true);
+        if (s != null) a.h.postDelayed(arm, delay);
     }
+
+    private boolean allowed() { return a.prefs.immersive() && !a.appsOpen && !a.ambientOn && !a.idle && a.resumedNow; }
 
     private final Runnable arm = new Runnable() {
         @Override public void run() {
-            final AppRepo.App app = wanted;
-            if (app == null || !a.prefs.immersive() || !a.prefs.topShelf()
-                    || a.appsOpen || a.ambientOn || a.idle || !a.resumedNow) return;
-            WatchNext.Entry pick = wantedEntry;
-            if (pick == null || pick.poster == null || pick.poster.isEmpty()) pick = a.shelf.firstWithArt(app.pkg);
-            final WatchNext.Entry e = pick;
-            if (e == null) return;
-            if (app.pkg.equals(shownPkg) && e.poster.equals(shownPoster)) return; // déjà à l'écran
-            final boolean network = a.prefs.shelfPosters();
-            if (!network && !e.poster.startsWith("content://")) return;
+            if (wanted == null || !allowed()) return;
+            final Art art = wanted.art();
+            final String g = group;
+            if (art == null) { if (showing()) clear(true); return; } // titre sans image : pas celle du précédent
+            if (art.id.equals(shownArt)) return; // déjà à l'écran
             final int gen = ++generation;
             io.execute(new Runnable() {
                 @Override public void run() {
-                    Bitmap p = WatchNext.poster(a, e.poster, network);
-                    final Bitmap big = p == null ? null : backdropOf(p, e.portrait);
+                    if (gen != generation) return; // la sélection est déjà repartie : rien à charger
+                    Bitmap p = art.load();
+                    final Bitmap big = p == null ? null : backdropOf(p, art.portrait);
                     if (big == null) return;
                     a.h.post(new Runnable() {
-                        @Override public void run() { if (gen == generation && wanted == app) show(app, e, big); }
+                        @Override public void run() { if (gen == generation && allowed()) show(g, art, big); }
                     });
                 }
             });
         }
     };
 
-    /** Image recadrée en 16:9 et adoucie : agrandie en plein écran, elle ne montre ni pixels ni texte net. */
+    /**
+     * Image recadrée en 16:9. Assez grande et couchée, elle reste nette ; petite ou verticale, elle est
+     * adoucie : agrandie en plein écran, elle ne montre ni pixels ni texte coupé.
+     */
     private static Bitmap backdropOf(Bitmap p, boolean portrait) {
         try {
             int w = p.getWidth(), h = p.getHeight();
@@ -97,18 +140,18 @@ final class Immersive {
             if (ch > h) { ch = h; cw = h * 16 / 9; }
             // affiche verticale : on garde le haut (visages, titre), pas le milieu
             Bitmap crop = Bitmap.createBitmap(p, (w - cw) / 2, portrait ? (h - ch) / 4 : (h - ch) / 2, cw, ch);
+            if (!portrait && cw >= 900) return crop;
             Bitmap out = portrait ? Glass.soft(crop, 240, 135) : Glass.soft(crop, 480, 270);
             if (crop != p) crop.recycle(); // p reste dans le cache des affiches
             return out;
         } catch (Throwable t) { return null; }
     }
 
-    private void show(AppRepo.App app, WatchNext.Entry e, Bitmap big) {
-        if (a.appsOpen || a.ambientOn || a.idle || !a.resumedNow) return;
+    private void show(String g, Art art, Bitmap big) {
         boolean swap = showing() && image.getDrawable() != null; // d'un programme à l'autre : fondu entre les deux images
         if (!showing()) wallGlass = Glass.backdrop();
-        shownPkg = app.pkg;
-        shownPoster = e.poster;
+        shownGroup = g;
+        shownArt = art.id;
         if (swap) {
             android.graphics.drawable.Drawable old = image.getDrawable();
             if (old instanceof android.graphics.drawable.TransitionDrawable) old = ((android.graphics.drawable.TransitionDrawable) old).getDrawable(1);
@@ -123,8 +166,7 @@ final class Immersive {
         Glass.setSource(big);
         posterGlass = Glass.backdrop();
         a.backdropChanged();
-        String sub = e.subtitle != null && !e.subtitle.isEmpty() ? e.subtitle : e.remaining;
-        a.setCaption(e.title, sub == null || sub.isEmpty() ? app.label : sub + " · " + app.label, false);
+        a.setCaption("", null); // la légende est celle du paysage
     }
 
     /**
@@ -143,8 +185,8 @@ final class Immersive {
         a.h.removeCallbacks(arm);
         generation++;
         if (!showing()) return;
-        shownPkg = null;
-        shownPoster = null;
+        shownGroup = null;
+        shownArt = null;
         posterGlass = null;
         view.animate().cancel();
         if (animate) {
@@ -160,6 +202,6 @@ final class Immersive {
         wallGlass = null;
         a.backdropChanged();
         WallItem cur = a.wall.current();
-        if (cur != null) a.setCaption(cur.title, cur.credit, true);
+        if (cur != null) a.setCaption(cur.title, cur.credit);
     }
 }

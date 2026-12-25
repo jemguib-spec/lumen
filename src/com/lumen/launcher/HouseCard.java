@@ -58,9 +58,9 @@ abstract class HouseCard {
             }
         };
         View dim = new View(a);
-        dim.setBackgroundColor(0xA806090D);
+        dim.setBackgroundColor(0xE005060A);
         layer.addView(dim, MainActivity.match());
-        LinearLayout card = a.glassCard(Radius.CARD + 12);
+        LinearLayout card = a.panel();
         card.setGravity(Gravity.CENTER_HORIZONTAL);
         card.setClipChildren(false);
         card.setPadding(a.u(56), a.u(46), a.u(56), a.u(40));
@@ -142,9 +142,9 @@ abstract class HouseCard {
         return b;
     }
 
-    /** Pastille de texte : claire à la sélection, teintée de l'accent quand c'est le choix en cours (setActivated). */
+    /** Mot à choisir : souligné à la sélection, trait de la couleur d'accent quand c'est le choix en cours (setActivated). */
     protected TextView pill(LinearLayout row, String text, final Runnable click) {
-        final TextView b = a.text(22, "sans-serif-medium", Palette.TEXT);
+        final TextView b = a.text(26, "sans-serif", Palette.TEXT);
         b.setText(text);
         b.setGravity(Gravity.CENTER);
         b.setSingleLine(true);
@@ -152,16 +152,10 @@ abstract class HouseCard {
         b.setClickable(true);
         b.setSoundEffectsEnabled(false);
         b.setPadding(a.u(26), a.u(15), a.u(26), a.u(16));
-        final GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(a.u(Radius.PILL));
-        b.setBackground(bg);
         final Runnable style = new Runnable() {
             @Override public void run() {
-                boolean f = b.isFocused(), on = b.isActivated();
-                int rgb = accent & 0x00FFFFFF;
-                bg.setColor(f ? Palette.SELECTED : on ? rgb | 0x3D000000 : 0x12FFFFFF);
-                bg.setStroke(Math.max(1, a.u(1.5f)), f ? 0x00FFFFFF : on ? rgb | 0x99000000 : 0x24FFFFFF);
-                b.setTextColor(f ? Palette.ON_SELECTED : on ? Palette.mix(accent, 0xFFFFFFFF, 0.6f) : Palette.TEXT);
+                LineBg.style(a, b, b.isActivated(), b.isFocused());
+                ((LineBg) b.getBackground()).color(b.isActivated() ? accent : 0);
             }
         };
         styles.put(b, style);

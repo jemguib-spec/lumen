@@ -72,9 +72,8 @@ Ambiance	Ambience
 Ambiances	Ambiences
 Animaux	Animals
 Appli, film, réglage, lumière…	App, film, setting, light…
-Applications	Apps
 Applis masquées	Hidden apps
-Applis par ligne	Apps per row
+Applis	Apps
 Applis selon l'heure	Apps by time of day
 Appui long sur une appli : déplacer, favoris, masquer, infos	Long-press an app: move, favourites, hide, info
 Aquarium	Aquarium
@@ -100,8 +99,6 @@ Avancé	Advanced
 Avec TalkBack (Paramètres de la TV › Accessibilité), chaque élément est annoncé avec sa valeur.	With TalkBack (TV settings › Accessibility), every item is announced with its value.
 Bande-annonce	Trailer
 Bandeau d'accueil	Welcome line
-Bannières	Banners
-Bannières officielles	Official banners
 Bon après-midi	Good afternoon
 Bonjour	Good morning
 Bonne nuit	Good night
@@ -189,7 +186,6 @@ Espace pour les vidéos	Space for videos
 Espace utilisé par Lumen	Space used by Lumen
 Estomper l'interface au repos	Fade the interface when idle
 Ex. Paris	e.g. London
-FILMS ET SÉRIES DU MOMENT	FILMS AND SERIES RIGHT NOW
 Facultatif : Réglages › Mode veille › Économiseur d'écran de la TV.	Optional: Settings › Sleep mode › TV screen saver.
 Facultatif. Sans lui, « Reprendre » ne connaît que les applis ouvertes depuis Lumen.	Optional. Without it, “Resume” only knows apps opened from Lumen.
 Favoris	Favourites
@@ -223,8 +219,6 @@ Historique « Pour toi »	“For you” history
 Home Assistant	Home Assistant
 Horloge	Clock
 Horloge de l'accueil	Home screen clock
-Icône et nom	Icon and name
-Icônes des applis	App icons
 Il pourra piloter la TV, ouvrir des applis et écrire du texte. Accepte seulement si c'est le tien.	It will be able to control the TV, open apps and type text. Accept only if it is yours.
 Images du mode veille	Sleep mode images
 Impossible d'ouvrir 	Cannot open 
@@ -241,9 +235,9 @@ Je n'ai pas compris	I did not catch that
 Jeux	Games
 Journal d'erreurs	Error log
 Journal d'erreurs et mesures	Error log and measurements
-LES NOUVEAUTÉS 	NEW RELEASES 
-LES PLUS POPULAIRES 	MOST POPULAR 
-LES PLUS REGARDÉS CETTE SEMAINE	MOST WATCHED THIS WEEK
+Les nouveautés 	New releases 
+Les plus populaires 	Most popular 
+Les plus regardés cette semaine	Most watched this week
 La TV demande encore quel accueil utiliser : appuie sur Accueil, choisis Lumen puis « Toujours ».	The TV still asks which home to use: press Home, choose Lumen then “Always”.
 La coller depuis le téléphone	Paste it from the phone
 La touche Accueil ouvre encore « 	The Home key still opens “
@@ -254,7 +248,6 @@ Le mode veille de Lumen s'affiche par-dessus n'importe quelle appli.	Lumen's sle
 Le plus simple : utiliser la clé partagée du projet Lumen. Ou ta propre clé gratuite (themoviedb.org › Compte › Paramètres › API), saisie ici ou collée depuis le téléphone.	Simplest: use the Lumen project's shared key. Or your own free key (themoviedb.org › Account › Settings › API), entered here or pasted from the phone.
 Le projet ne fournit pas de clé pour l'instant : « À l'affiche » reste fermé sans clé personnelle.	The project provides no key for now: “Now showing” stays off without a personal key.
 Le projet ne fournit pas de clé pour l'instant · utilise ta propre clé	The project provides no key for now · use your own key
-Les changements s'appliquent en refermant les réglages.	Changes apply when you close the settings.
 Les deux codes diffèrent · recommencez	The two codes differ · start again
 Les films et séries les plus regardés en ce moment, sur toutes les plateformes ou seulement sur tes applis. 	The most watched films and series right now, on every platform or only on your apps. 
 Les listes viennent de TMDB (themoviedb.org) : Lumen ne lui envoie jamais ce que tu regardes.\n\n	Lists come from TMDB (themoviedb.org): Lumen never sends it what you watch.\n\n
@@ -299,8 +292,7 @@ Nature	Nature
 Ne plus demander le code	Stop asking for the code
 Ne plus montrer cette vidéo	Don't show this video again
 Neige	Snow
-Nom de l'appli	App name
-Nombre de lignes	Number of rows
+Tout voir	See all
 Normale	Normal
 Nouveau code à 4 chiffres	New 4-digit code
 Nouveau profil	New profile
@@ -381,12 +373,12 @@ Redémarrage	Restarting
 Redémarrer Lumen	Restart Lumen
 Refuser	Refuse
 Regarder sur 	Watch on 
-Relie Lumen à ton Home Assistant depuis le téléphone :\nonglet Plus › Home Assistant (adresse et jeton).	Link Lumen to your Home Assistant from the phone:\nMore tab › Home Assistant (address and token).
+Relie Lumen à ton Home Assistant depuis le téléphone :\nonglet Régler › Maison (adresse et jeton).	Link Lumen to your Home Assistant from the phone:\nSettings tab › Home control (address and token).
 Renommer	Rename
 Reprendre	Resume
 Reprendre 	Resume 
-Reprendre au-dessus des applis	Resume above the apps
-Reprendre · 	Resume · 
+Rangée Reprendre	Continue watching row
+◀ ▶ pour déplacer · OK pour poser	◀ ▶ to move · OK to drop
 Retirer des favoris	Remove from favourites
 Retirer la clé	Remove the key
 Retour	Back
@@ -401,7 +393,6 @@ Réessayer	Try again
 Réessayer le téléchargement	Retry the download
 Réglages	Settings
 Réglages d'À l'affiche	Now showing settings
-Réglages depuis le téléphone	Settings from the phone
 Saisir ma propre clé sur la TV	Enter my own key on the TV
 Saisissez-le une seconde fois	Enter it a second time
 Sans ordinateur : l'appli « Send Files to TV » permet d'installer Lumen, mais pas de désactiver l'accueil Google.	Without a computer: the “Send Files to TV” app can install Lumen, but cannot disable the Google home.
@@ -418,7 +409,6 @@ Source	Source
 Source du fond d'écran	Background source
 Sources (HDMI)	Sources (HDMI)
 Stockage	Storage
-Style des vignettes	Tile style
 Suivre l'heure de la journée	Follow the time of day
 Supprimer ce profil et ses réglages	Delete this profile and its settings
 Système	System
@@ -465,8 +455,6 @@ Vidéos de fond	Background videos
 Vidéos des ambiances	Ambience videos
 Vidéos en 4K	4K videos
 Vie privée	Privacy
-Vignettes	Tiles
-Vignettes et disposition	Tiles and layout
 Ville introuvable	City not found
 Ville pour la météo	City for the weather
 Villes	Cities
@@ -487,7 +475,7 @@ Vérifier à nouveau	Check again
 à l'instant	just now
 ‹  Accueil et applis	‹  Home and apps
 ‹  Fond d'écran	‹  Background
-▼ toutes les applis  ·  ◀ Reprendre  ·  ▶ À l'affiche	▼ all apps  ·  ◀ Resume  ·  ▶ Now showing
+▲ ▼ change de rangée  ·  ◀ sur la première appli : les dernières ouvertes	▲ ▼ changes row  ·  ◀ on the first app: recently opened
 il y a %s min	%s min ago
 il y a %s h	%s h ago
 il y a %s jours	%s days ago
@@ -572,7 +560,6 @@ Touches de la télécommande	Remote control keys
 Une touche de la télécommande sans rôle ? Appuie dessus : Lumen propose de la relier à une fonction	A remote key with no role? Press it: Lumen offers to link it to a function
 Bas	Low
 Bois	Wood
-Coupés	Off
 Cristal	Crystal
 Fort	Loud
 Gouttes	Droplets
@@ -596,7 +583,7 @@ Couper ou remettre les sons	Turn sounds off or on
 Accès aux notifications	Notification access
 Accès aux notifications autorisé	Notification access granted
 Afficher les notifications sur l'accueil	Show notifications on the home screen
-Ajoute tes applis ici : ▼ Toutes les applications, puis appui long sur OK › Ajouter aux favoris	Add your apps here: ▼ All apps, then long-press OK › Add to favourites
+Pour ajouter une appli ici : appui long sur OK, puis Ajouter aux favoris	To add an app here: long-press OK, then Add to favourites
 Android doit d'abord autoriser Lumen à lire les notifications. Si la TV ne propose pas l'écran d'autorisation, depuis un ordinateur : 	Android must first allow Lumen to read notifications. If the TV doesn't offer the permission screen, from a computer: 
 Appli verrouillée par code	App locked with a code
 Applis qui notifient	Apps that notify
@@ -608,10 +595,9 @@ Cette TV cache le réglage : voir la commande ci-dessous	This TV hides the setti
 Cette notification ne s'ouvre pas	This notification can't be opened
 Chaque appli apparaît ici dès sa première notification : tu pourras alors la couper.	Each app shows up here after its first notification: you can then mute it.
 Durée à l'écran	Time on screen
-Désactivées	Off
 Exemple : c'est ainsi qu'une appli annonce une nouvelle sortie sur l'accueil.	Example: this is how an app announces a new release on the home screen.
 Image et écran	Picture and display
-Le bouton écran en haut de l'accueil ouvre les paramètres de la TV : réseau, Bluetooth, son, image	The screen button at the top of the home screen opens the TV settings: network, Bluetooth, sound, picture
+▲ puis Paramètres de la TV : réseau, Bluetooth, son, image	▲ then TV settings: network, Bluetooth, sound, picture
 Lumen a déjà accès aux notifications	Lumen already has notification access
 Notifications	Notifications
 Notifications des applis	App notifications
@@ -626,18 +612,16 @@ Tous les paramètres	All settings
 Télécommandes et accessoires	Remotes and accessories
 Une appli coupée n'apparaît plus sur l'accueil ni sous la cloche.	A muted app no longer shows on the home screen or under the bell.
 Wi-Fi, câble	Wi-Fi, cable
-À autoriser	To allow
 À autoriser · OK	To allow · OK
 À jour · 	Up to date · 
 # 4.28.0 : boutons de l'accueil
 Boutons de l'accueil	Home screen buttons
 Maison (Home Assistant)	Home (Home Assistant)
 Réglages toujours là : touche Menu, ou ▼ puis rechercher « réglages »	Settings still there: Menu key, or ▼ then search “settings”
-Réglages › Accueil et applis › Boutons de l'accueil : afficher ou masquer chaque bouton rond	Settings › Home and apps › Home screen buttons: show or hide each round button
+Réglages › Accueil et applis › Boutons de l'accueil : choisir les mots de la rangée du haut	Settings › Home and apps › Home buttons: choose the words of the top row
 dès deux profils	from two profiles
 quand une appli en envoie	when an app sends one
 si la TV en a	if the TV has any
-Activées	On
 # 4.29.0 : volet des notifications
 OK : autoriser Lumen à lire les notifications	OK: allow Lumen to read notifications
 Tout effacer	Clear all
@@ -698,12 +682,12 @@ Copier ses réglages	Copy its settings
 Démarrer de zéro	Start from scratch
 En attente	Waiting
 Facultatif : sans prénom, le profil s'appelle « Principal ». Profils enfants et code PIN : Réglages › Profils, plus tard.	Optional: without a first name, the profile is called “Principal”. Kids' profiles and PIN code: Settings › Profiles, later.
-Facultatif. Les clés se tapent bien mieux sur le téléphone : scanne ce code, puis onglet « Plus ».	Optional. Keys are much easier to type on your phone: scan this code, then the “More” tab.
+Facultatif. Les clés se tapent bien mieux sur le téléphone : scanne ce code, puis onglet « Régler ».	Optional. Keys are much easier to type on your phone: scan this code, then the “Settings” tab.
 Faire de Lumen l'accueil de la TV	Make Lumen the TV's home screen
 L'assistant reste dans Réglages › Système	The assistant stays in Settings › System
-Les boutons ronds du haut de l'accueil : garde ceux qui te servent.	The round buttons at the top of the home screen: keep the ones you use.
+Les mots au-dessus de tes applis (▲) : garde ceux qui te servent.	The words above your apps (▲): keep the ones you use.
 Me synchroniser avec une autre TV du foyer	Sync with another TV at home
-Même Wi-Fi que la TV. Accepte le téléphone quand la TV le demande, puis dans « Plus » :\n• TMDB pour « À l'affiche » (films et séries du moment)\n• Pexels pour plus de vidéos de fond\n• Home Assistant pour les lumières de la maison\n	Same Wi-Fi as the TV. Accept the phone when the TV asks, then in “More”:\n• TMDB for “Now showing” (current films and series)\n• Pexels for more background videos\n• Home Assistant for the lights at home\n
+Même Wi-Fi que la TV. Accepte le téléphone quand la TV le demande, puis dans « Régler » :\n• TMDB pour « À l'affiche » (films et séries du moment)\n• Pexels pour plus de vidéos de fond\n• Home Assistant pour les lumières de la maison\n	Same Wi-Fi as the TV. Accept the phone when the TV asks, then in “Settings”:\n• TMDB for “Now showing” (current films and series)\n• Pexels for more background videos\n• Home Assistant for the lights at home\n
 Nombre maximal de profils atteint	Maximum number of profiles reached
 Où tu en es	Where you are
 Pas de clé	No key
@@ -725,7 +709,7 @@ Ton accueil	Your home screen
 Ton accueil est réglé. Appui long sur OK sur une appli pour l'ajouter aux favoris ou la déplacer.	Your home screen is set. Long-press OK on an app to add it to favourites or move it.
 Ton prénom	Your first name
 Ton prénom crée ton profil : tes favoris, ton fond et tes réglages. Chaque personne de la maison peut avoir le sien.	Your first name creates your profile: your favourites, wallpaper and settings. Everyone at home can have their own.
-Téléphone connecté : onglet « Plus » pour TMDB, Pexels et Home Assistant.	Phone connected: “More” tab for TMDB, Pexels and Home Assistant.
+Téléphone connecté : onglet « Régler » pour TMDB, Pexels et Home Assistant.	Phone connected: “Settings” tab for TMDB, Pexels and Home Assistant.
 Une autre personne	Another person
 À l'affiche (TMDB)	Now showing (TMDB)
 Étape 	Step 
@@ -933,15 +917,14 @@ Bouton Pluto TV	Pluto TV button
 1 saison	1 season
 Ajouté ✓	Added ✓
 Avec 	With 
-D'APRÈS TES GOÛTS	BASED ON YOUR TASTE
+D'après tes goûts	Based on your taste
 Dans ta liste : Lumen te prévient quand il arrive sur tes applis	In your list: Lumen tells you when it arrives on your apps
 Dès 	Ages 
 Déjà vu	Already seen
 Déjà vu : il ne sera plus proposé	Already seen: it won't be suggested again
 J'aime	I like it
-LE TOP 10 	TOP 10 
+Le top 10 	Top 10 
 La saga	The saga
-MA LISTE	MY LIST
 Ma liste	My list
 Noté : « Pour toi » en tiendra compte	Noted: “For you” will take it into account
 Pas pour moi	Not for me
@@ -965,13 +948,13 @@ Enfants	Kids
 Films et séries	Films and series
  coups de cœur !	 favourites!
  duel(s) restant(s)	 duel(s) left
-CE SOIR	TONIGHT
+Ce soir	Tonight
 Je cherche d'autres titres…	Looking for more titles…
 Je cherche des titres pour toi…	Looking for titles for you…
 Le duel	The duel
 Match ! 	Match! 
-NON	NO
-OUI ♥	YES ♥
+Non	No
+Oui ♥	Yes ♥
 On choisit celui de ce soir, en duel ?	Shall we pick tonight's one, in a duel?
 Pas de bande-annonce pour ce titre	No trailer for this title
 Pas sur tes applis	Not on your apps
@@ -991,9 +974,9 @@ Ce titre n'est sur aucune de tes applis	This title isn't on any of your apps
 Ciné-Match	Movie Match
 Ciné-Match ♥	Movie Match ♥
 Dans ma liste	In my list
-ENVIE	MOOD
+Envie	Mood
 Filtres	Filters
-OÙ	WHERE
+Où	Where
 Plus…	More…
 Recherche de la bande-annonce…	Looking for the trailer…
 Regarder	Watch
@@ -1010,8 +993,7 @@ Lumen te connaît	Lumen knows you
 Tu aimes : 	You like: 
 Moins : 	Less: 
 Parce que tu aimes : 	Because you like: 
-DÉJÀ VU	ALREADY SEEN
-DÉJÀ VU ♥	ALREADY SEEN ♥
+Déjà vu ♥	Seen it ♥
 Pas aimé	Didn't like it
 Bof	Meh
 Adoré	Loved it
@@ -1027,15 +1009,14 @@ Espagnol	Spanish
 Italien	Italian
 Allemand	German
  votes, appris sur la TV et jamais envoyés. OK sur un goût pour l'oublier.	 votes, learned on the TV and never sent. OK on a taste to forget it.
-ADORÉ ♥	LOVED IT ♥
+Adoré ♥	Loved it ♥
 Alors, 	So, 
 Appuie encore pour tout effacer	Press again to erase everything
-FAISONS CONNAISSANCE	GETTING TO KNOW YOU
 Faisons connaissance	Let's get to know you
 Goûts effacés : Lumen repart de zéro	Tastes erased: Lumen starts from scratch
 Je choisis des titres connus…	Picking well-known titles…
 Lumen propose ce qui plaît aux deux. Les votes du téléphone apprennent les goûts de ce profil.	Lumen suggests what both of you will like. The phone's votes teach this profile's taste.
-MOINS	LESS
+Moins	Less
 Merci ! Lumen te connaît un peu mieux	Thanks! Lumen knows you a bit better
 Mes goûts	My tastes
 Noté : tu as regardé 	Noted: you watched 
@@ -1044,8 +1025,6 @@ Noté, merci	Noted, thanks
 Nouvelle saison de 	New season of 
 OK : oublier ce goût     Retour : revenir	OK: forget this taste     Back: return
 Oublié : 	Forgotten: 
-PAS AIMÉ	DIDN'T LIKE
-PAS VU	NOT SEEN
 Pas encore assez de votes	Not enough votes yet
 Pas vu	Not seen
 Peu importe	Any
@@ -1054,7 +1033,7 @@ Repartir de zéro	Start from scratch
 Rien pour l'instant	Nothing yet
 Surprends-moi	Surprise me
 Séries que tu aimes	Series you like
-TU AIMES	YOU LIKE
+Tu aimes	You like
 Ta réponse aide Lumen à mieux te conseiller (elle reste sur la TV).	Your answer helps Lumen suggest better (it stays on the TV).
 Tu l'as vu ?	Have you seen it?
 Un invité	A guest
@@ -1088,8 +1067,18 @@ Autoriser l'accès	Allow access
 C'est l'heure de choisir !	Time to choose!
 Choisis pour moi	Choose for me
 Je cherche le meilleur titre pour toi…	Finding the best title for you…
-LE CHOIX DE LUMEN	LUMEN'S PICK
+Le choix de Lumen	Lumen's pick
 Rien à proposer pour l'instant · essaie une autre envie	Nothing to suggest for now · try another mood
 Ton film en 5 minutes : ◀ non, ▶ oui, ▼ déjà vu. Au 3ᵉ oui, le duel désigne celui de ce soir.	Your film in 5 minutes: ◀ no, ▶ yes, ▼ already seen. On the 3rd yes, the duel picks tonight's.
 on choisit bientôt	choosing soon
 ton film en 	your film in 
+Scène	Scene
+Scène en cours	Current scene
+Chacun ses favoris, son fond et ses goûts ; un profil enfant ne montre que les applis choisies.	Everyone has their own favourites, wallpaper and tastes; a kids' profile only shows the apps you choose.
+Relier un téléphone	Link a phone
+Télécommande, clavier et réglages depuis le téléphone, sans rien installer.	Remote, keyboard and settings from your phone, nothing to install.
+partout	everywhere
+sur tes applis	on your apps
+sur 	on 
+Vise le code avec ton téléphone	Point your phone at the code
+Il devient la télécommande, sans rien installer. Même Wi-Fi que la TV.	It becomes the remote, with nothing to install. Same Wi-Fi as the TV.

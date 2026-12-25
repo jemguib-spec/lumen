@@ -21,7 +21,6 @@ final class Prefs {
     static final String[] SRC_NAMES = {"Paysages Lumen", "Paysages animés", "Espace", "Nature",
             "Animaux", "Vidéos 4K", "Mélange de photos", "Mes photos et vidéos", "Photo du jour"};
 
-    static final int TILE_MONO = 0, TILE_BANNER = 1, TILE_WORD = 2;
 
     /** Réglages vus par le profil actif (voir Profiles). */
     private final ProfilePrefs sp;
@@ -132,19 +131,6 @@ final class Prefs {
 
     int intervalSeconds() { return sp.getInt("interval", 40); }
     void setIntervalSeconds(int s) { sp.edit().putInt("interval", s).apply(); }
-
-    int tileStyle() {
-        // v3.8 : le style « Nom » devient le style par défaut (une seule fois)
-        if (!sp.getBoolean("tile_word_v1", false)) sp.edit().putBoolean("tile_word_v1", true).putInt("tile_style", TILE_WORD).apply();
-        return sp.getInt("tile_style", TILE_WORD);
-    }
-    void setTileStyle(int s) { sp.edit().putInt("tile_style", s).apply(); }
-
-    boolean showIcons() { return sp.getBoolean("show_icons", false); }
-    void setShowIcons(boolean b) { sp.edit().putBoolean("show_icons", b).apply(); }
-
-    boolean tintTiles() { return sp.getBoolean("tint_tiles", false); }
-    void setTintTiles(boolean b) { sp.edit().putBoolean("tint_tiles", b).apply(); }
 
     /**
      * Images du mode veille : le fond d'écran sans vidéo (défaut), une source choisie (SRC_*),

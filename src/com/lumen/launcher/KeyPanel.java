@@ -34,20 +34,19 @@ final class KeyPanel {
     private static void show(final MainActivity a, final boolean tmdb, boolean has) {
         FrameLayout o = a.openOverlay(null);
         LinearLayout card = a.formCard(44, true);
-        TextView title = a.text(44, "sans-serif-light", Palette.TEXT);
-        title.setText(tmdb ? L.t("Films du moment") : L.t("Vidéos Pexels"));
+        TextView title = a.heading(tmdb ? L.t("Films du moment") : L.t("Vidéos Pexels"));
         card.addView(title);
         TextView hint = a.text(22, "sans-serif", Palette.TEXT_2);
         hint.setText(tmdb
                 ? L.t("Clé gratuite sur themoviedb.org › Compte › Paramètres › API : la « Clé API » (32 caractères) ou le « Jeton d'accès en lecture ». Sans clé, Lumen ne contacte jamais TMDB.")
                 : L.t("Clé gratuite sur pexels.com/api. Sans clé, Lumen ne contacte jamais Pexels."));
-        hint.setPadding(0, a.u(12), 0, a.u(28));
+        hint.setPadding(a.u(GlassUi.INSET), a.u(12), a.u(GlassUi.INSET), a.u(28));
         card.addView(hint);
         if (has) {
             String k = tmdb ? a.prefs.tmdbOwnKey() : a.prefs.pexelsKey();
             TextView cur = a.text(22, "sans-serif-medium", Palette.TEXT_2);
             cur.setText(L.t("Clé actuelle : ····") + k.substring(Math.max(0, k.length() - 4)) + L.t("  ·  elle reste sur la TV, jamais réaffichée en entier"));
-            cur.setPadding(0, 0, 0, a.u(20));
+            cur.setPadding(a.u(GlassUi.INSET), 0, a.u(GlassUi.INSET), a.u(20));
             card.addView(cur);
         }
 
@@ -55,24 +54,20 @@ final class KeyPanel {
         in.setSingleLine(true);
         in.setHint(has ? L.t("Nouvelle clé (une clé est déjà enregistrée)") : L.t("Colle ou tape la clé"));
         in.setTextSize(TypedValue.COMPLEX_UNIT_PX, 28 * a.unit);
-        in.setTypeface(Fonts.get("sans-serif", android.graphics.Typeface.NORMAL));
-        in.setTextColor(Palette.ON_SELECTED);
-        in.setHintTextColor(Palette.ON_SELECTED_2);
-        in.setPadding(a.u(28), a.u(20), a.u(28), a.u(20));
         in.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
                 | android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
-        in.setBackground(a.fieldBackground());
+        a.ui.field(in);
         in.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE | android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         in.setOnEditorActionListener(new TextView.OnEditorActionListener() {
             @Override public boolean onEditorAction(TextView v, int action, KeyEvent ev) { save(a, tmdb, in.getText().toString()); return true; }
         });
         card.addView(in, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         card.addView(new View(a), new LinearLayout.LayoutParams(1, a.u(20)));
-        card.addView(a.iconRow(Glyph.UNLOCK, L.t("Enregistrer"), null, new View.OnClickListener() {
+        card.addView(a.actionRow(L.t("Enregistrer"), null, new View.OnClickListener() {
             @Override public void onClick(View v) { save(a, tmdb, in.getText().toString()); }
         }, false), a.rowLp());
         if (has) {
-            card.addView(a.iconRow(Glyph.TRASH, L.t("Retirer la clé"), null, new View.OnClickListener() {
+            card.addView(a.actionRow(L.t("Retirer la clé"), null, new View.OnClickListener() {
                 @Override public void onClick(View v) {
                     if (tmdb) a.prefs.setTmdbKey(""); else a.prefs.setPexelsKey("");
                     a.closeOverlay(true);
@@ -80,7 +75,7 @@ final class KeyPanel {
                 }
             }, true), a.rowLp());
         }
-        card.addView(a.iconRow(Glyph.PHONE, L.t("Plutôt depuis le téléphone (pour coller)"), null, new View.OnClickListener() {
+        card.addView(a.actionRow(L.t("Plutôt depuis le téléphone (pour coller)"), null, new View.OnClickListener() {
             @Override public void onClick(View v) { a.closeOverlay(false); PhonePanel.openPhonePanel(a); }
         }, false), a.rowLp());
         o.addView(card, new FrameLayout.LayoutParams(a.u(900), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));

@@ -41,7 +41,6 @@ const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) 
 const clear = n => { while (n.firstChild) n.removeChild(n.firstChild); };
 const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2200); };
 const app = key => S.apps.find(a => a.key === key) || {key, label: key};
-const TITLES = {tv: 'TV', fav: t('Accueil'), vid: t('Vidéos'), mine: t('Envois'), opt: t('Plus')};
 
 // ---- État de la liaison, posé sur <body data-link> pour la mise en page :
 // « ok » connecté ; « retry » la TV ne répond pas, la page réessaie seule ; « lost » QR code à rescanner
@@ -71,16 +70,47 @@ function offline() {
 }
 
 // ------------------------------------------------------------------ onglets
-document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => show(b.dataset.t)));
-function show(t) {
-  tab = t;
-  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x.dataset.t === t));
-  document.querySelectorAll('section').forEach(s => s.classList.toggle('on', s.id === t));
-  $('title').textContent = TITLES[t];
+// Trois onglets ; « Régler » ouvre une page par sujet, et le retour du téléphone ramène au sommaire.
+const SUBS = ['mine', 'walls', 'vid', 'fav', 'acc', 'prof', 'maison', 'cles', 'place', 'sauv', 'tel'];
+let page = 'tv';
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => { history.replaceState({p: b.dataset.t}, ''); show(b.dataset.t); }));
+document.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => { history.pushState({p: b.dataset.p}, ''); show(b.dataset.p); }));
+$('back').addEventListener('click', () => { if (history.state && SUBS.includes(history.state.p) && history.length > 1) history.back(); else show('opt'); });
+window.addEventListener('popstate', e => show((e.state && e.state.p) || (SUBS.includes(page) ? 'opt' : 'tv')));
+function show(p) {
+  const sub = SUBS.includes(p);
+  page = p;
+  // « tab » dit ce qu'il faut tenir à jour : l'état de la TV (télécommande, Ouvrir) ou les réglages
+  tab = p === 'open' ? 'tv' : sub && !['mine', 'vid', 'fav'].includes(p) ? 'opt' : p;
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x.dataset.t === (sub ? 'opt' : p)));
+  document.querySelectorAll('section').forEach(s => s.classList.toggle('on', s.id === p));
+  document.body.dataset.page = p;
+  $('back').hidden = !sub;
+  typing(false);
+  renderTitle();
   window.scrollTo(0, 0);
-  if (t === 'vid') loadPicks();
-  if (t === 'opt') { loadSettings(); loadLog(); if (S.ha && !haEntities) loadHa(); }
+  if (p === 'vid') loadPicks();
+  if (p === 'walls' || p === 'acc') loadSettings();
+  if (p === 'sauv') loadLog();
+  if (p === 'maison' && S.ha && !haEntities) loadHa();
 }
+/** Le grand mot : ce que la TV affiche (télécommande), sinon le nom de la page. */
+function renderTitle() {
+  const tv = S.tv || {};
+  let w;
+  if (document.body.dataset.link === 'lost') w = t('Rescanne le code');
+  else if (page === 'open') w = t('Ouvrir');
+  else if (page === 'opt') w = t('Régler');
+  else if (page !== 'tv') w = document.querySelector('[data-p="' + page + '"] .name').textContent;
+  else if (tv.veille) w = t('Mode veille');
+  else if (tv.ambiance >= 0) w = (S.ambiances || [])[tv.ambiance] || t('Ambiances');
+  else if (tv.home) w = t('Accueil');
+  else w = tv.home === undefined ? 'Lumen' : tv.app || t('Une appli');
+  const h = $('title');
+  if (h.textContent !== w) h.textContent = w;
+  h.className = w.length > 15 ? 'xs' : w.length > 9 ? 'sm' : '';
+}
+new MutationObserver(renderTitle).observe(document.body, {attributes: true, attributeFilter: ['data-link']});
 
 // ------------------------------------------------------------------ réseau
 // ---- Signature des échanges (HMAC-SHA256, écrit ici car le navigateur réserve ses outils
@@ -303,28 +333,16 @@ async function loadNow() {
 }
 
 // ------------------------------------------------------------------ rendu
-function iconImg(key, cls) {
-  const i = el('img', cls); i.loading = 'lazy'; i.alt = '';
-  // sans icône : un pictogramme sobre plutôt que deux lettres
-  i.addEventListener('error', () => {
-    const p = el('div', 'ph');
-    p.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg>';
-    i.replaceWith(p);
-  });
-  i.src = '/api/icon?key=' + encodeURIComponent(key);
-  return i;
-}
-
 function render() {
   const tv = S.tv || {};
   const d = $('dot'), sub = $('sub');
   if (tv.veille) { d.className = 'on'; sub.textContent = t('Mode veille'); }
   else if (tv.ambiance >= 0) { d.className = 'on'; sub.textContent = t('Ambiance · ') + S.ambiances[tv.ambiance] + (tv.timer ? ' · ' + tv.timer + ' min' : ''); }
   else if (tv.home) { d.className = 'on'; sub.textContent = t('Connecté · accueil Lumen'); }
-  else { d.className = 'busy'; sub.textContent = t('Connecté · une appli est ouverte'); }
+  else { d.className = 'on'; sub.textContent = t('Connecté'); }
   const prof = (tv.profiles || []).find(p => p.id === tv.profile);
   if (prof && tv.profiles.length > 1) sub.textContent += ' · ' + prof.name;
-  renderRemote(); renderShortcuts(); renderLaunch(); renderAmb(); renderScreen(); renderFav(); renderMine(); renderOpt();
+  renderTitle(); renderRemote(); renderShortcuts(); renderLaunch(); renderAmb(); renderScreen(); renderFav(); renderMine(); renderOpt();
 }
 
 function renderLaunch() {
@@ -335,10 +353,9 @@ function renderLaunch() {
                  : S.favorites.map(app).filter(a => !a.hidden && S.apps.some(x => x.key === a.key));
   if (!list.length) g.appendChild(el('div', 'empty more', q ? t('Aucune appli') : t('Aucun favori')));
   list.forEach(a => {
-    const b = el('button', 'app');
-    b.appendChild(iconImg(a.key));
-    b.appendChild(el('span', null, a.label));
-    if (a.locked) b.appendChild(el('i', 'lk', '🔒'));
+    const b = el('button', 'row link');
+    b.appendChild(el('span', 'name', a.label));
+    if (a.locked) b.appendChild(el('span', 'chev', t('Code PIN')));
     b.addEventListener('click', () => act('/api/launch?key=' + encodeURIComponent(a.key), null, a.label));
     g.appendChild(b);
   });
@@ -358,12 +375,12 @@ function renderAmb() {
     s.addEventListener('click', () => act('/api/ambiance?kind=-1'));
     c.appendChild(s);
   }
-  const t = $('timerChips'); clear(t);
+  const times = $('timerChips'); clear(times);
   if (tv.ambiance >= 0) (tv.timers || []).forEach(m => {
     const b = el('button', 'chip', m ? m + ' min' : t('Sans minuterie'));
     if (m === (tv.timerSet || 0)) b.classList.add('on');
     b.addEventListener('click', () => act('/api/timer?min=' + m, null, m ? t('Minuterie : ') + m + ' min' : t('Minuterie désactivée')));
-    t.appendChild(b);
+    times.appendChild(b);
   });
 }
 
@@ -506,13 +523,11 @@ $('sleepBtn').addEventListener('click', () => {
   press('sleep');
 });
 
-// ---- Raccourcis : les trois premiers favoris
+// ---- Raccourcis : les premiers favoris, en mots
 function renderShortcuts() {
   const c = $('shortcuts'); clear(c);
-  S.favorites.map(app).filter(a => !a.hidden && S.apps.some(x => x.key === a.key)).slice(0, 3).forEach(a => {
-    const b = el('button', 'sc');
-    b.appendChild(iconImg(a.key));
-    b.appendChild(el('span', null, a.label));
+  S.favorites.map(app).filter(a => !a.hidden && S.apps.some(x => x.key === a.key)).slice(0, 6).forEach(a => {
+    const b = el('button', null, a.label);
     b.addEventListener('click', () => { if (navigator.vibrate) navigator.vibrate(8); act('/api/launch?key=' + encodeURIComponent(a.key), null, a.label); });
     c.appendChild(b);
   });
@@ -521,7 +536,7 @@ function renderShortcuts() {
 function renderRemote() {
   const tv = S.tv || {}, h = $('remoteHint');
   let msg = '';
-  if (!tv.home && !tv.remote) msg = t('Pour piloter les autres applis : sur la TV, Réglages › Réglages depuis le téléphone › Télécommande dans les autres applis.');
+  if (!tv.home && !tv.remote) msg = t('Pour piloter les autres applis : sur la TV, Réglages › Téléphone › Télécommande dans les autres applis.');
   else if (!tv.home && !tv.dpadOutside) msg = t('Dans les autres applis : Retour, Accueil, volume, lecture, texte et raccourcis (flèches à partir d’Android 13).');
   h.textContent = msg; h.hidden = !msg;
 }
@@ -615,14 +630,23 @@ async function sendLive(t) {
   textBusy = false;
   if (textNext !== null) { const n = textNext; textNext = null; sendLive(n); }
 }
-async function sendText(t, enter) {
+async function sendText(txt, enter) {
   try {
-    const r = await api('/api/text?live=1' + (enter ? '&enter=1' : ''), {method: 'POST', body: t, headers: {'Content-Type': 'text/plain'}});
+    const r = await api('/api/text?live=1' + (enter ? '&enter=1' : ''), {method: 'POST', body: txt, headers: {'Content-Type': 'text/plain'}});
     const j = await r.json().catch(() => ({ok: r.ok}));
     if (!j.ok) toast(j.nofield ? t('Ouvre d’abord la recherche de l’appli sur la TV') : j.service === false ? NEED_SERVICE : t('Impossible'));
     return j.ok;
   } catch (e) { return false; }
 }
+/** Écrire : le champ prend la place de la télécommande, le mot tapé s'affiche en grand. */
+function typing(on) {
+  if (document.body.classList.contains('typing') === on) return;
+  document.body.classList.toggle('typing', on);
+  if (on) $('typeText').focus();
+  else { clearTimeout(typeTimer); $('typeText').value = ''; typeSent = ''; $('typeText').blur(); }
+}
+$('typeBtn').addEventListener('click', () => typing(true));
+$('typeDone').addEventListener('click', () => typing(false));
 $('typeText').addEventListener('input', () => {
   clearTimeout(typeTimer);
   typeTimer = setTimeout(() => {
@@ -634,10 +658,10 @@ $('typeText').addEventListener('input', () => {
 $('typeForm').addEventListener('submit', async e => {
   e.preventDefault();
   clearTimeout(typeTimer);
-  const t = $('typeText').value.trim();
-  if (!t) return;
-  typeSent = t;
-  if (await sendText(t, true)) { toast(t('Recherche envoyée')); $('typeText').value = ''; typeSent = ''; $('typeText').blur(); }
+  const txt = $('typeText').value.trim();
+  if (!txt) return;
+  typeSent = txt;
+  if (await sendText(txt, true)) { toast(t('Recherche envoyée')); typing(false); }
 });
 
 // ---- Accueil (favoris)
@@ -648,7 +672,6 @@ function renderFav() {
   S.favorites.forEach((key, i) => {
     const a = app(key);
     const r = el('div', 'row');
-    r.appendChild(iconImg(key));
     r.appendChild(el('div', 'name', a.label));
     if (pin) {
       const lk = el('button', 'ib' + (a.locked ? ' on' : ''), '🔒');
@@ -671,7 +694,6 @@ function renderAll() {
   if (!rest.length) al.appendChild(el('div', 'empty', t('Aucune appli')));
   rest.forEach(a => {
     const r = el('div', 'row');
-    r.appendChild(iconImg(a.key));
     r.appendChild(el('div', 'name', a.label));
     const add = el('button', 'ib add', '+');
     add.addEventListener('click', () => { S.favorites.push(a.key); save(); toast(a.label + t(' ajoutée')); });
@@ -968,16 +990,11 @@ function selRow(label, key, values, names, fmt) {
   r.appendChild(s);
   return r;
 }
-function tgRow(label, key, local) {
+function tgRow(label, key) {
   const r = el('button', 'row link');
   r.appendChild(el('span', 'name', label));
-  const on = local ? local() : !!SET[key];
-  const t = el('span', 'tg' + (on ? ' on' : ''));
-  r.appendChild(t);
-  r.addEventListener('click', () => {
-    if (local) { local(true); t.classList.toggle('on'); return; }
-    setSetting(key, SET[key] ? 0 : 1);
-  });
+  r.appendChild(el('span', 'tg' + (SET[key] ? ' on' : '')));
+  r.addEventListener('click', () => setSetting(key, SET[key] ? 0 : 1));
   return r;
 }
 const fmtInterval = v => v === 0 ? t('Fond fixe') : v < 60 ? v + ' s' : (v / 60) + ' min';
@@ -1003,11 +1020,6 @@ function renderSettings() {
     h.appendChild(selRow(t('Jeu de sons'), 'soundTheme', SET.soundThemes.map((_, i) => i), SET.soundThemes));
     h.appendChild(selRow(t('Volume des sons'), 'soundVolume', SET.soundVolumes.map((_, i) => i), SET.soundVolumes));
   }
-  h.appendChild(tgRow(t('Icônes monochromes ici'), null, set => {
-    let m = true; try { m = localStorage.getItem('lumen-mono') !== '0'; } catch (e) { }
-    if (set) { m = !m; try { localStorage.setItem('lumen-mono', m ? '1' : '0'); } catch (e) { } document.body.classList.toggle('mono', m); }
-    return m;
-  }));
 }
 function renderWalls() {
   const g = $('wallGrid'); clear(g);
@@ -1029,7 +1041,6 @@ function renderWalls() {
     g.appendChild(b);
   });
 }
-try { document.body.classList.toggle('mono', localStorage.getItem('lumen-mono') !== '0'); } catch (e) { document.body.classList.add('mono'); }
 
 // ---- Nom de ce téléphone (affiché sur la TV : « Contrôlée par … »), gardé sur ce téléphone seulement
 function savedName() { try { return localStorage.getItem('lumen-name') || ''; } catch (e) { return ''; } }
@@ -1082,12 +1093,19 @@ function keyState(id, saved, label) {
   $(id + 'Key').placeholder = saved ? t('Remplacer la clé enregistrée') : label + t(' · aucune clé enregistrée');
 }
 
-// ---- Plus
+// ---- Régler
 function renderOpt() {
+  const now = S.tv || {}, me = (now.profiles || []).find(p => p.id === now.profile);
+  $('mWall').textContent = (now.sources || [])[now.source] || '';
+  $('mFav').textContent = S.favorites.length || '';
+  $('mProf').textContent = me ? me.name : '';
+  $('mHa').textContent = S.ha ? t('Reliée') : '';
+  $('mFree').textContent = S.storage ? S.storage.free : '';
+  $('mTel').textContent = savedName() || now.device || '';
   renderProfiles();
   renderHa();
   renderStorage();
-  if (tab === 'opt' && S.ha && !haEntities) loadHa();
+  if (page === 'maison' && S.ha && !haEntities) loadHa();
   if (document.activeElement !== $('nameIn')) $('nameIn').value = savedName() || (S.tv || {}).device || '';
   const tv = S.tv || {};
   $('pinBox').hidden = !tv.pin;
@@ -1137,7 +1155,7 @@ $('bkFile').addEventListener('change', async () => {
 });
 
 async function loadLog() {
-  try { const r = await api('/api/log'); const t = await r.text(); $('log').textContent = t.trim() || t('Aucune erreur'); } catch (e) { }
+  try { const r = await api('/api/log'); const txt = await r.text(); $('log').textContent = txt.trim() || t('Aucune erreur'); } catch (e) { }
 }
 $('logClear').addEventListener('click', async () => { if (await act('/api/log/clear', null, t('Journal effacé'))) loadLog(); });
 $('bye').addEventListener('click', async () => {

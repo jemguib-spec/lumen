@@ -51,6 +51,20 @@ final class Sky {
     static int sunrise(Calendar c) { return sunMinutes(c, true, lat(), lon()); }
     static int sunset(Calendar c) { return sunMinutes(c, false, lat(), lon()); }
 
+    /** Fait-il jour à cette minute de la journée ? (faux si le soleil ne se lève ou ne se couche pas) */
+    static boolean isDay(int minute, int rise, int set) { return rise >= 0 && set > rise && minute >= rise && minute < set; }
+
+    /**
+     * Part écoulée, de 0 à 1, du jour (lever → coucher) ou de la nuit (coucher → lever) en cours.
+     * -1 si le soleil ne se lève ou ne se couche pas ce jour-là.
+     */
+    static float course(int minute, int rise, int set) {
+        if (rise < 0 || set <= rise) return -1f;
+        if (isDay(minute, rise, set)) return (minute - rise) / (float) (set - rise);
+        int since = minute >= set ? minute - set : minute + 1440 - set;
+        return since / (float) (1440 - set + rise);
+    }
+
     /** Âge de la Lune en jours (0 = nouvelle lune, ~14,8 = pleine lune). */
     static double moonAge(long utcMillis) {
         final double synodic = 29.530588853;

@@ -423,26 +423,6 @@ final class Tmdb {
         return null;
     }
 
-    /** Logo officiel du titre (PNG transparent), en français de préférence ; null s'il n'y en a pas. */
-    static Bitmap logo(String key, Title t) {
-        try {
-            JSONObject o = get("/" + t.type + "/" + t.id + "/images?include_image_language=fr,en,null", key);
-            JSONArray l = o.optJSONArray("logos");
-            if (l == null || l.length() == 0) return null;
-            String path = null;
-            for (String lang : new String[]{"fr", "en"}) {
-                for (int i = 0; i < l.length() && path == null; i++) {
-                    JSONObject x = l.optJSONObject(i);
-                    if (x != null && lang.equals(x.optString("iso_639_1")) && x.optString("file_path").endsWith(".png")) path = x.optString("file_path");
-                }
-                if (path != null) break;
-            }
-            return path == null ? null : poster(path, 500);
-        } catch (Exception e) {
-            return null;
-        }
-    }
-
     /** Affiche (petite taille), gardée en mémoire. */
     static Bitmap poster(String path, int width) {
         if (path == null || path.isEmpty()) return null;

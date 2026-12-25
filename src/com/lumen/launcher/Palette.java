@@ -18,8 +18,10 @@ final class Palette {
     static final int SELECTED_NEUTRAL = 0xFFF5F5F7, ON_SELECTED = 0xFF111216, ON_SELECTED_2 = 0x99111216;
     /** Suit le fond d'écran quand « Couleurs accordées au fond » est actif (voir tint). */
     static int SELECTED = SELECTED_NEUTRAL;
-    /** Séparations fines, voile derrière les panneaux, ombre des textes posés sur le fond. */
-    static int LINE = 0x1AFFFFFF, DIM = 0x6604040A;
+    /** Séparations fines, ombre des textes posés sur le fond. */
+    static int LINE = 0x24FFFFFF;
+    /** Voile derrière les panneaux, de gauche à droite. */
+    static int[] VEIL = {0x9905060A, 0xBF05060A, 0xD905060A};
     static final int SHADOW = 0x55000000;
     /** Accent (interrupteur allumé), même vert que la page du téléphone ; actions qui retirent. */
     static final int ACCENT_NEUTRAL = 0xFF7EE2A8, DANGER = 0xFFFF8A80, DANGER_SELECTED = 0xFFFF6B5E;
@@ -99,7 +101,7 @@ final class Palette {
     static void apply(boolean highContrast) {
         TEXT_2 = highContrast ? 0xF2FFFFFF : 0xA6FFFFFF;
         TEXT_3 = highContrast ? 0xD9FFFFFF : 0x80FFFFFF;
-        LINE = highContrast ? 0x40FFFFFF : 0x1AFFFFFF;
-        DIM = highContrast ? 0xB304040A : 0x6604040A;
+        LINE = highContrast ? 0x59FFFFFF : 0x24FFFFFF;
+        VEIL = highContrast ? new int[]{0xF205060A, 0xF205060A, 0xF205060A} : new int[]{0x9905060A, 0xBF05060A, 0xD905060A};
     }
 }

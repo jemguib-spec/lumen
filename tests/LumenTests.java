@@ -673,11 +673,6 @@ public class LumenTests {
                 && g3.fits && g3.cols == 3 && g3.rows == 1
                 && g5.fits && (5 - (g5.rows - 1) * g5.cols) != 1 && g5.height(24, 0) <= 550
                 && !g40.fits && g40.th >= 150);
-        check("Maison : icône de pièce devinée de son nom (accents, majuscules)", "salon".equals(HomeAssistant.roomKind("Salon"))
-                && "repas".equals(HomeAssistant.roomKind("Salle à manger")) && "bain".equals(HomeAssistant.roomKind("Salle de bain"))
-                && "chambre".equals(HomeAssistant.roomKind("Chambre parents")) && "enfant".equals(HomeAssistant.roomKind("Chambre de Léo (enfant)"))
-                && "entree".equals(HomeAssistant.roomKind("Entrée")) && "cuisine".equals(HomeAssistant.roomKind("CUISINE"))
-                && "maison".equals(HomeAssistant.roomKind("Grenier aménagé")) == false && "maison".equals(HomeAssistant.roomKind("Véranda")));
         // temps d'écran : compté par jour, remis à zéro le lendemain
         String st = ScreenTime.add("", "20261129", 1);
         for (int i = 0; i < 59; i++) st = ScreenTime.add(st, "20261129", 1);
@@ -1027,18 +1022,15 @@ public class LumenTests {
         check("sons : une touche peut couper ou remettre les sons", RemoteKeys.validAction(RemoteKeys.SOUNDS) && !RemoteKeys.actionName(RemoteKeys.SOUNDS).isEmpty());
         check("recherche : « volume » et « muet » mènent à la page des sons", !SettingsIndex.search("volume", 6).isEmpty()
                 && SettingsIndex.search("volume", 6).get(0).page == SettingsIndex.SONS && SettingsIndex.search("muet", 6).get(0).page == SettingsIndex.SONS);
+        check("soleil : la ligne de la veille avance du lever au coucher, puis du coucher au lever",
+                Sky.course(480, 480, 1020) == 0f && Sky.course(750, 480, 1020) == 0.5f && Sky.course(1020, 480, 1020) == 0f
+                && Math.abs(Sky.course(30, 480, 1020) - 0.5f) < 0.001f && Sky.course(479, 480, 1020) < 1f && Sky.course(100, -1, -1) == -1f
+                && Sky.isDay(480, 480, 1020) && !Sky.isDay(1020, 480, 1020) && !Sky.isDay(100, -1, -1));
         // arrondis imbriqués : rayon externe = rayon interne + marge, partout
         check("arrondis : rayon externe = interne + marge", Radius.outer(24, 24) == 48 && Radius.inner(48, 24) == 24 && Radius.pad(48, 24) == 24
                 && Radius.inner(10, 30) == 0 && Radius.pad(10, 30) == 0);
-        check("arrondis : cartes de menu = ligne + marge", Radius.CARD == Radius.ROW + Radius.PAD);
-        check("arrondis : fenêtres de saisie = ligne + marge", Radius.FORM == Radius.ROW + Radius.FORM_PAD && Radius.FORM_PAD > Radius.KEY_GAP);
-        check("arrondis : rail Tout · Films · Séries = pastille + marge", Radius.SEG == Radius.SEG_ITEM + Radius.SEG_PAD);
-        check("arrondis : affiche = ligne − marge", Radius.POSTER + Radius.POSTER_PAD == Radius.ROW);
-        check("arrondis : tuile Maison = pastille + marge", Radius.HA_TILE == Radius.HA_ICON / 2 + Radius.HA_INSET);
         check("arrondis : vignette à cocher = coche + marge", Radius.CHECK_CELL == Radius.CHECK / 2 + Radius.CHECK_INSET);
-        check("arrondis : barre de progression = vignette − marge", Radius.SHELF_BAR / 2 + Radius.SHELF_BAR_INSET == Radius.SHELF);
         check("arrondis : contour tracé au bord = rayon − demi-épaisseur", Radius.stroke(18, 4) == 16 && Radius.stroke(1, 4) == 0);
-        check("arrondis : pastille de rubrique = ligne − marge", Radius.CHIP + Radius.CHIP_PAD == Radius.ROW);
         check("arrondis : carte de notification = icône + marge", Radius.NOTE == Radius.NOTE_ICON + Radius.NOTE_PAD);
         // la même règle partout : aucun rayon écrit en dur dans l'interface (cartes, fonds, contours, dessins)
         boolean noLiteral = true;
@@ -1054,31 +1046,15 @@ public class LumenTests {
         String css;
         try { css = new String(Files.readAllBytes(new File("assets/phone.css").toPath()), StandardCharsets.UTF_8); }
         catch (java.io.IOException e) { css = ""; }
-        check("arrondis (téléphone) : listes = icône + marge", cssRule(css, ":root").contains("--r:calc(var(--r-ic) + var(--pad-row))")
-                && cssRule(css, ".row").contains("padding:var(--pad-row)") && cssRule(css, ".row img").contains("border-radius:var(--r-ic)")
-                && cssRule(css, ".list").contains("border-radius:var(--r)"));
-        boolean nested = true;
-        for (String sel : new String[]{".seg", ".tabs", ".job"}) {
-            String r = cssRule(css, sel);
-            nested &= r.contains("padding:var(--pad)") && r.contains("border-radius:calc(var(--in) + var(--pad))");
-        }
-        nested &= cssRule(css, ".seg button").contains("border-radius:var(--in)") && cssRule(css, ".tabs button").contains("border-radius:var(--in)")
-                && cssRule(css, ".tg").contains("border-radius:calc(var(--in) + var(--pad))") && cssRule(css, ".tg::after").contains("left:var(--pad)");
-        check("arrondis (téléphone) : rails, onglets, interrupteurs, envois = intérieur + marge", nested);
         boolean cssNoLiteral = true;
         java.util.regex.Matcher rad = java.util.regex.Pattern.compile("border-radius:([^;}]*)").matcher(css);
         while (rad.find()) if (java.util.regex.Pattern.compile("(?<![\\w.-])(?!0px)\\d+(\\.\\d+)?px").matcher(rad.group(1)).find()) {
             cssNoLiteral = false; System.out.println("  rayon en dur (phone.css) : " + rad.group());
         }
         check("arrondis (téléphone) : aucun rayon en dur, tout passe par les jetons de :root", cssNoLiteral && cssRule(css, ":root").contains("--pill:"));
-        check("arrondis (téléphone) : éléments au bord d'une ligne de liste = liste − marge",
-                cssRule(css, ".row.ha .ck").contains("border-radius:var(--r-ic)") && cssRule(css, ".row.ha .hm").contains("border-radius:var(--r-ic)")
-                && cssRule(css, ".set select").contains("border-radius:var(--r-ic)") && cssRule(css, ".tg").contains("--in:calc(var(--r-ic) - var(--pad))")
-                && cssRule(css, ".set .row").contains("padding:var(--pad-row)"));
         check("arrondis (téléphone) : vignettes = rond ou pastille du coin + marge",
                 cssRule(css, ".thumb").contains("border-radius:calc(var(--ring) + var(--gap))") && cssRule(css, ".thumb .ring").contains("top:var(--gap)")
-                && cssRule(css, ".tile").contains("border-radius:calc(var(--x) + var(--gap))") && cssRule(css, ".tile .x").contains("top:var(--gap)")
-                && cssRule(css, ".wall").contains("border-radius:calc(var(--pill) + var(--gap))") && cssRule(css, ".wall .eye").contains("right:var(--gap)"));
+                && cssRule(css, ".tile").contains("border-radius:calc(var(--x) + var(--gap))") && cssRule(css, ".tile .x").contains("top:var(--gap)"));
         check("bandeau : salutation selon l'heure", Greeting.hello(8).equals("Bonjour") && Greeting.hello(14).equals("Bon après-midi")
                 && Greeting.hello(20).equals("Bonsoir") && Greeting.hello(23).equals("Bonne nuit") && Greeting.hello(3).equals("Bonne nuit"));
         check("bandeau : ligne complète", Greeting.line(21, "", "12° · Pluie · Paris", "The Bear")

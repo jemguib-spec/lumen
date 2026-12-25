@@ -2,21 +2,18 @@
 // Copyright (C) 2026 jemguib-spec — Lumen, lanceur pour Android TV (voir LICENSE)
 package com.lumen.launcher;
 
-import android.graphics.Outline;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
-import android.view.ViewOutlineProvider;
 import android.widget.FrameLayout;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /**
- * Tuile d'un appareil Home Assistant : pictogramme, nom, état. Allumé, le verre prend la couleur de
- * la lumière (ou un blanc pour le reste) et une jauge monte jusqu'au niveau (intensité, position,
- * vitesse). OK allume ou éteint ; appui long sur OK : réglage, ◀ ▶ changent le niveau, OK termine.
+ * Un appareil Home Assistant : son nom, son état, et sa ligne. Allumé, la ligne prend la couleur de
+ * la lumière (ou du blanc pour le reste), aussi loin que le niveau (intensité, position, vitesse) ;
+ * sélectionné, la ligne entière s'éclaire dessous. OK allume ou éteint ; appui long sur OK : réglage, ◀ ▶ changent le niveau, OK termine.
  * Chauffage : la température de la pièce et la température voulue ; OK ouvre sa carte (− / +,
  * allumer ou éteindre). Capteur (température, humidité) : sa valeur, seulement lue.
  */
@@ -40,96 +37,60 @@ final class HaTile extends FrameLayout {
     private static final long SEND_AFTER_MS = 350, HOLD_MS = 2500;
 
     private final MainActivity a;
-    private final FrameLayout card;
-    private final Glass.Surface glass;
-    /** Lueur de la lumière allumée, depuis le coin de la pastille ; fine barre d'intensité en bas. */
-    private final View glow, bar, barFill;
-    private final android.graphics.drawable.GradientDrawable glowPaint = new android.graphics.drawable.GradientDrawable();
-    private final android.graphics.drawable.GradientDrawable border = new android.graphics.drawable.GradientDrawable();
-    private boolean focused;
-    private final Glyph glyph;
-    private final android.graphics.drawable.GradientDrawable badge;
+    /** Filet, trait de la sélection et niveau, l'un sur l'autre. */
+    private final View focusLine, level;
     private final TextView name, state;
     private final Listener listener;
-    private final float radius;
     private HomeAssistant.Entity e;
     private boolean adjusting, waiting;
     private int wanted = -1;      // niveau choisi sur la TV, pas encore confirmé par la maison
     private long holdUntil;       // d'ici là, les relectures ne remplacent pas ce qu'on vient de régler
 
-    HaTile(final MainActivity a, HomeAssistant.Entity entity, int w, int h, Listener l) {
+    HaTile(final MainActivity a, HomeAssistant.Entity entity, Listener l) {
         super(a);
         this.a = a;
         this.listener = l;
         this.e = entity;
-        radius = a.u(Radius.HA_TILE); // pastille ronde du coin + sa marge
         setFocusable(true);
         setClickable(true);
         setSoundEffectsEnabled(false);
-        setClipChildren(false);
-        setClipToPadding(false);
-        card = new FrameLayout(a);
-        card.setOutlineProvider(new ViewOutlineProvider() {
-            @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), radius); }
-        });
-        card.setClipToOutline(true);
-        glass = new Glass.Surface(card, radius, 0x1FFFFFFF);
-        card.setBackground(glass);
-        glowPaint.setGradientType(android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT);
-        glowPaint.setGradientCenter(0.18f, 0.22f);
-        glowPaint.setGradientRadius(Math.max(w, h) * 0.95f);
-        glow = new View(a);
-        glow.setBackground(glowPaint);
-        glow.setAlpha(0f);
-        card.addView(glow, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
-        border.setCornerRadius(radius);
-        border.setColor(0x00000000);
-        bar = new View(a);
-        bar.setBackgroundColor(0x1FFFFFFF);
-        barFill = new View(a);
-        barFill.setPivotX(0);
-        barFill.setScaleX(0f);
-        FrameLayout barBox = new FrameLayout(a);
-        barBox.addView(bar, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
-        barBox.addView(barFill, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
-        card.addView(barBox, new LayoutParams(LayoutParams.MATCH_PARENT, a.u(6), Gravity.BOTTOM));
-        glyph = new Glyph(glyphFor(entity), Palette.TEXT_2);
-        ImageView iv = new ImageView(a);
-        iv.setImageDrawable(glyph);
-        // pastille ronde derrière le pictogramme : discrète éteint, pleine de la couleur de la lumière allumé
-        badge = new android.graphics.drawable.GradientDrawable();
-        badge.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-        iv.setBackground(badge);
-        iv.setPadding(a.u(12), a.u(12), a.u(12), a.u(12));
-        LayoutParams gl = new LayoutParams(a.u(Radius.HA_ICON), a.u(Radius.HA_ICON), Gravity.TOP | Gravity.START);
-        gl.leftMargin = gl.topMargin = a.u(Radius.HA_INSET);
-        card.addView(iv, gl);
+        Lit.noHighlight(this);
+        int thick = Math.max(2, a.u(4));
+        View hair = new View(a);
+        hair.setBackgroundColor(Palette.LINE);
+        LayoutParams hl = new LayoutParams(LayoutParams.MATCH_PARENT, a.ui.hair(), Gravity.BOTTOM);
+        hl.bottomMargin = (thick - a.ui.hair()) / 2;
+        addView(hair, hl);
+        focusLine = new View(a);
+        focusLine.setBackgroundColor(0x8CFFFFFF);
+        focusLine.setAlpha(0f);
+        addView(focusLine, new LayoutParams(LayoutParams.MATCH_PARENT, thick, Gravity.BOTTOM));
+        level = new View(a);
+        level.setPivotX(0f);
+        level.setScaleX(0f);
+        addView(level, new LayoutParams(LayoutParams.MATCH_PARENT, thick, Gravity.BOTTOM));
         LinearLayout txt = new LinearLayout(a);
         txt.setOrientation(LinearLayout.VERTICAL);
-        name = a.text(27, "sans-serif-medium", Palette.TEXT);
+        name = a.text(36, "sans-serif-light", Palette.TEXT);
         name.setShadowLayer(a.u(6), 0, 0, Palette.SHADOW);
         name.setSingleLine(true);
         name.setEllipsize(TextUtils.TruncateAt.END);
         txt.addView(name);
-        state = a.text(21, "sans-serif", Palette.TEXT_2);
+        state = a.text(24, "sans-serif", Palette.TEXT_2);
         state.setShadowLayer(a.u(6), 0, 0, Palette.SHADOW);
         state.setSingleLine(true);
         LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
         sl.topMargin = a.u(4);
         txt.addView(state, sl);
         LayoutParams tl = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
-        tl.leftMargin = tl.rightMargin = a.u(22);
-        tl.bottomMargin = a.u(18);
-        card.addView(txt, tl);
-        addView(card, new LayoutParams(w, h));
+        tl.bottomMargin = a.u(20);
+        addView(txt, tl);
 
         setOnFocusChangeListener(new OnFocusChangeListener() {
             @Override public void onFocusChange(View v, boolean f) {
                 if (f) Sounds.get(a).tick(); else if (adjusting) endAdjust();
-                animate().scaleX(f ? 1.07f : 1f).scaleY(f ? 1.07f : 1f).setStartDelay(0).setDuration(Motion.FAST).setInterpolator(Motion.EASE).start();
-                card.animate().translationZ(f ? a.u(24) : 0).setDuration(Motion.FAST).start();
-                focused = f;
-                card.setForeground(f ? CheckCell.ring(a, radius) : border);
+                focusLine.animate().alpha(f ? 1f : 0f).setDuration(Motion.FOCUS).start();
+                name.setTextColor(f || lit() ? 0xFFFFFFFF : Palette.TEXT_2);
             }
         });
         setOnClickListener(new OnClickListener() {
@@ -209,6 +170,8 @@ final class HaTile extends FrameLayout {
         render();
     }
 
+    private boolean lit() { return wanted >= 0 ? wanted > 0 : e.on(); }
+
     private int shownLevel() {
         if (wanted >= 0) return wanted;
         if (e.level >= 0) return e.on() || "cover".equals(e.domain) ? e.level : 0;
@@ -217,26 +180,14 @@ final class HaTile extends FrameLayout {
 
     private void render() {
         boolean gone = "unavailable".equals(e.state);
-        boolean on = wanted >= 0 ? wanted > 0 : e.on();
+        boolean on = lit();
         int lit = "light".equals(e.domain) ? (e.color != 0 ? e.color : WARM) : 0xFFFFFFFF;
         if ("climate".equals(e.domain)) lit = "cooling".equals(e.action) || "cool".equals(e.state) ? COOL : "idle".equals(e.action) ? 0xFFFFFFFF : HEAT;
         boolean light = "light".equals(e.domain);
-        int rgb = lit & 0x00FFFFFF;
-        // allumée : la tuile s'éclaire de la couleur de la lumière, depuis sa pastille ; le reste, d'un blanc discret
-        // la tuile prend franchement la couleur de l'ampoule (assombrie pour le texte blanc) : avec un voile
-        // léger, le bleu du fond transparaissait et tout virait au rose-orangé
-        glass.setVeil(on ? (light ? (Palette.mix(lit, 0xFF10151B, 0.55f) & 0x00FFFFFF) | 0xC7000000 : rgb | 0x14000000) : 0x1FFFFFFF);
-        glowPaint.setColors(light ? new int[]{rgb | 0xA6000000, rgb | 0x47000000, rgb | 0x1A000000}
-                : new int[]{rgb | 0x3D000000, rgb | 0x14000000, rgb | 0x08000000});
-        glow.animate().alpha(on ? 1f : 0f).setStartDelay(0).setDuration(Motion.FAST).start();
-        border.setStroke(Math.max(1, a.u(1.5f)), on ? rgb | (light ? 0x73000000 : 0x40000000) : 0x1FFFFFFF);
-        if (!focused) card.setForeground(border);
         boolean gauge = (on || "cover".equals(e.domain)) && (wanted >= 0 || e.level >= 0) && HomeAssistant.adjustable(e);
-        barFill.setBackgroundColor(light ? lit : 0x8CFFFFFF);
-        ((View) bar.getParent()).setVisibility(gauge ? View.VISIBLE : View.INVISIBLE);
-        barFill.animate().scaleX(gauge ? shownLevel() / 100f : 0f).setStartDelay(0).setDuration(Motion.FAST).setInterpolator(Motion.EASE).start();
-        badge.setColor(on ? lit : 0x1FFFFFFF);
-        glyph.setColor(on ? Palette.ON_SELECTED : Palette.TEXT_2);
+        level.setBackgroundColor(lit);
+        level.animate().scaleX(gauge ? shownLevel() / 100f : on && !e.readOnly() ? 1f : 0f).setStartDelay(0).setDuration(Motion.FAST).setInterpolator(Motion.EASE).start();
+        name.setTextColor(isFocused() || on ? 0xFFFFFFFF : Palette.TEXT_2);
         name.setText(e.name);
         String s = waiting ? "…" : stateText(on);
         state.setText(adjusting ? "‹   " + shownLevel() + " %   ›" : s);
@@ -273,18 +224,4 @@ final class HaTile extends FrameLayout {
     }
 
     private String off() { return "light".equals(e.domain) ? L.t("Éteinte") : L.t("Éteint"); }
-
-    static int glyphFor(HomeAssistant.Entity e) {
-        switch (e.domain) {
-            case "climate": return Glyph.THERMO;
-            case "sensor": return "humidity".equals(e.kind) ? Glyph.DROP : Glyph.THERMO;
-            case "light": return Glyph.BULB;
-            case "switch": return Glyph.PLUG;
-            case "cover": return Glyph.BLIND;
-            case "fan": return Glyph.FAN;
-            case "media_player": return Glyph.PLAY;
-            case "input_boolean": return Glyph.SWITCH;
-            default: return Glyph.SPARK;
-        }
-    }
 }

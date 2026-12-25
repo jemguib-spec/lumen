@@ -38,10 +38,8 @@ final class InputsPanel {
         List<android.media.tv.TvInputInfo> list = inputs(a);
         FrameLayout o = a.openOverlay(null);
         LinearLayout card = a.menuCard(40);
-        TextView title = a.text(44, "sans-serif-light", Palette.TEXT);
-        title.setText(L.t("Entrées"));
-        title.setGravity(Gravity.CENTER);
-        title.setPadding(0, 0, 0, a.u(30));
+        TextView title = a.heading(L.t("Entrées"));
+        title.setPadding(a.u(GlassUi.INSET), 0, a.u(GlassUi.INSET), a.u(30));
         card.addView(title, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         LinearLayout first = null;
         for (final android.media.tv.TvInputInfo info : list) {
@@ -51,7 +49,7 @@ final class InputsPanel {
             String type = info.getType() == android.media.tv.TvInputInfo.TYPE_HDMI ? "HDMI"
                     : info.getType() == android.media.tv.TvInputInfo.TYPE_TUNER ? L.t("Chaînes TV")
                     : info.getType() == android.media.tv.TvInputInfo.TYPE_COMPOSITE ? "AV" : "";
-            LinearLayout r = a.iconRow(Glyph.INPUT, String.valueOf(lbl), new MainActivity.Value() {
+            LinearLayout r = a.actionRow(String.valueOf(lbl), new MainActivity.Value() {
                 final String t = type;
                 @Override public String get() { return t; }
             }, new View.OnClickListener() {

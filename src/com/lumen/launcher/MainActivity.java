@@ -19,14 +19,12 @@ import android.provider.Settings;
 import android.text.TextUtils;
 import android.util.DisplayMetrics;
 import android.util.TypedValue;
-import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
-import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -53,37 +51,21 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
     float unit = 1f; // 1 px de la maquette 1920×1080
 
     FrameLayout root, homeLayer, appsLayer;
-    LinearLayout captionBox, clockBox, dots;
-    TextView captionTitle, captionCredit, focusLabel, notice, buttonLabel;
-    LinearLayout rowsBox, topButtons;
+    LinearLayout captionBox, clockBox;
+    TextView captionTitle, captionCredit, notice;
+    /** L'accueil : les mots, la ligne, les rangées, et ce qu'elles contiennent. */
+    LineHome line;
+    final LineRows lineRows = new LineRows(this);
     FrameLayout wallLayer;
     View appsTint;
     Cinema cinema;
-    private LinearLayout sceneBar;
-    Tile houseButton, profileButton, soundButton, inputsButton, bellButton;
-    /** Résumé de la maison sous la date (« 20,5° · 24 lumières ») ; OK ouvre la page Maison. */
-    LinearLayout houseSummary;
+    Tile soundButton, bellButton;
+    /** Résumé de la maison sous la date (« 20,5° · 24 lumières »). */
     TextView houseSummaryText;
     /** Notifications des applis affichées sur l'accueil (voir NotifyService). */
     final NotifyUi notify = new NotifyUi(this);
 
-    /** Premier bouton rond affiché (certains sont masqués selon les réglages). */
-    View firstButton() {
-        if (topButtons == null) return null;
-        for (int i = 0; i < topButtons.getChildCount(); i++)
-            if (topButtons.getChildAt(i).getVisibility() == View.VISIBLE) return topButtons.getChildAt(i);
-        return null;
-    }
-
-    /** Un bouton qui disparaît alors qu'il est sélectionné passe la sélection au premier bouton. */
-    void moveFocusOff(View b) {
-        if (!b.hasFocus()) return;
-        b.setVisibility(View.GONE);
-        View f = firstButton();
-        if (f != null) f.requestFocus();
-    }
-
-    /** Boutons ronds de l'accueil, par identifiant (HomeButtons). */
+    /** Mots de la rangée Lumen, par identifiant (HomeButtons). */
     final java.util.Map<String, Tile> buttons = new java.util.HashMap<>();
     /** La TV a des entrées (HDMI, chaînes) : relu au retour sur l'accueil (appel système, pas à chaque image). */
     private boolean hasInputs;
@@ -100,18 +82,17 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
     }
 
     /**
-     * Affiche ou masque chaque bouton rond : activé dans Réglages › Accueil et applis › Boutons de
-     * l'accueil, et utile en ce moment (cloche, Entrées, Profils). Un bouton qui disparaît alors
-     * qu'il est sélectionné passe la sélection au premier bouton restant.
+     * Affiche ou masque chaque mot de la rangée Lumen : activé dans Réglages › Accueil et applis ›
+     * Boutons de l'accueil, et utile en ce moment (notifications, Entrées, Profils).
      */
     void updateButtons() {
         for (String id : HomeButtons.IDS) {
             Tile t = buttons.get(id);
             if (t == null) continue;
             boolean show = HomeButtons.shown(prefs.button(id), useful(id));
-            if (!show) moveFocusOff(t);
             t.setVisibility(show ? View.VISIBLE : View.GONE);
         }
+        if (line != null) line.lumenChanged();
     }
 
     /** Entrées de la TV relues (une source HDMI a pu apparaître), puis boutons mis à jour. */
@@ -127,9 +108,8 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
     void updateSoundButton() {
         if (soundButton == null) return;
         boolean on = prefs.sounds();
-        soundButton.setGlyph(on ? Glyph.SOUND : Glyph.SOUND_OFF, on ? L.t("Sons activés") : L.t("Sons coupés"));
+        soundButton.rename(on ? L.t("Sons activés") : L.t("Sons coupés"));
         updateButtons();
-        if (soundButton.getVisibility() == View.VISIBLE && soundButton.isFocused()) showButtonLabel(soundButton, true); // le nom suit l'état
     }
 
     /** Coupe ou remet les sons de Lumen d'un seul appui (bouton de l'accueil, touche reliée). */
@@ -146,10 +126,7 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         updateButtons();
         refreshHouse();
     }
-    TextView greet;
     TvStatus status;
-    final List<LinearLayout> rows = new ArrayList<>();
-    private final List<HorizontalScrollView> rowScrolls = new ArrayList<>();
     ImageView appsBg;
     FrameLayout overlay;
     private Runnable onOverlayClosed;
@@ -160,7 +137,6 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
     AmbientView ambient;
     Weather weather;
     View scrim;
-    Glow glow;
     Immersive immersive;
     FrameLayout zoomView;
     PhoneServer phone;
@@ -327,6 +303,7 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         if (overlay == null && getCurrentFocus() == null) {
             if (appsOpen) focusFirstApp(); else focusFirst();
         }
+        line.settle(); // l'ouverture d'une appli avait allumé toute la ligne
     }
 
     /**
@@ -428,7 +405,6 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         if (WhoPage.isShowing(this) || Onboarding.isShowing(this)) return;
         closeOverlay(false);
         if (appsOpen) closeApps(false);
-        for (HorizontalScrollView hs : rowScrolls) hs.smoothScrollTo(0, 0);
         focusFirst();
     }
 
@@ -442,6 +418,7 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         if (overlay != null) { closeOverlay(true); return; }
         if (appsOpen && appsPage.clearSearch()) return; // Retour efface d'abord la recherche
         if (appsOpen) { closeApps(true); return; }
+        focusFirst(); // depuis une autre rangée : retour aux applis
     }
 
     private final BroadcastReceiver packageReceiver = new BroadcastReceiver() {
@@ -467,7 +444,7 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         if (ambientOn) ambient.setCaption(item);
         if (immersive.keepOver()) return; // l'image d'un épisode couvre le fond : il s'appliquera à son départ
         backdropChanged();
-        setCaption(item.title, item.credit, true);
+        setCaption(item.title, item.credit);
     }
 
     /** Le fond visible a changé (diaporama, fond immersif) : couleurs accordées, verre, voile du bas. */
@@ -479,6 +456,7 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
             b.getPixels(px, 0, b.getWidth(), 0, 0, b.getWidth(), b.getHeight());
         }
         Palette.tint(px);
+        line.tint();
         refreshGlass(root);
         if (appsBg != null && b != null) appsBg.setImageBitmap(b);
         adaptScrim();
@@ -498,7 +476,7 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
             }
         }
         float lum = n == 0 ? 0.3f : sum / (n * 255f);
-        scrim.animate().alpha(Math.min(1f, 0.7f + lum * 0.6f)).setDuration(1200).start();
+        scrim.animate().alpha(Math.min(1f, 0.8f + lum * 0.4f)).setDuration(1200).start();
     }
 
     @Override public void onThemeUpdated(String theme) {
@@ -508,39 +486,19 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         if (wasFallback && !wall.usingFallback()) showNotice(L.t("Nouvelles photos prêtes"));
     }
 
-    /** Légende en haut à gauche : le fond du diaporama (avec ses points), ou l'épisode du fond immersif. */
-    void setCaption(final String title, final String credit, final boolean showDots) {
+    /** Légende en bas à droite : le nom de la photo et son auteur (vide : pas de légende). */
+    void setCaption(final String title, final String credit) {
         captionBox.animate().alpha(0f).setDuration(Motion.MEDIUM).withEndAction(new Runnable() {
             @Override public void run() {
                 captionTitle.setText(title);
                 captionCredit.setText(credit);
                 captionCredit.setVisibility(TextUtils.isEmpty(credit) ? View.GONE : View.VISIBLE);
-                if (showDots) updateDots(); else dots.removeAllViews();
-                captionBox.animate().alpha(appsOpen || ambientOn ? 0f : 1f).setDuration(Motion.SLOW).start();
+                captionBox.animate().alpha(appsOpen || ambientOn || overlay != null ? 0f : 1f).setDuration(Motion.SLOW).start();
             }
         }).start();
     }
 
-    /** Petits points de progression du diaporama (6 au plus). */
-    private void updateDots() {
-        dots.removeAllViews();
-        int n = Math.min(wall.count(), 6);
-        if (n < 2) return;
-        int active = Math.max(0, wall.position()) % n;
-        for (int i = 0; i < n; i++) {
-            View d = new View(this);
-            GradientDrawable g = new GradientDrawable();
-            g.setCornerRadius(u(Radius.PILL));
-            g.setColor(i == active ? 0xE6FFFFFF : 0x59FFFFFF);
-            d.setBackground(g);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(i == active ? u(22) : u(6), u(6));
-            if (i > 0) lp.leftMargin = u(8);
-            dots.addView(d, lp);
-        }
-    }
-
     void refreshGlass(View v) {
-        if (v instanceof Tile) ((Tile) v).refreshGlass();
         v.invalidate();
         if (v instanceof ViewGroup) {
             ViewGroup g = (ViewGroup) v;
@@ -622,203 +580,31 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         return ok;
     }
 
-    boolean banner() { return prefs.tileStyle() == Prefs.TILE_BANNER; }
-    boolean wordTiles() { return prefs.tileStyle() == Prefs.TILE_WORD; }
 
+    /** Les favoris sur la ligne ; la sélection va sur focusKey, ou reste où elle est. */
     void buildRow(String focusKey) {
         dirtyRow = false;
-        rowsBox.removeAllViews();
-        rows.clear();
-        rowScrolls.clear();
-        if (focusLabel.getParent() != null) ((ViewGroup) focusLabel.getParent()).removeView(focusLabel);
-        if (shelf.view.getParent() != null) ((ViewGroup) shelf.view.getParent()).removeView(shelf.view);
-        refreshGreeting();
-        buildSceneBar();
-        LinearLayout.LayoutParams shl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        shl.bottomMargin = u(6);
-        rowsBox.addView(shelf.view, shl); // « Reprendre » au-dessus des applis
-        LinearLayout.LayoutParams fll = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        fll.bottomMargin = u(4);
-        rowsBox.addView(focusLabel, fll);
-        focusLabel.setVisibility(banner() ? View.VISIBLE : View.GONE);
-
-        // taille des vignettes calculée pour que N applis tiennent exactement sur une ligne
-        int cols = prefs.homeCols(), maxRows = prefs.homeRows();
-        int screenW = root.getWidth() > 0 ? root.getWidth() : u(1920);
-        int gap = u(cols >= 7 ? 28 : 36);
-        int tw = (screenW - u(224) - gap * (cols - 1)) / cols, th = tw * 9 / 16;
-
-        List<String> favs = visibleFavorites();
-        int nRows = Math.max(1, Math.min(maxRows, (favs.size() + cols - 1) / cols));
-        Tile toFocus = null;
-        for (int r = 0; r < nRows; r++) {
-            final LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(Gravity.CENTER);
-            row.setClipChildren(false);
-            row.setClipToPadding(false);
-            row.setPadding(u(112), u(26), u(112), u(26));
-            HorizontalScrollView hs = new HorizontalScrollView(this) {
-                @Override protected void onScrollChanged(int l, int t, int ol, int ot) {
-                    super.onScrollChanged(l, t, ol, ot);
-                    refreshRowsGlass();
-                }
-            };
-            hs.setHorizontalScrollBarEnabled(false);
-            hs.setOverScrollMode(View.OVER_SCROLL_NEVER);
-            hs.setClipChildren(false);
-            hs.setClipToPadding(false);
-            hs.setFillViewport(true); // permet de centrer une ligne incomplète
-            hs.addView(row, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            rowsBox.addView(hs, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            rows.add(row);
-            rowScrolls.add(hs);
-            // la dernière ligne reçoit le surplus éventuel (elle défile)
-            int from = r * cols, to = r == nRows - 1 ? favs.size() : Math.min(favs.size(), from + cols);
-            for (int i = from; i < to; i++) {
-                String k = favs.get(i);
-                final AppRepo.App app = repo.get(k);
-                final Tile t = Tile.app(this, app, tw, th, banner(), prefs.showIcons(), prefs.tintTiles(), false, wordTiles());
-                t.setFocusListener(homeFocus);
-                t.setOnClickListener(new View.OnClickListener() {
-                    @Override public void onClick(View v) { if (movingTile == null) launchAnimated(app, t); else stopMoving(); }
-                });
-                t.setOnLongClickListener(new View.OnLongClickListener() {
-                    @Override public boolean onLongClick(View v) { if (movingTile == null) openAppMenu(t, true); return true; }
-                });
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                if (i < to - 1) lp.rightMargin = gap;
-                row.addView(t, lp);
-                if (k.equals(focusKey)) toFocus = t;
-            }
-        }
-        // accueil presque vide (premier lancement) : dire comment le remplir, le geste ne se devine pas
-        if (favs.size() <= 3 && !prefs.isKidProfile()) {
-            TextView help = text(22, "sans-serif", Palette.TEXT_2);
-            help.setText(L.t("Ajoute tes applis ici : ▼ Toutes les applications, puis appui long sur OK › Ajouter aux favoris"));
-            help.setGravity(Gravity.CENTER);
-            help.setShadowLayer(u(8), 0, 0, Palette.SHADOW);
-            LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            hl.topMargin = u(4);
-            rowsBox.addView(help, hl);
-        }
-        if (toFocus != null) toFocus.requestFocus();
-        else if (overlay == null && !appsOpen) focusFirst();
+        lineRows.apps(visibleFavorites(), focusKey);
     }
 
-    private void focusFirst() {
-        Tile usual = usualNow();
-        for (LinearLayout r : rows) for (int i = 0; i < r.getChildCount(); i++)
-            if (r.getChildAt(i) instanceof Tile) ((Tile) r.getChildAt(i)).setUsual(r.getChildAt(i) == usual);
-        if (usual != null) { usual.requestFocus(); return; }
-        if (!rows.isEmpty() && rows.get(0).getChildCount() > 0) rows.get(0).getChildAt(0).requestFocus();
-        else if (firstButton() != null) firstButton().requestFocus();
-    }
+    /** Retour aux applis : celle qu'on ouvre d'habitude à cette heure-ci, sinon la première. */
+    private void focusFirst() { line.home(usualNow()); }
 
     /** Le favori le plus ouvert à cette heure-ci (habitudes locales), pour le sélectionner d'emblée. */
-    private Tile usualNow() {
+    private String usualNow() {
         if (!prefs.habitsOn()) return null;
-        int hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
-        List<String> top = prefs.habits().top(hour, 1, 3);
-        if (top.isEmpty()) return null;
-        for (LinearLayout r : rows)
-            for (int i = 0; i < r.getChildCount(); i++) {
-                View v = r.getChildAt(i);
-                if (v instanceof Tile && ((Tile) v).tag instanceof AppRepo.App && top.get(0).equals(((AppRepo.App) ((Tile) v).tag).key)) return (Tile) v;
-            }
-        return null;
-    }
-
-    private void refreshRowsGlass() { for (LinearLayout r : rows) refreshGlass(r); }
-
-    final Tile.FocusListener homeFocus = new Tile.FocusListener() {
-        @Override public void onTileFocus(final Tile t, boolean focused) {
-            if (t.getParent() == topButtons) showButtonLabel(t, focused);
-            if (focused) glowOn(t);
-            if (focused) parallax(t);
-            if (focused) shelf.focusApp(!appsOpen && t.tag instanceof AppRepo.App ? (AppRepo.App) t.tag : null);
-            if (focused) immersive.focusApp(!appsOpen && t.tag instanceof AppRepo.App ? (AppRepo.App) t.tag : null);
-            if (!focused || !banner()) return;
-            final String s = t.title;
-            if (TextUtils.equals(focusLabel.getText(), s)) return;
-            // le texte change tout de suite : il ne peut plus rester celui d'une autre appli
-            focusLabel.animate().cancel();
-            focusLabel.setText(s);
-            focusLabel.setAlpha(0.35f);
-            focusLabel.animate().alpha(1f).setDuration(Motion.FAST).start();
-        }
-    };
-
-    /**
-     * Nom du bouton rond sélectionné, centré sous lui. Il s'efface quand la sélection quitte les
-     * boutons ; d'un bouton à l'autre, il glisse au lieu de disparaître.
-     */
-    private void showButtonLabel(final Tile t, final boolean focused) {
-        if (buttonLabel == null) return;
-        if (!focused) {
-            buttonLabel.post(new Runnable() {
-                @Override public void run() {
-                    View f = getCurrentFocus();
-                    if (f == null || f.getParent() != topButtons) buttonLabel.animate().alpha(0f).setDuration(Motion.FAST).start();
-                }
-            });
-            return;
-        }
-        t.post(new Runnable() {
-            @Override public void run() {
-                if (!t.hasFocus() && !t.isFocused()) return;
-                buttonLabel.setText(t.title);
-                buttonLabel.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
-                int[] b = new int[2], l = new int[2];
-                t.getLocationOnScreen(b);
-                homeLayer.getLocationOnScreen(l);
-                int w = buttonLabel.getMeasuredWidth();
-                float x = b[0] - l[0] + t.getWidth() / 2f - w / 2f;
-                // ne déborde pas de l'écran (dernier bouton, près de l'horloge)
-                x = Math.max(u(48), Math.min(x, homeLayer.getWidth() - u(48) - w));
-                float y = b[1] - l[1] + t.getHeight() + u(4);
-                boolean shown = buttonLabel.getAlpha() > 0.05f;
-                buttonLabel.animate().cancel();
-                if (shown) buttonLabel.animate().translationX(x).translationY(y).alpha(1f).setDuration(Motion.FAST).setInterpolator(Motion.EASE).start();
-                else {
-                    buttonLabel.setTranslationX(x);
-                    buttonLabel.setTranslationY(y - u(6));
-                    buttonLabel.animate().translationY(y).alpha(1f).setDuration(Motion.FAST).setInterpolator(Motion.EASE).start();
-                }
-            }
-        });
+        List<String> top = prefs.habits().top(java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY), 1, 3);
+        return top.isEmpty() ? null : top.get(0);
     }
 
     /**
-     * Effet de profondeur : le fond glisse de quelques pixels à l'opposé de la sélection,
-     * comme un paysage vu à travers une vitre.
+     * Effet de profondeur : le fond glisse de quelques pixels à l'opposé de la sélection, comme un
+     * paysage vu à travers une vitre. x : place du mot dans sa rangée, de -0,5 à 0,5.
      */
-    private void parallax(final View t) {
-        t.post(new Runnable() {
-            @Override public void run() {
-                if (ambientOn || root.getWidth() == 0) return;
-                int[] loc = new int[2];
-                t.getLocationOnScreen(loc);
-                float fx = (loc[0] + t.getWidth() / 2f) / root.getWidth() - 0.5f;
-                float fy = (loc[1] + t.getHeight() / 2f) / root.getHeight() - 0.5f;
-                wallLayer.animate().translationX(-fx * u(34)).translationY(-fy * u(18)).setDuration(1100)
-                        .setInterpolator(new android.view.animation.DecelerateInterpolator(1.8f)).start();
-            }
-        });
-    }
-
-    /** Lueur de la couleur de l'appli sous la vignette sélectionnée. */
-    private void glowOn(final Tile t) {
-        if (!prefs.appGlow() || appsOpen || ambientOn || !(t.tag instanceof AppRepo.App)) { glow.fade(); return; }
-        final int color = ((AppRepo.App) t.tag).color(getPackageManager());
-        t.postDelayed(new Runnable() {
-            @Override public void run() {
-                if (!t.isFocused()) return;
-                int[] loc = new int[2];
-                t.getLocationOnScreen(loc);
-                glow.focus(loc[0] + t.getWidth() / 2f, color);
-            }
-        }, 120); // laisse la rangée finir de défiler
+    void parallax(float x) {
+        if (ambientOn) return;
+        wallLayer.animate().translationX(-x * u(34)).setDuration(1100)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator(1.8f)).start();
     }
 
     String focusedKey() {
@@ -854,6 +640,7 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
             }
             refreshGreeting();
             refreshHouse();
+            lineRows.screen();
             if (status != null) status.start();
             if (prefs.veilleSource() >= 0) for (String t : Library.themesFor(Library.veilleSource(prefs))) online.refreshIfNeeded(t, false);
             if (CrashLog.safeModeJustStarted) {
@@ -861,7 +648,7 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
                 showNotice(L.t("Lumen a redémarré en mode sans échec après des erreurs"));
             }
             // trois conseils, un par démarrage, puis plus rien
-            h.postDelayed(new Runnable() { @Override public void run() { if (!isFinishing() && overlay == null) Tips.showNext(MainActivity.this); } }, 4000);
+            h.postDelayed(new Runnable() { @Override public void run() { if (!isFinishing() && overlay == null && !appsOpen && !ambientOn) Tips.showNext(MainActivity.this); } }, 4000);
             // installation neuve : l'assistant du premier démarrage (jusqu'au bout ou « Plus tard ») ;
             // puis, si Lumen n'est pas l'écran d'accueil, l'assistant d'installation (une fois)
             h.postDelayed(new Runnable() { @Override public void run() {
@@ -913,11 +700,12 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
 
     void showNotice(String s) { showNotice(s, 2200); }
 
-    /** Message en bas de l'écran ; holdMs = temps de lecture avant qu'il s'efface. */
+    /** Message bref : sur la ligne quand on est sur l'accueil, en haut à droite ailleurs ; holdMs = temps de lecture avant qu'il s'efface. */
     void showNotice(String s, final long holdMs) {
+        if (overlay == null && !appsOpen && !ambientOn && !idle && ambiance == null) { line.say(s, holdMs); return; }
         notice.setText(s);
         notice.animate().cancel();
-        notice.setTranslationY(u(20));
+        notice.setTranslationY(-u(12));
         notice.animate().alpha(1f).translationY(0).setStartDelay(0).setDuration(Motion.FAST).setInterpolator(Motion.EASE).withEndAction(new Runnable() {
             @Override public void run() { notice.animate().alpha(0f).setStartDelay(holdMs).setDuration(Motion.MEDIUM).start(); }
         }).start();
@@ -928,13 +716,15 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
     void startMoving(Tile t) {
         movingTile = t;
         t.setMoving(true);
+        line.setMoving(true);
         t.requestFocus();
     }
 
-    private void stopMoving() {
+    void stopMoving() {
         if (movingTile == null) return;
         movingTile.setMoving(false);
         movingTile = null;
+        line.setMoving(false);
     }
 
     /** Déplace le favori dans l'ordre global (il peut changer de ligne). */
@@ -952,8 +742,8 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         all.set(b, key);
         prefs.setFavorites(all);
         buildRow(key);
-        View f = getCurrentFocus();
-        if (f instanceof Tile) { movingTile = (Tile) f; movingTile.setMoving(true); }
+        Tile t = line.appTile(key);
+        if (t != null) { movingTile = t; t.setMoving(true); }
     }
 
     // ------------------------------------------------------------------ télécommande : gestes, veille
@@ -994,47 +784,10 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
                 case KeyEvent.KEYCODE_ENTER: stopMoving(); return true;
             }
         }
+        // l'accueil : ◀ ▶ passe d'un mot à l'autre, ▲ ▼ d'une rangée à l'autre (voir LineHome)
+        if (overlay == null && down && !appsOpen && line.key(code, e.getRepeatCount() > 0)) return true;
         if (overlay == null && down && e.getRepeatCount() == 0) {
             View f = getCurrentFocus();
-            // Geste bas sur l'accueil → toutes les applis
-            if (!appsOpen && code == KeyEvent.KEYCODE_DPAD_DOWN && f != null && isInside(f, homeLayer)) {
-                // la pastille de la maison (sous l'heure, hors de l'accueil) ne compte pas : depuis les boutons
-                // ronds, ▼ mène aux applis de l'accueil, pas à « Toutes les applis »
-                View raw = f.focusSearch(View.FOCUS_DOWN);
-                View next = raw == houseSummary && raw != null ? searchSkippingSummary(f, View.FOCUS_DOWN) : raw;
-                if (next == null || !isInside(next, homeLayer)) { openApps(); return true; }
-                if (raw != next) { next.requestFocus(); return true; }
-            }
-            // Geste gauche depuis la première vignette d'une ligne → panneau « Reprendre »
-            if (!appsOpen && code == KeyEvent.KEYCODE_DPAD_LEFT && f instanceof Tile && isInside(f, rowsBox)) {
-                View next = f.focusSearch(View.FOCUS_LEFT);
-                // au bout de la ligne : une carte de « Reprendre » ou une scène, plus haut, ne compte pas comme voisine
-                if (next == null || !(f.getParent() instanceof View) || !isInside(next, (View) f.getParent())) { ResumePanel.openResume(MainActivity.this); return true; }
-            }
-            // Geste droite depuis la dernière vignette d'une ligne → « À l'affiche »
-            if (!appsOpen && code == KeyEvent.KEYCODE_DPAD_RIGHT && f instanceof Tile && isInside(f, rowsBox)) {
-                View next = f.focusSearch(View.FOCUS_RIGHT);
-                // au bout de la ligne : une carte de « Reprendre » ou une scène, plus haut, ne compte pas comme voisine
-                if (next == null || !(f.getParent() instanceof View) || !isInside(next, (View) f.getParent())) { RecoPanel.open(MainActivity.this); return true; }
-            }
-            // Geste haut depuis le haut de l'accueil (boutons ronds) → volet : météo et notifications
-            // ▲ depuis les applis : vers les boutons ronds, pas vers la pastille de la maison (sous l'heure)
-            if (!appsOpen && code == KeyEvent.KEYCODE_DPAD_UP && f != null && isInside(f, homeLayer) && !isInside(f, topButtons)
-                    && houseSummary != null && f.focusSearch(View.FOCUS_UP) == houseSummary) {
-                View up = searchSkippingSummary(f, View.FOCUS_UP);
-                if (up != null && isInside(up, homeLayer)) { up.requestFocus(); return true; }
-                for (int i = topButtons.getChildCount() - 1; i >= 0; i--) {
-                    View b = topButtons.getChildAt(i);
-                    if (b.getVisibility() == View.VISIBLE && b.isFocusable()) { b.requestFocus(); return true; }
-                }
-            }
-            // seulement depuis la rangée des boutons ronds (rien n'est au-dessus) : depuis les applis, ▲ doit
-            // mener à ces boutons (Réglages, Maison…), même si la pastille de la maison est plus proche
-            if (!appsOpen && code == KeyEvent.KEYCODE_DPAD_UP && f != null && notify.shadeUseful()
-                    && (isInside(f, topButtons) || (f == houseSummary && f.focusSearch(View.FOCUS_UP) == null))) {
-                notify.openShade();
-                return true;
-            }
             // Geste haut depuis la première ligne des applis → accueil
             if (appsOpen && code == KeyEvent.KEYCODE_DPAD_UP && f != null) {
                 View next = f.focusSearch(View.FOCUS_UP);
@@ -1131,15 +884,6 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         }
     };
 
-    /** Élément suivant dans cette direction, en ignorant la pastille de la maison (rangée hors de l'accueil). */
-    private View searchSkippingSummary(View from, int direction) {
-        if (houseSummary == null) return from.focusSearch(direction);
-        boolean was = houseSummary.isFocusable();
-        houseSummary.setFocusable(false);
-        try { return from.focusSearch(direction); }
-        finally { houseSummary.setFocusable(was); }
-    }
-
     static boolean isInside(View v, View parent) {
         while (v != null) {
             if (v == parent) return true;
@@ -1155,57 +899,76 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
             immersive.clear(true); // l'interface s'efface : le paysage revient
             homeLayer.animate().alpha(0f).setDuration(1800).start();
             clockBox.animate().alpha(0.6f).setDuration(1800).start();
-            glow.fade();
         }
     };
 
-    private final java.util.Map<String, GlassUi.Pill> scenePills = new java.util.HashMap<>();
+    /** Une scène vient d'être lancée depuis un autre écran : la rangée Maison le dit. */
+    void markScenes() { lineRows.house(HaStates.cached()); }
 
-    /** La dernière scène lancée garde son étincelle colorée sur l'accueil (aucune si un appareil a changé depuis). */
-    void markScenes() {
-        String last = prefs.haLastScene();
-        for (java.util.Map.Entry<String, GlassUi.Pill> p : scenePills.entrySet()) p.getValue().setActive(p.getKey().equals(last));
+    /** Lance une scène de la rangée Maison ; ses effets se voient sur la ligne peu après. */
+    void runScene(String id) {
+        if (cinema == null) cinema = new Cinema(this, prefs);
+        cinema.run(id);
+        if (id.startsWith("scene.")) prefs.setHaLastScene(id);
+        markScenes();
+        h.removeCallbacks(houseTick);
+        h.postDelayed(houseTick, 1500);
     }
 
     /**
-     * Bouton Maison « vivant » : le nombre de lumières allumées (parmi les appareils choisis) s'affiche
-     * dessus et son verre s'éclaire. Relu à l'arrivée sur l'accueil puis chaque minute, seulement si
-     * Home Assistant est relié et le bouton affiché.
+     * Bascule un appareil de la maison. La ligne répond tout de suite (allumée ou éteinte), puis suit
+     * l'état relu ; si Home Assistant ne répond pas, on le dit et la ligne revient à l'état vrai.
+     */
+    void toggleHouse(final HomeAssistant.Entity e, LineHome.Word w) {
+        if (w.level >= 0) { w.level = w.level > 0 ? 0f : 1f; line.settle(); }
+        prefs.setHaLastScene(""); // un appareil a changé : la scène n'est plus tout à fait en place
+        final String url = prefs.haUrl(), token = prefs.haToken();
+        h.removeCallbacks(houseTick);
+        houseIo.execute(new Runnable() {
+            @Override public void run() {
+                String err = null;
+                try { HomeAssistant.call(url, token, e); }
+                catch (Exception ex) { err = HomeAssistant.human(ex); CrashLog.note(MainActivity.this, "Home Assistant : " + ex); }
+                final String error = err;
+                h.postDelayed(new Runnable() {
+                    @Override public void run() {
+                        if (error != null) { showNotice(error); markScenes(); }
+                        refreshHouse();
+                    }
+                }, error == null ? 700 : 0);
+            }
+        });
+    }
+
+    private final java.util.concurrent.ExecutorService houseIo = java.util.concurrent.Executors.newSingleThreadExecutor();
+
+    /**
+     * La maison en un coup d'œil : rangée Maison (état et intensité des appareils choisis), et sous la
+     * date la température et le nombre de lumières allumées. Relue à l'arrivée sur l'accueil puis
+     * chaque minute, seulement si Home Assistant est relié.
      */
     void refreshHouse() {
         h.removeCallbacks(houseTick);
-        boolean button = houseButton != null && houseButton.getVisibility() == View.VISIBLE;
         if (!prefs.haConfigured() || prefs.isKidProfile()) {
-            if (houseButton != null) houseButton.setBadge(0);
-            if (houseSummary != null) houseSummary.setVisibility(View.GONE);
+            houseSummaryText.setVisibility(View.GONE);
+            lineRows.house(null);
             return;
         }
-        if (!button && houseButton != null) houseButton.setBadge(0);
         if (!resumedNow) return;
         HaStates.refresh(prefs.haUrl(), prefs.haToken(), new Runnable() {
             @Override public void run() {
-                List<HomeAssistant.Entity> all = HaStates.cached();
-                int n = 0;
-                double t = Double.NaN;
-                if (all != null) {
-                    for (HomeAssistant.Entity e : HomeAssistant.shown(all, prefs.haPinned(), 500))
-                        if ("light".equals(e.domain) && e.on()) n++;
-                    t = HomeAssistant.roomTemp(all);
-                }
-                final int on = all == null ? 0 : HomeAssistant.lightsOn(all) > 0 ? HomeAssistant.lightsOn(all) : n;
-                final int badge = n;
-                final double temp = t;
-                final boolean known = all != null;
+                final List<HomeAssistant.Entity> all = HaStates.cached();
+                final int on = all == null ? 0 : HomeAssistant.lightsOn(all);
+                final double temp = all == null ? Double.NaN : HomeAssistant.roomTemp(all);
                 h.post(new Runnable() {
                     @Override public void run() {
-                        if (houseButton != null && houseButton.getVisibility() == View.VISIBLE) houseButton.setBadge(badge);
-                        if (houseSummary == null || !known) return;
+                        lineRows.house(all);
+                        if (all == null) return;
                         StringBuilder b = new StringBuilder();
-                        if (!Double.isNaN(temp)) b.append(HomeAssistant.number(temp, "°", L.french()).replace(" °", "°")).append("   ·   ");
+                        if (!Double.isNaN(temp)) b.append(HomeAssistant.number(temp, "°", L.french()).replace(" °", "°")).append("  ·  ");
                         b.append(on == 0 ? L.t("Lumières éteintes") : on == 1 ? L.t("1 lumière") : on + L.t(" lumières"));
-                        houseSummaryText.setText(b.toString());
-                        houseSummary.setContentDescription(L.t("Maison") + ", " + b);
-                        houseSummary.setVisibility(View.VISIBLE);
+                        houseSummaryText.setText(b);
+                        houseSummaryText.setVisibility(View.VISIBLE);
                     }
                 });
             }
@@ -1215,53 +978,14 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
 
     private final Runnable houseTick = new Runnable() { @Override public void run() { refreshHouse(); } };
 
-    /** Raccourcis de scènes Home Assistant (choisies sur le téléphone), sous le bandeau d'accueil. */
-    private void buildSceneBar() {
-        if (sceneBar != null && sceneBar.getParent() != null) ((ViewGroup) sceneBar.getParent()).removeView(sceneBar);
-        List<String[]> scenes = prefs.haConfigured() ? prefs.haHome() : new ArrayList<String[]>();
-        if (scenes.isEmpty()) return;
-        sceneBar = new LinearLayout(this);
-        sceneBar.setOrientation(LinearLayout.HORIZONTAL);
-        sceneBar.setGravity(Gravity.CENTER);
-        sceneBar.setClipChildren(false);
-        scenePills.clear();
-        String last = prefs.haLastScene();
-        for (final String[] sc : scenes) {
-            GlassUi.Pill pill = new GlassUi.Pill(this, sc[1], sc[0].equals(last), new View.OnClickListener() {
-                @Override public void onClick(View v) {
-                    if (cinema == null) cinema = new Cinema(MainActivity.this, prefs);
-                    cinema.run(sc[0]);
-                    if (sc[0].startsWith("scene.")) { prefs.setHaLastScene(sc[0]); markScenes(); }
-                    Ripple.play(MainActivity.this, v);
-                    showNotice(sc[1]);
-                    h.postDelayed(houseTick, 1500); // la scène a changé des lumières : le bouton Maison suit
-                }
-            });
-            scenePills.put(sc[0], pill);
-            LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            pl.leftMargin = pl.rightMargin = u(10);
-            sceneBar.addView(pill, pl);
-        }
-        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        bl.bottomMargin = u(14);
-        rowsBox.addView(sceneBar, 0, bl);
-    }
-
-    /** Bandeau d'accueil : salutation, météo si une ville est réglée, dernier épisode en cours. */
+    /** Bandeau d'accueil (salutation, météo si une ville est réglée) : sur la ligne, quand le mot choisi n'a rien à dire. */
     void refreshGreeting() {
-        if (greet == null) return;
-        if (!prefs.greeting()) { greet.setVisibility(View.GONE); return; }
-        greet.setVisibility(View.VISIBLE);
+        if (!prefs.greeting()) { line.setGreeting(""); return; }
         weather.current(new Weather.Callback() {
-            @Override public void onWeather(String line) {
+            @Override public void onWeather(String w) {
                 java.util.Calendar now = java.util.Calendar.getInstance();
                 String time = prefs.showClock() ? "" : android.text.format.DateFormat.format("H:mm", now).toString();
-                WatchNext.Entry e = shelf.latest();
-                String s = Greeting.line(now.get(java.util.Calendar.HOUR_OF_DAY), time, line, e == null ? null : e.title);
-                if (s.contentEquals(greet.getText())) return;
-                greet.setText(s);
-                greet.setAlpha(0f);
-                greet.animate().alpha(1f).setDuration(Motion.SLOW).start();
+                line.setGreeting(Greeting.line(now.get(java.util.Calendar.HOUR_OF_DAY), time, w, null));
             }
         });
     }
@@ -1435,7 +1159,6 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         closeOverlay(false);
         h.removeCallbacks(idleRun);
         h.removeCallbacks(ambientRun);
-        glow.fade();
         homeLayer.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
         appsLayer.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
         ambiance = AmbiancePanel.open(this);
@@ -1455,7 +1178,7 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         ambiance = null;
         if (appsOpen) appsLayer.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
         if (!appsOpen) homeLayer.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
-        if (appsOpen) focusFirstApp(); else focusFirst();
+        if (appsOpen) focusFirstApp(); else line.refocus();
         wake();
     }
 
@@ -1522,7 +1245,6 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         // puis les rangées des applis montent l'une après l'autre
         DecelerateInterpolator soft = new DecelerateInterpolator(2f);
         homeLayer.animate().translationY(-u(36)).scaleX(0.97f).scaleY(0.97f).alpha(0f).setStartDelay(0).setDuration(260).setInterpolator(soft).start();
-        glow.fade();
         captionBox.animate().alpha(0f).setStartDelay(0).setDuration(Motion.FAST).start();
         clockBox.animate().alpha(0f).setStartDelay(0).setDuration(Motion.FAST).start(); // l'horloge de l'accueil ne doit pas chevaucher la recherche
         wallLayer.animate().scaleX(1.08f).scaleY(1.08f).setStartDelay(0).setDuration(Motion.SLOW).setInterpolator(soft).start();
@@ -1559,7 +1281,7 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
                 }).start();
         if (dirtyRow) buildRow(null);
         if (focusBeforeApps != null && focusBeforeApps.isAttachedToWindow()) focusBeforeApps.requestFocus();
-        else focusFirst();
+        else line.refocus();
         // la page qui s'efface ne peut plus prendre la sélection (un ▼ rapide y retombait, puis plus rien
         // n'était sélectionné quand elle disparaissait)
         appsLayer.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
@@ -1580,13 +1302,21 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
     LinearLayout glassCard(float radiusPx) { return ui.glassCard(radiusPx); }
     LinearLayout menuCard(float top) { return ui.menuCard(top); }
     LinearLayout formCard(float top, boolean lastIsRow) { return ui.formCard(top, lastIsRow); }
-    GradientDrawable fieldBackground() { return ui.fieldBackground(); }
+    LinearLayout panel() { return ui.panel(); }
     LinearLayout listRow(String label, final Value value, final View.OnClickListener click) { return ui.listRow(label, value, click); }
-    LinearLayout iconRow(int glyphType, String label, Value value, View.OnClickListener click, final boolean danger) { return ui.iconRow(glyphType, label, value, click, danger); }
-    LinearLayout menuHeader(android.graphics.drawable.Drawable art, boolean wide, String title, String sub) { return ui.menuHeader(art, wide, title, sub); }
+    LinearLayout actionRow(String label, Value value, View.OnClickListener click, boolean danger) { return ui.actionRow(label, value, click, danger); }
+    LinearLayout menuHeader(String title, String sub) { return ui.menuHeader(title, sub); }
     View menuDivider() { return ui.menuDivider(); }
     TextView section(String s) { return ui.section(s); }
+    TextView heading(String s) { return ui.heading(s); }
     LinearLayout.LayoutParams rowLp() { return ui.rowLp(); }
+
+    /** Un panneau s'ouvre : les mots de la page derrière s'effacent, seul le fond reste. Il se ferme : ils reviennent. */
+    private void curtain(boolean down) {
+        View[] behind = appsOpen ? new View[]{appsPage.scroll} : new View[]{homeLayer, clockBox, captionBox};
+        if (!down && (ambientOn || idle)) return;
+        for (View v : behind) if (v != null) v.animate().alpha(down ? 0f : 1f).setStartDelay(0).setDuration(Motion.FAST).start();
+    }
 
     FrameLayout openOverlay(Runnable onClosed) {
         closeOverlay(false);
@@ -1595,13 +1325,15 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         h.removeCallbacks(idleRun);
         FrameLayout o = new FrameLayout(this);
         o.setClipChildren(false);
+        // les panneaux n'ont pas de cadre : l'écran s'assombrit, surtout à droite où ils se posent, et le
+        // fond (la vidéo en cours) reste visible à gauche
         View dim = new View(this);
-        dim.setBackgroundColor(Palette.DIM);
+        dim.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, Palette.VEIL));
         o.addView(dim, match());
         o.setAlpha(0f);
         root.addView(o, root.indexOfChild(notice), match());
         o.animate().alpha(1f).setDuration(Motion.FAST).start();
-        growFrom(o, focusBeforeOverlay);
+        slideIn(o);
         homeLayer.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
         appsLayer.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
         // et tout le reste derrière (heure et pastille de la maison, légende…) : on n'agit que sur le panneau ouvert
@@ -1614,6 +1346,7 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
             g.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
         }
         overlay = o;
+        curtain(true);
         return o;
     }
 
@@ -1627,42 +1360,18 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
     /** Groupes de l'écran bloqués pendant qu'un panneau est ouvert, avec leur réglage d'avant. */
     private final java.util.Map<ViewGroup, Integer> blockedBehind = new java.util.HashMap<>();
 
-    /** Centre (à l'écran) du bouton qui a ouvert le panneau ; le panneau y retourne en se fermant. */
-    private float[] overlayOrigin;
-
     /**
-     * Le panneau en verre (ajouté par l'appelant juste après) grandit depuis le bouton choisi :
-     * il part petit, centré sur ce bouton, et s'installe à sa place en douceur.
+     * Le panneau (ajouté par l'appelant juste après) arrive de la droite de quelques pas, en fondu.
      */
-    private void growFrom(final FrameLayout o, View from) {
-        overlayOrigin = null;
-        if (from != null && from.isAttachedToWindow()) {
-            int[] l = new int[2];
-            from.getLocationOnScreen(l);
-            overlayOrigin = new float[]{l[0] + from.getWidth() * from.getScaleX() / 2f, l[1] + from.getHeight() * from.getScaleY() / 2f};
-        }
-        final float[] origin = overlayOrigin;
+    private void slideIn(final FrameLayout o) {
         o.getViewTreeObserver().addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
             @Override public boolean onPreDraw() {
                 o.getViewTreeObserver().removeOnPreDrawListener(this);
                 if (o.getChildCount() < 2) return true;
                 View card = o.getChildAt(o.getChildCount() - 1);
-                if (card.getWidth() == 0) return true;
-                int[] c = new int[2];
-                card.getLocationOnScreen(c);
-                float px = card.getWidth() / 2f, py = card.getHeight() / 2f;
-                if (origin != null) {
-                    // pivot ramené dans le panneau, du côté du bouton
-                    px = Math.max(0, Math.min(card.getWidth(), origin[0] - c[0]));
-                    py = Math.max(0, Math.min(card.getHeight(), origin[1] - c[1]));
-                }
-                card.setPivotX(px);
-                card.setPivotY(py);
-                card.setScaleX(0.72f);
-                card.setScaleY(0.72f);
+                card.setTranslationX(u(40));
                 card.setAlpha(0f);
-                card.animate().scaleX(1f).scaleY(1f).alpha(1f).setStartDelay(0).setDuration(340)
-                        .setInterpolator(new DecelerateInterpolator(2.4f)).start();
+                card.animate().translationX(0).alpha(1f).setStartDelay(0).setDuration(Motion.FAST).setInterpolator(Motion.EASE).start();
                 return true;
             }
         });
@@ -1675,6 +1384,7 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         for (java.util.Map.Entry<ViewGroup, Integer> b : blockedBehind.entrySet()) b.getKey().setDescendantFocusability(b.getValue());
         blockedBehind.clear();
         // le panneau qui s'efface ne peut plus prendre la sélection pendant son fondu
+        curtain(false);
         o.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
         if (appsOpen) appsLayer.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
         if (!appsOpen) homeLayer.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
@@ -1690,14 +1400,8 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
         // reconstruction des rangées aussi, tant qu'il est encore à l'écran (Réglages, Maison…)
         if (focusBeforeOverlay != null && focusBeforeOverlay.isAttachedToWindow() && !isInside(focusBeforeOverlay, o))
             focusBeforeOverlay.requestFocus();
-        else if (!rebuilt) { if (appsOpen) focusFirstApp(); else focusFirst(); }
+        else if (!rebuilt) { if (appsOpen) focusFirstApp(); else line.refocus(); }
         if (animate) {
-            // le panneau rapetisse vers son bouton en s'effaçant
-            if (o.getChildCount() >= 2) {
-                View card = o.getChildAt(o.getChildCount() - 1);
-                card.animate().scaleX(0.86f).scaleY(0.86f).setStartDelay(0).setDuration(Motion.FAST)
-                        .setInterpolator(new android.view.animation.AccelerateInterpolator(1.4f)).start();
-            }
             o.animate().alpha(0f).setDuration(Motion.FAST).withEndAction(new Runnable() {
                 @Override public void run() { root.removeView(o); }
             }).start();

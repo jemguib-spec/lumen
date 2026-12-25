@@ -4,7 +4,6 @@ package com.lumen.launcher;
 
 import android.view.View;
 import android.view.animation.DecelerateInterpolator;
-import android.widget.LinearLayout;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -30,7 +29,7 @@ final class Veille {
         boolean cascade = !a.appsOpen && a.homeLayer.getAlpha() > 0.5f;
         a.ambient.animate().alpha(1f).setStartDelay(cascade ? 500 : 0).setDuration(2000).withEndAction(MainActivity.noDelay(a.ambient)).start();
         if (cascade) {
-            // les éléments s'en vont un à un : légende, boutons, bandeau, puis les vignettes de gauche à droite
+            // les éléments s'en vont un à un : légende, rangée du haut, puis les mots et la ligne
             final List<View> parts = homeParts();
             long step = 70, last = 0;
             for (int i = 0; i < parts.size(); i++) {
@@ -52,21 +51,20 @@ final class Veille {
         } else {
             for (View v : new View[]{a.homeLayer, a.appsLayer, a.captionBox, a.clockBox}) v.animate().alpha(0f).setStartDelay(0).setDuration(1500).start();
         }
-        a.glow.fade();
     }
 
     /** Éléments de l'accueil, dans l'ordre de la cascade du mode veille. */
     List<View> homeParts() {
         List<View> out = new ArrayList<>();
         out.add(a.captionBox);
-        for (int i = a.topButtons.getChildCount() - 1; i >= 0; i--) if (a.topButtons.getChildAt(i).getVisibility() == View.VISIBLE) out.add(a.topButtons.getChildAt(i));
-        if (a.greet != null && a.greet.getVisibility() == View.VISIBLE) out.add(a.greet);
-        for (LinearLayout r : a.rows) for (int i = 0; i < r.getChildCount(); i++) out.add(r.getChildAt(i));
+        out.addAll(a.line.parts());
         return out;
     }
 
     void exitAmbient(boolean animate) {
         a.ambientOn = false;
+        a.notice.animate().cancel();
+        a.notice.setAlpha(0f); // l'horloge de l'accueil reprend cette place
         if (animate) Sounds.get(a).wake(); // léger fondu sonore au réveil
         a.idle = false;
         a.ambient.stop();
@@ -95,11 +93,10 @@ final class Veille {
             List<View> parts = homeParts();
             for (int i = 0; i < parts.size(); i++) {
                 final View v = parts.get(i);
-                float rest = v instanceof Tile ? ((Tile) v).restingAlpha() : 1f;
                 v.animate().cancel();
                 v.setAlpha(0f);
                 v.setTranslationY(a.u(14));
-                v.animate().alpha(rest).translationY(0).setStartDelay(120 + i * 40L).setDuration(420)
+                v.animate().alpha(1f).translationY(0).setStartDelay(120 + i * 40L).setDuration(420)
                         .setInterpolator(new DecelerateInterpolator(2f)).withEndAction(MainActivity.noDelay(v)).start();
             }
         }
