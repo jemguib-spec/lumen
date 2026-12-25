@@ -4,12 +4,14 @@ Chaque version a sa section « ## version ». `tools/publish.sh` publie le texte
 
 ## 4.55.0
 
-**Des icônes propres.**
+**Des icônes propres, et un seul style partout.**
 
 - **Plus de logos qui bavent** : quand l'icône s'ouvre sur ta vidéo en cours, seul le fond de la carte s'agrandit. Netflix et Crunchyroll sont nets.
 - **HDMI, AV et les autres entrées** ont de nouvelles icônes, dessinées pour Lumen, sans carré gris.
 - **Applis sans grande image** : la carte prend la couleur de l'icône, et le logo se pose directement dessus.
-- **Reflet au sol** : des coins lisses.
+- **Reflet au sol** : lisse et légèrement flou, sans pixels.
+- **Notifications en cartes** : le volet reprend les cartes mates de l'accueil. Minuterie, ambiances, sons et maison ont chacun leur icône.
+- **Réglages et menus** : la ligne choisie se pose sur une plaque arrondie, à la place du trait.
 
 ## 4.54.0
 

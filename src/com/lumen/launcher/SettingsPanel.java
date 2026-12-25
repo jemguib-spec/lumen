@@ -77,6 +77,10 @@ final class SettingsPanel {
         sv.setVerticalScrollBarEnabled(false);
         sv.setOverScrollMode(View.OVER_SCROLL_NEVER);
         LinearLayout col = a.panel();
+        int spill = a.u(GlassUi.INSET); // la plaque de la rubrique choisie dépasse du mot de chaque côté
+        col.setPadding(spill, 0, spill, 0);
+        col.setClipToPadding(false);
+        col.setClipChildren(false);
         nav = new Tile[RUBRICS_ROOT.length];
         for (int i = 0; i < nav.length; i++) {
             final int target = RUBRICS_ROOT[i];
@@ -98,8 +102,8 @@ final class SettingsPanel {
         }
         sv.addView(col);
         left.addView(sv, MainActivity.match());
-        FrameLayout.LayoutParams ll = new FrameLayout.LayoutParams(a.u(480), ViewGroup.LayoutParams.MATCH_PARENT);
-        ll.leftMargin = a.u(SIDE);
+        FrameLayout.LayoutParams ll = new FrameLayout.LayoutParams(a.u(480) + 2 * spill, ViewGroup.LayoutParams.MATCH_PARENT);
+        ll.leftMargin = a.u(SIDE) - spill;
         ll.topMargin = a.u(TOP);
         ll.bottomMargin = a.u(120);
         screen.addView(left, ll);

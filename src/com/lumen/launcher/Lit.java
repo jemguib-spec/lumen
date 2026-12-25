@@ -10,9 +10,20 @@ import android.view.View;
  * seule son échelle change.
  */
 final class Lit extends View {
-    Lit(MainActivity a) {
+    /** Plaque claire arrondie derrière un mot, comme sous les lignes de réglage, au lieu du trait. */
+    private final boolean plate;
+
+    Lit(MainActivity a) { this(a, false); }
+
+    Lit(MainActivity a, boolean plate) {
         super(a);
-        setBackgroundColor(Palette.SELECTED);
+        this.plate = plate;
+        if (plate) {
+            android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+            g.setColor(Palette.PLATE);
+            g.setCornerRadius(a.u(Radius.ROW));
+            setBackground(g);
+        } else setBackgroundColor(Palette.SELECTED);
         setPivotX(0f);
         setScaleX(0f);
         setAlpha(0f);
@@ -23,6 +34,12 @@ final class Lit extends View {
     static int thick(MainActivity a) { return Math.max(2, a.u(3)); }
 
     void on(boolean lit) {
+        if (plate) {
+            animate().cancel();
+            setScaleX(1f);
+            animate().alpha(lit ? 1f : 0f).setDuration(Motion.FOCUS).start();
+            return;
+        }
         if (lit) setBackgroundColor(Palette.SELECTED); // suit les couleurs accordées au fond
         // il s'éteint sur place, sans se replier : l'œil suit le trait qui s'allume, pas celui qui part
         animate().cancel();

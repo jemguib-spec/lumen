@@ -86,7 +86,7 @@ final class GlassUi {
     }
 
     /**
-     * Ligne de panneau dont la sélection se fond (textes, trait de lumière) au lieu de basculer
+     * Ligne de panneau dont la sélection se fond (textes, plaque claire) au lieu de basculer
      * d'un coup. Chaque élément de la ligne suit le même niveau : 0 au repos, 1 sélectionnée.
      */
     static final class Row extends LinearLayout {
@@ -95,30 +95,62 @@ final class GlassUi {
         private final ArrayList<Tint> tints = new ArrayList<>();
         private final android.graphics.Paint p = new android.graphics.Paint();
         private final int color;
-        private final float hair, thick;
+        private final float hair, plate;
         private float level;
         private android.animation.ValueAnimator anim;
+        /** Carte mate de l'accueil au lieu d'une ligne : son arrondi ; 0 pour une ligne. */
+        private float radius;
+        private android.graphics.Paint rim;
+        private final android.graphics.RectF box = new android.graphics.RectF();
 
         Row(MainActivity a) { this(a, 0); }
 
-        /** color : celle du trait de lumière (0 : la couleur de sélection). */
+        /** Carte du volet : même matière que les icônes de l'accueil, claire quand elle est choisie. */
+        static Row card(MainActivity a) {
+            Row r = new Row(a);
+            r.radius = a.u(Radius.ICON);
+            r.rim = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            r.rim.setStyle(android.graphics.Paint.Style.STROKE);
+            r.rim.setStrokeWidth(Math.max(1.5f, a.u(2)));
+            return r;
+        }
+
+        private void drawCard(android.graphics.Canvas c) {
+            box.set(0, 0, getWidth(), getHeight());
+            if (level < 1f) { p.setColor(Palette.CARD); c.drawRoundRect(box, radius, radius, p); }
+            if (level > 0f) {
+                p.setColor(Palette.SELECTED);
+                p.setAlpha(Math.round(255 * level));
+                c.drawRoundRect(box, radius, radius, p);
+            }
+            float t = rim.getStrokeWidth() / 2f, r = Radius.stroke(radius, rim.getStrokeWidth());
+            box.inset(t, t);
+            rim.setColor(Palette.CARD_RIM);
+            c.drawRoundRect(box, r, r, rim);
+        }
+
+        /** color : celle de la plaque (0 : claire). */
         Row(MainActivity a, int color) {
             super(a);
             this.color = color;
             hair = a.ui.hair();
-            thick = Lit.thick(a);
+            plate = a.u(Radius.ROW);
+            p.setAntiAlias(true);
             setWillNotDraw(false);
             Lit.noHighlight(this);
         }
 
-        /** Posée sur un filet ; sélectionnée, un trait de lumière s'y déplie. */
+        /** Posée sur un filet ; choisie, une plaque claire arrondie apparaît dessous, comme une carte de l'accueil. */
         @Override protected void onDraw(android.graphics.Canvas c) {
+            if (radius > 0f) { drawCard(c); return; }
             float l = getPaddingLeft(), r = getWidth() - getPaddingRight(), b = getHeight();
             p.setColor(Palette.LINE);
             c.drawRect(l, b - hair, r, b, p);
             if (level <= 0f) return;
-            p.setColor(color != 0 ? color : Palette.SELECTED); // lue ici : elle suit le fond d'écran
-            c.drawRect(l, b - thick, l + (r - l) * level, b, p);
+            box.set(0, 0, getWidth(), b);
+            p.setColor(color != 0 ? color : 0xFFFFFFFF);
+            p.setAlpha(Math.round((Palette.PLATE >>> 24) * level));
+            c.drawRoundRect(box, plate, plate, p);
         }
 
         /** Ajoute un élément qui suit la sélection ; il prend tout de suite l'état courant. */
@@ -133,6 +165,7 @@ final class GlassUi {
                 @Override public void onAnimationUpdate(android.animation.ValueAnimator va) {
                     level = (Float) va.getAnimatedValue();
                     invalidate();
+                    if (radius > 0f) { setScaleX(1f + 0.04f * level); setScaleY(1f + 0.04f * level); }
                     for (int i = 0; i < tints.size(); i++) tints.get(i).at(level);
                 }
             });

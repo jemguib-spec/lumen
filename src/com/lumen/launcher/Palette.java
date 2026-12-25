@@ -15,6 +15,10 @@ final class Palette {
     /** Surface de verre des panneaux et fond pleinement opaque (contraste renforcé). */
     static int SURFACE = 0x2E14161E, SURFACE_SOLID = 0xD90C0D12;
     /** Ligne ou bouton sélectionné : blanc cassé, texte sombre dessus. */
+    /** Carte mate posée sur l'écran assombri (volet), et son filet. */
+    static final int CARD = 0x7F181B22, CARD_RIM = 0x1FFFFFFF;
+    /** Plaque claire sous la ligne ou la rubrique choisie. */
+    static final int PLATE = 0x24FFFFFF;
     static final int SELECTED_NEUTRAL = 0xFFF5F5F7, ON_SELECTED = 0xFF111216, ON_SELECTED_2 = 0x99111216;
     /** Suit le fond d'écran quand « Couleurs accordées au fond » est actif (voir tint). */
     static int SELECTED = SELECTED_NEUTRAL;

@@ -72,12 +72,17 @@ class Tile extends FrameLayout {
         face = label;
     }
 
-    /** Mot d'une page (toutes les applis) : il s'allume seul, avec son trait dessous. */
+    /** Mot d'une page (toutes les applis) : il s'allume seul, sur sa plaque. */
     static Tile word(MainActivity a, String title, float px, int maxWidth) {
         Tile t = new Tile(a, title);
         t.word(px, maxWidth);
         t.label.setLetterSpacing(-0.02f);
-        t.place(a, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER_VERTICAL), LayoutParams.MATCH_PARENT);
+        t.addView(t.face, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER_VERTICAL));
+        t.face.setAlpha(REST);
+        t.lit = new Lit(a, true);
+        LayoutParams lp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT);
+        lp.leftMargin = lp.rightMargin = -a.u(GlassUi.INSET); // le mot reste aligné sur les marges de l'écran
+        t.addView(t.lit, 0, lp);
         return t;
     }
 
