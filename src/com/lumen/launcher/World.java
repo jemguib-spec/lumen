@@ -208,7 +208,7 @@ final class World {
         texSlope = texture(rgb, side(rgb.length / 3), GLES20.GL_RGB, true);
         texGround = texture(rgb(pixels("sol", s)), 2048 / s, GLES20.GL_RGB, true);
         rgb = null;
-        texGrain = texture(rgb(pixels("grain", 1)), 512, GLES20.GL_RGB, true);
+        texGrain = texture(rgb(pixels("grain", small ? 2 : 1)), small ? 512 : 1024, GLES20.GL_RGB, true);
         texCarpet = texture(rgb(pixels("tapis", 1)), 512, GLES20.GL_RGB, true);
         a = pixels("sapins", 1);
         byte[] fir = new byte[a.length * 4];

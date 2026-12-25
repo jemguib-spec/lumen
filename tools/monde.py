@@ -121,10 +121,17 @@ save(n[..., 0] * .5 + .5, 'pente_x', quality=80); save(n[..., 1] * .5 + .5, 'pen
 save(np.dstack([forest, snow, grass]), 'sol', quality=82)
 
 # les détails, posés sur le relief par la carte graphique
-D = 512; g = ridged(D, 5, 6, r, .62) + .5 * fbm(D, 12, 5, r, .6); k = noise(D, 3, r) * .25
-bed = np.sin((np.arange(D)[:, None] / D * 2 * np.pi * 9) + 3 * fbm(D, 4, 4, r)) * .10            # strates
-g = g + bed; dz, dx = np.gradient(gaussian_filter(g, .7, mode='wrap')); s = 5.5
-save(np.dstack([.5 + dx * s, .5 + dz * s, .5 + (g - g.mean()) * .55 + k * .3]), 'grain', quality=90)
+D = 1024; rg = np.random.default_rng(12); g = np.zeros((D, D), np.float32); fente = np.ones((D, D), np.float32)
+gy0, gx0 = np.mgrid[0:D, 0:D].astype(np.float32) / D; wx, wy = fbm(D, 5, 6, rg, .55) * .022, fbm(D, 5, 6, rg, .55) * .022
+for cells, amp, crack in [(5, .55, .016), (13, .30, .010), (31, .17, .006), (74, .09, .003)]:                 # des blocs taillés dans des blocs : chaque facette a sa pente, chaque joint son ombre
+    a = 1.7; m = (cells, int(round(cells * a)))                          # plus larges que hauts, comme des bancs
+    jy, jx = np.mgrid[0:m[1], 0:m[0]]; q = np.stack([(jx + rg.uniform(.05, .95, jx.shape)) / m[0], (jy + rg.uniform(.05, .95, jy.shape)) / m[1]], -1).reshape(-1, 2)
+    d, i = cKDTree(q * [1, a], boxsize=[1, a]).query(np.stack([(gx0 + wx) % 1, (gy0 + wy) % 1 * a], -1).reshape(-1, 2), k=2, workers=-1)
+    c = q[i[:, 0]]; rel = np.stack([(gx0 + wx).ravel(), (gy0 + wy).ravel()], -1) - c; rel -= np.round(rel); tilt = rg.normal(0, 1, (len(q), 2))[i[:, 0]]
+    g += amp * ((rel * tilt).sum(1) * cells * .8 + rg.normal(0, .28, len(q))[i[:, 0]]).reshape(D, D); fente *= (1 - .55 * smooth(crack, crack * .15, (d[:, 1] - d[:, 0]).reshape(D, D)))
+g += .16 * fbm(D, 24, 6, rg, .7) - .30 * (1 - fente); dz, dx = np.gradient(gaussian_filter(g, .8, mode='wrap')); s = 4.2
+ton = .5 + (g - g.mean()) * .42 + .10 * fbm(D, 40, 5, rg, .75) - .45 * (1 - fente)
+save(np.dstack([.5 + dx * s, .5 + dz * s, ton]), 'grain', quality=86); D = 512
 can = np.zeros((D, D)); R = 11; rr = np.random.default_rng(3); Y, X = np.mgrid[-R:R + 1, -R:R + 1]                 # cimes vues de loin
 for _ in range(1500):
     x, y = rr.integers(0, D, 2); ra = rr.uniform(5, R); c = (1 - np.hypot(X, Y) / ra).clip(0) * rr.uniform(.6, 1); ix = np.ix_((y + Y[:, 0]) % D, (x + X[0]) % D); can[ix] = np.maximum(can[ix], c)

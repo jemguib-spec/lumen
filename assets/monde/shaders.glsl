@@ -70,7 +70,7 @@ void main() {
   float banc = sin(P.y * .11 + (t3.g - .5) * 26. + (far.b - .5) * 7.) * .5 + .5;
   vec3 rock = mix(vec3(.105, .098, .098), vec3(.275, .25, .228), clamp(.5 + rockB, 0., 1.)) * mix(vec3(1.08, .97, .87), vec3(.90, .98, 1.08), t3.g) * (.84 + .28 * banc);
   // fissures sombres, arêtes claires : la pierre garde du relief de près comme de loin
-  rock *= 1. - .50 * smoothstep(.46, .26, g.b) - .38 * near * smoothstep(.45, .25, g2.b) - .22 * smoothstep(.45, .25, far.b);
+  rock *= 1. - .50 * smoothstep(.46, .26, g.b) - .38 * near * smoothstep(.45, .25, g2.b) - .16 * smoothstep(.45, .25, far.b);
   vec3 grass = mix(vec3(.060, .082, .026), vec3(.150, .150, .054), clamp((t1.g - .3) * 1.3 + (t2.g - .5) * .9 * near, 0., 1.)) * (.65 + .7 * t3.b);
   grass = mix(grass, grass * vec3(1.45, 1.0, .62), clamp(automne * .75 + (t3.g - .5) * .8, 0., 1.));
   float larch = automne * smoothstep(.52, .60, t1.b * .5 + t3.b * .5);
@@ -128,7 +128,7 @@ void main() {
   col = mix(col, mix(vec3(.045, .025, .008), vec3(.150, .084, .024), t.r) * (.8 + .4 * q.z), gold);
   col *= mix(.38, 1.15, q.y);
   float sn = texture2D(sol, u).g;
-  col = mix(col, vec3(.70, .75, .82), clamp(t.b * smoothstep(.2, .7, sn + hiver) * .66 + hiver * t.r * .05, 0., 1.));
+  col = mix(col, vec3(.70, .75, .82), clamp(smoothstep(.22, .85, t.b) * smoothstep(.2, .7, sn + hiver) * .66 + hiver * t.r * .05, 0., 1.));
   float sh = ombre(hor, u, (1. - q.y) * .05), thru = pow(max(dot(normalize(P - cam), lum), 0.), 5.);
   vec3 c = col * (lumCol * sh * (max(dot(n, lum), 0.) * 1.15 + .10 + thru * .4 * t.r) + amb * (.35 + .75 * q.y) * (1. + eclair) + lampes(P, n) * .8);
   gl_FragColor = vec4(film(haze(c, P)), 1.);
