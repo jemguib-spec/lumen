@@ -961,7 +961,7 @@ public final class MainActivity extends Activity implements Wall.Listener, Onlin
             @Override public void run() {
                 final List<HomeAssistant.Entity> all = HaStates.cached();
                 final int on = all == null ? 0 : HomeAssistant.lightsOn(all);
-                final double temp = all == null ? Double.NaN : HomeAssistant.roomTemp(all);
+                final double temp = all == null ? Double.NaN : HomeAssistant.houseTemp(all);
                 h.post(new Runnable() {
                     @Override public void run() {
                         content.house(all);

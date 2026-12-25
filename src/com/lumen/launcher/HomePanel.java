@@ -310,11 +310,9 @@ final class HomePanel {
         int on = HomeAssistant.lightsOn(all);
         StringBuilder b = new StringBuilder(on == 0 ? L.t("Toutes les lumières sont éteintes") : on == 1 ? L.t("1 lumière allumée") : on + L.t(" lumières allumées"));
         // une température de pièce : celle du chauffage d'abord (souvent le salon), sinon un thermomètre rangé dans une pièce
-        String where = "";
-        double t = Double.NaN;
-        for (HomeAssistant.Entity e : all) if ("climate".equals(e.domain) && !Double.isNaN(e.current)) { t = e.current; where = e.area; break; }
-        if (Double.isNaN(t)) for (HomeAssistant.Entity e : all)
-            if ("sensor".equals(e.domain) && "temperature".equals(e.kind) && !Double.isNaN(e.value) && !e.area.isEmpty()) { t = e.value; where = e.area; break; }
+        HomeAssistant.Entity thermo = HomeAssistant.houseThermometer(all);
+        double t = HomeAssistant.houseTemp(all);
+        String where = thermo == null ? "" : thermo.area;
         if (!Double.isNaN(t)) b.append("   ·   ").append(HomeAssistant.number(t, "°C", L.french()))
                 .append(where.isEmpty() ? "" : " · " + where);
         int heat = 0, climates = 0;
