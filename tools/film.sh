@@ -25,6 +25,6 @@ OUT=$1 W=$2 H=$3
 shift 3
 N=${PARTS:-1}
 for ((k = 0; k < N; k++)); do
-  java -Xmx1500m -Dassets="$T/assets" -cp "$T/classes" com.lumen.launcher.Film "$W" "$H" "${QUALITE:-1}" "${PETITE:-0}" "$k/$N" "$@" | node tools/film/rejoue.js "$W" "$H" "$OUT" "${LISSE:-1}" &
+  java -Xmx1500m $JOPT -Dassets="$T/assets" -cp "$T/classes" com.lumen.launcher.Film "$W" "$H" "${QUALITE:-1}" "${PETITE:-0}" "$k/$N" "$@" | node tools/film/rejoue.js "$W" "$H" "$OUT" "${LISSE:-1}" &
 done
 wait

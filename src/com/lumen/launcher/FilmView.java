@@ -368,7 +368,7 @@ final class FilmView extends FrameLayout implements TextureView.SurfaceTextureLi
             tau += dt * speed;
             if (tau >= v.flight.lap) tau -= v.flight.lap;
             Mood m = mood;
-            light.now(Calendar.getInstance(), still, m);
+            light.now(Calendar.getInstance(), still, m, dt);
             shadows();
             v.flight.bats = m.event == Mood.HALLOWEEN;
             v.flight.at(tau, t);

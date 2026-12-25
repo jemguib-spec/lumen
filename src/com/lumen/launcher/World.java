@@ -799,7 +799,7 @@ final class World {
         Prog p = progs.get("flocon");
         GLES20.glUseProgram(p.id);
         p.m("vp", vp); p.v3("cam", flight.cam);
-        p.f("t", clock + 50); p.f("ph", h * .5f * Flight.FOCAL); p.f("rain", rain ? 1 : 0); p.f("vent", l.wind);
+        p.f("t", clock + 50); p.f("ph", h * .5f * Flight.FOCAL); p.f("rain", rain ? 1 : 0); p.f("vent", l.drift);
         float g = (float) Math.pow(Math.min(1, (l.amb[0] + l.amb[1] + l.amb[2]) / 3 * 1.6f + .05f), 1 / 2.2);
         GLES20.glUniform3f(p.uniform("k"), g * .95f, g * .98f, g);
         GLES20.glDepthMask(false);

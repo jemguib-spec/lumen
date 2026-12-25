@@ -235,6 +235,13 @@ public class LumenTests {
         float clear = l.sunCol[0], far = 1 / l.fogD;
         l.now(cal, null, Mood.of(cal, 63, 12, 20, true));
         check("sous la pluie : plus de soleil, l'horizon se rapproche, et il pleut", l.sunCol[0] < clear * .2f && 1 / l.fogD < far && l.rain > 0 && l.snow == 0);
+        float step = 0, before = l.couv;
+        int seconds = 0;
+        for (; seconds < 600 && l.couv > .01f; seconds++, before = l.couv) { // la pluie s'en va
+            l.now(cal, null, Mood.of(cal, 0, 20, 5, true), 1);
+            step = Math.max(step, Math.abs(l.couv - before));
+        }
+        check("le ciel se dégage en douceur (" + seconds + " s, au plus " + step + " par seconde)", step < .08f && seconds > 30 && seconds < 240 && l.rain < .03f);
         cal.set(2026, 11, 24, 18, 0);
         l.now(cal, null, Mood.of(cal, 73, -1, 8, true));
         check("la veille de Noël sous la neige : flocons, sol blanc, fenêtres allumées", l.snow > 0 && l.winter == 1 && l.lamps > 1);
