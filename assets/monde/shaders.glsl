@@ -322,7 +322,7 @@ void main() {
   if (texture2D(profondeur, gl_FragCoord.xy / taille).r < gl_FragCoord.z - .00002) discard;      // derrière une branche, un toit
 #endif
   if (P.y < clip) discard;
-  vec3 n = normalize(N), v = normalize(P - cam); if (dot(n, v) > 0.) n = -n;
+  vec3 n = normalize(N), v = normalize(P - cam); if (dot(n, v) > 0. && (K.a < .22 || K.a > .27)) n = -n;      // l'herbe garde la lumière du pré
   float sh = ombre(hor, P.xz / 6144., 0.), al = K.a, L = distance(P, cam), pres = 1. - smoothstep(25., 160., L); vec3 col = K.rgb, c;
   float plume = step(.28, al), pierre = step(.05, al) * step(al, .15);
   vec3 w = abs(n); w /= w.x + w.y + w.z;
