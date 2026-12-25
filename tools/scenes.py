@@ -282,8 +282,9 @@ def cabin(col, a, sn, p, x, y, w, plan, seed=0):
     sl = np.s_[yy[0, 0]:yy[-1, 0] + 1, xx[0, 0]:xx[0, -1] + 1]
     c, al, s_ = col[sl], a[sl], sn[sl]
     here = c.mean((0, 1))                  # le chalet prend l'air de l'endroit où il est posé
-    c[wall] = here * .62 + p['dark'] * .25; al[wall] = 1; s_[wall] = 0
-    c[roof] = here * .45 + p['dark'] * .25; al[roof] = 1; s_[roof] = .95
+    m = .82 if w < 15 * S else .62         # au loin, il se fond dans la brume
+    c[wall] = here * m + p['dark'] * (1 - m) * .6; al[wall] = 1; s_[wall] = 0
+    c[roof] = here * (m - .10) + p['dark'] * (1 - m) * .6; al[roof] = 1; s_[roof] = .95
     if plan is not None:
         for dx in (-.24, .10) if seed % 2 == 0 else (-.05,):
             plan.setdefault('fenetres', []).extend([(x + dx * w) / W / S, (y - h * .62) / H / S, w * .15 / W / S, h * .34 / H / S])
