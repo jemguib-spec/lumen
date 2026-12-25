@@ -964,7 +964,7 @@ final class SettingsPanel {
                     }
                 }), a.rowLp());
                 if (!RemoteService.connected() && InstallPolicy.serviceMayBeBlocked(android.os.Build.VERSION.SDK_INT)) {
-                    hint(a, col, L.t("Si l'interrupteur revient tout seul sur Non : Android bloque ce service pour les applis installées hors du Play Store. À débloquer depuis un ordinateur du même Wi-Fi (débogage USB activé sur la TV), puis active-le à nouveau :"));
+                    hint(a, col, L.t("Si l'interrupteur revient tout seul sur Non : Android bloque ce service pour les applis installées hors du Play Store. Débogage USB activé sur la TV, envoie ces lignes depuis un ordinateur du même Wi-Fi, puis active-le à nouveau. Depuis une appli ADB du téléphone : sans la première ligne, et sans « adb shell » au début des autres."));
                     java.net.InetAddress ip = PhoneServer.localAddress();
                     View cmds = Install.code(a, InstallPolicy.unblockServiceCommands(ip == null ? null : ip.getHostAddress()));
                     ((LinearLayout.LayoutParams) cmds.getLayoutParams()).setMargins(a.u(32), a.u(14), a.u(32), a.u(20));
