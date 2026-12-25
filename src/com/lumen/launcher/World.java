@@ -41,8 +41,8 @@ final class World {
     private final float hm;
 
     private final Map<String, Prog> progs = new HashMap<>();
-    private int texSlope, texGround, texGrain, texCarpet, texFir, texDepth, texShade;
-    private int bufGround, bufTrees, bufTreeIdx, bufQuad, bufLake, bufSea, bufHouse, bufFlakes, bufBirds, bufBirdIdx, bufGlow;
+    private int texSlope, texGround, texGrain, texCarpet, texLeaf, texDepth, texShade;
+    private int bufGround, bufTrees, bufTreeIdx, bufFlora, bufQuad, bufLake, bufSea, bufHouse, bufFlakes, bufBirds, bufBirdIdx, bufGlow;
     private final int[] lodBuf = new int[4], lodCount = new int[4];
     private int lakeCount, seaCount, birdCount;
     private final float[] chunkLow = new float[GRID * GRID], chunkHigh = new float[GRID * GRID];
@@ -169,9 +169,14 @@ final class World {
             if (nl > 0) src.put(s.substring(0, nl).trim(), s.substring(nl + 1));
         }
         String common = "#define TAILLE " + (small ? "1024." : "2048.") + "\n" + src.get("commun");
-        for (String n : new String[]{"terrain", "arbre", "ciel", "eau", "objet"}) progs.put(n, link(src.get(n + ".vert"), common + src.get(n + ".frag")));
+        for (String n : new String[]{"terrain", "ciel", "eau", "objet"}) progs.put(n, link(src.get(n + ".vert"), common + src.get(n + ".frag")));
+        String wind = src.get("vent"), leaf = common + src.get("feuille"), plant = wind + src.get("plante.vert");
+        progs.put("arbre", link(wind + src.get("arbre.vert"), leaf + src.get("arbre.frag")));
+        progs.put("plante", link(plant, leaf + src.get("fiche.frag") + src.get("plante.frag")));
+        progs.put("fiche", link(plant, "#define FICHE\n" + common + src.get("fiche.frag")));
+        progs.put("porteeArbre", link(wind + src.get("porteeArbre.vert"), src.get("porteeArbre.frag")));
         progs.put("pres", link(src.get("terrain.vert"), "#define PRES\n" + common + src.get("terrain.frag")));
-        for (String n : new String[]{"lueur", "flocon", "voile", "portee", "porteeArbre"}) progs.put(n, link(src.get(n + ".vert"), src.get(n + ".frag")));
+        for (String n : new String[]{"lueur", "flocon", "voile", "portee"}) progs.put(n, link(src.get(n + ".vert"), src.get(n + ".frag")));
     }
 
     private static Prog link(String vert, String frag) {
@@ -210,10 +215,10 @@ final class World {
         rgb = null;
         texGrain = texture(rgb(pixels("grain", small ? 2 : 1)), small ? 512 : 1024, GLES20.GL_RGB, true);
         texCarpet = texture(rgb(pixels("tapis", 1)), 512, GLES20.GL_RGB, true);
-        a = pixels("sapins", 1);
+        a = pixels("feuillage", small ? 2 : 1);
         byte[] fir = new byte[a.length * 4];
         for (int i = 0; i < a.length; i++) { fir[i * 4] = (byte) (a[i] >> 16); fir[i * 4 + 1] = (byte) (a[i] >> 8); fir[i * 4 + 2] = (byte) a[i]; fir[i * 4 + 3] = (byte) (a[i] >>> 24); }
-        texFir = texture(fir, 1024, GLES20.GL_RGBA, false);
+        texLeaf = texture(fir, small ? 512 : 1024, GLES20.GL_RGBA, false);
         // le fond de l'eau : profondeur par pas de dix centimètres
         byte[] d = new byte[hn * hn];
         for (int i = 0; i < d.length; i++) {
@@ -371,11 +376,13 @@ final class World {
             treeCount[i] = n;
             total += n;
         }
+        seed = new short[total * 5];
         // sur une petite TV, deux arbres sur trois : dans chaque carré, ils sont rangés au hasard
         ByteBuffer out = ByteBuffer.allocateDirect(total * 48).order(ByteOrder.nativeOrder());
         for (int i = 0; i < total; i++) {
             short x = in.getShort(), y = in.getShort(), z = in.getShort();
             byte s = in.get(), v = in.get();
+            seed[i * 5] = x; seed[i * 5 + 1] = y; seed[i * 5 + 2] = z; seed[i * 5 + 3] = (short) (s & 255); seed[i * 5 + 4] = (short) (v & 255);
             for (int k = 0; k < 4; k++) out.putShort(x).putShort(y).putShort(z).putShort((short) 0).put(s).put(v).put((byte) (k == 1 || k == 2 ? 1 : 0)).put((byte) (k >= 2 ? 1 : 0));
         }
         out.position(0);
@@ -384,6 +391,116 @@ final class World {
         short[] idx = new short[most * 6];
         for (int i = 0; i < most; i++) { int a = i * 4; idx[i * 6] = (short) a; idx[i * 6 + 1] = (short) (a + 1); idx[i * 6 + 2] = (short) (a + 2); idx[i * 6 + 3] = (short) a; idx[i * 6 + 4] = (short) (a + 2); idx[i * 6 + 5] = (short) (a + 3); }
         bufTreeIdx = indices(idx);
+    }
+
+    // ------------------------------------------------------------------ les arbres de près, branche par branche
+
+    /** Chaque arbre : x, altitude, z, taille, variante. */
+    private short[] seed;
+    private Flora flora;
+    /** Les huit arbres vus de face, pour la forêt au loin : {tampon, texture, profondeur}. */
+    private int[] cards;
+    private float cardLeaves = -1;
+    /** Les arbres proches de cette image : x, y, z, taille, variante, distance. */
+    private final float[][] close = new float[72][6];
+    private int closeCount;
+    /** En deçà de cette distance, un arbre montre ses vraies branches. */
+    private float branches;
+
+    /** Prend l'image des huit arbres ; à refaire quand leurs feuilles tombent ou reviennent. */
+    private void cards() {
+        if (cards != null && Math.abs(l.leaves - cardLeaves) < .04f && (l.leaves > 0) == (cardLeaves > 0)) return;
+        cardLeaves = l.leaves;
+        int w = small ? 1024 : 2048, h = w / 2;
+        if (cards == null) {
+            cards = frameBuffer(w, h, GLES20.GL_LINEAR);
+            flora = new Flora();
+            bufFlora = buffer(java.util.Arrays.copyOf(flora.v, flora.n));
+            flora.v = null;
+        }
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, cards[0]);
+        GLES20.glViewport(0, 0, w, h);
+        GLES20.glEnable(GLES20.GL_DEPTH_TEST);
+        GLES20.glDepthFunc(GLES20.GL_LESS);
+        GLES20.glDepthMask(true);
+        GLES20.glDisable(GLES20.GL_BLEND);
+        GLES20.glClearColor(.34f, .30f, .2f, 0);
+        GLES20.glClear(GLES20.GL_DEPTH_BUFFER_BIT | GLES20.GL_COLOR_BUFFER_BIT);
+        GLES20.glClearColor(0, 0, 0, 0);
+        Prog p = progs.get("fiche");
+        GLES20.glUseProgram(p.id);
+        GLES20.glUniform4f(p.uniform("pied"), 0, 0, 0, 1);
+        GLES20.glUniform4f(p.uniform("genre"), 1, 0, 1, 0);
+        p.f("time", 0); p.f("vent", 0); p.f("feuilles", l.leaves);
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texLeaf);
+        GLES20.glUniform1i(p.uniform("feuillage"), 0);
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0 + 1);
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texCarpet);
+        GLES20.glUniform1i(p.uniform("tapis"), 1);
+        GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, bufFlora);
+        twig(p);
+        for (int k = 0; k < Flora.KINDS; k++) {
+            float half = k < 4 ? Flora.NARROW : Flora.WIDE;
+            GLES20.glViewport(k % 4 * w / 4, k / 4 * h / 2, w / 4, h / 2);
+            p.m("vp", new float[]{1 / half, 0, 0, 0, 0, 2 / 1.08f, 0, 0, 0, 0, -.9f, 0, 0, .04f / 1.08f - 1, 0, 1});
+            p.f("sorte", k);
+            GLES20.glDrawArrays(GLES20.GL_TRIANGLES, flora.first[k], flora.count[k]);
+        }
+        done(p, "pos", "nor", "lieu");
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, 0);
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0);
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, cards[1]);
+        GLES20.glGenerateMipmap(GLES20.GL_TEXTURE_2D);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR_MIPMAP_LINEAR);
+    }
+
+    private static void twig(Prog p) {
+        array(p, "pos", 3, GLES20.GL_FLOAT, 40, 0);
+        array(p, "nor", 3, GLES20.GL_FLOAT, 40, 12);
+        array(p, "lieu", 4, GLES20.GL_FLOAT, 40, 24);
+    }
+
+    /** Choisit les arbres assez proches pour montrer leurs branches ; s'il y en a trop, les plus proches seulement. */
+    private void close(float reach) {
+        int most = small ? 24 : close.length;
+        closeCount = 0;
+        branches = reach;
+        for (int i = 0; i < vis && visDist[i] < branches; i++) {
+            int q = visChunk[i];
+            for (int k = treeFirst[q] * 5, e = k + treeCount[q] * 5; k < e; k += 5) {
+                float x = (seed[k] & 0xFFFF) / 8f + visX[i], z = (seed[k + 2] & 0xFFFF) / 8f + visZ[i], d = (float) Math.hypot(x - flight.cam[0], z - flight.cam[2]);
+                if (d >= branches) continue;
+                float y = (seed[k + 1] & 0xFFFF) / 32f - 100, s = seed[k + 3] * .1f;
+                if (!inside(vp, x - s * .6f, y, z - s * .6f, x + s * .6f, y + s * 1.1f, z + s * .6f)) continue;
+                if (closeCount == most) { closeCount--; branches = close[closeCount][5]; if (d >= branches) { closeCount++; continue; } }
+                float[] o = close[closeCount];
+                int j = closeCount++;
+                while (j > 0 && close[j - 1][5] > d) { close[j] = close[j - 1]; j--; }
+                close[j] = o;
+                o[0] = x; o[1] = y; o[2] = z; o[3] = s; o[4] = seed[k + 4]; o[5] = d;
+            }
+        }
+        if (closeCount == most) branches = close[most - 1][5];
+    }
+
+    private void branches(float[] m, float[] c) {
+        if (closeCount == 0) return;
+        Prog p = use("plante", m, c, -999);
+        p.f("feuilles", l.leaves);
+        GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, bufFlora);
+        twig(p);
+        for (int i = 0; i < closeCount; i++) {
+            float[] t = close[i];
+            int v = (int) t[4], k = (v & 3) + (v >> 7) * 4;
+            float turn = (v & 127) * 1.7f + t[0] * .3f, fin = .85f + .35f * (v * .37f - (float) Math.floor(v * .37f));
+            GLES20.glUniform4f(p.uniform("pied"), t[0], t[1], t[2], t[3]);
+            GLES20.glUniform4f(p.uniform("genre"), (float) Math.cos(turn), (float) Math.sin(turn), fin, (v >> 3 & 15) / 16f);
+            p.f("sorte", k);
+            GLES20.glDrawArrays(GLES20.GL_TRIANGLES, flora.first[k], flora.count[k]);
+        }
+        done(p, "pos", "nor", "lieu");
     }
 
     private void water() {
@@ -508,8 +625,9 @@ final class World {
         p.m("vp", g);
         p.v2("travers", ux, uz);
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
-        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texFir);
-        GLES20.glUniform1i(p.uniform("sapin"), 0);
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, cards[1]);
+        GLES20.glUniform1i(p.uniform("fiches"), 0);
+        p.f("time", clock); p.f("vent", l.wind);
         GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, bufTrees);
         GLES20.glBindBuffer(GLES20.GL_ELEMENT_ARRAY_BUFFER, bufTreeIdx);
         for (int q = 0; q < GRID * GRID; q++) if (treeCount[q] > 0) for (int i = -1; i < 2; i++) for (int j = -1; j < 2; j++) {
@@ -575,6 +693,7 @@ final class World {
         float reach = fine ? 600 : small ? 330 : 430;
         sparks(mood, t);
         nearest();
+        cards();
         shadows(mood);
         birds.position(0);
         birds.put(flight.mesh, 0, flight.size).position(0);
@@ -610,6 +729,7 @@ final class World {
             cull(vp, flight.cam, -999);
             seesLake = a; seesSea = b;
         }
+        close(fine ? 62 : small ? 26 : 44);
         GLES20.glViewport(0, 0, w, h);
         scene(vp, flight.cam, -999, level, reach, false, mood);
         glow(vp, h);
@@ -669,12 +789,13 @@ final class World {
         GLES20.glUniform4f(p.uniform("moon"), l.moon[0], l.moon[1], l.moon[2], l.moon[3]);
         p.f("fogD", l.fogD); p.f("time", clock); p.f("couv", l.couv); p.f("nuages", l.clouds); p.f("hiver", l.winter); p.f("automne", l.autumn);
         p.f("lit", l.lamps); p.f("eclair", flash); p.f("clip", clip); p.f("portee", portee);
+        p.f("vent", l.wind); p.f("pres", branches);
         GLES20.glUniform4fv(p.uniform("lamp"), 4, near4, 0);
         p.m("versOmbre", cast); p.f("force", castForce);
         GLES20.glUniform4fv(p.uniform("socle"), 3, nearPlot, 0);
         GLES20.glUniform4fv(p.uniform("socle2"), 3, nearPlot, 12);
-        String[] names = {"tapis", "pente", "sol", "grain", "hor", "sapin", "fond", "refl", "carte"};
-        int[] tex = {texCarpet, texSlope, texGround, texGrain, texShade, texFir, texDepth, reflTex, castTex};
+        String[] names = {"tapis", "pente", "sol", "grain", "hor", "fiches", "feuillage", "fond", "refl", "carte"};
+        int[] tex = {texCarpet, texSlope, texGround, texGrain, texShade, cards == null ? 0 : cards[1], texLeaf, texDepth, reflTex, castTex};
         int unit = 0;
         for (int i = 0; i < names.length; i++) {
             int u = p.uniform(names[i]);
@@ -728,7 +849,9 @@ final class World {
         }
         if (p != null) done(p, "pos");
 
+        if (!mirror) branches(m, c);
         p = use("arbre", m, c, clip);
+        if (mirror) p.f("pres", 0);
         GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, bufTrees);
         GLES20.glBindBuffer(GLES20.GL_ELEMENT_ARRAY_BUFFER, bufTreeIdx);
         for (int i = 0; i < vis && visDist[i] < reach; i++) {
@@ -754,7 +877,7 @@ final class World {
 
         if (!mirror && (seesLake || seesSea)) {
             p = use("eau", m, c, clip);
-            p.f("vent", l.wind); p.f("pluie", l.rain);
+            p.f("pluie", l.rain);
             for (int i = 0; i < 2; i++) {
                 if (!(i == 0 ? seesLake : seesSea)) continue;
                 p.f("y", i == 0 ? lake : 0); p.f("sea", i);

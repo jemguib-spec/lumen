@@ -20,7 +20,7 @@ for n in os.listdir('assets/monde'):
     else: shutil.copyfile(s, d)
 P
 S=src/com/lumen/launcher
-javac -nowarn -encoding UTF-8 -d "$T/classes" $(find tools/film -name '*.java') $S/World.java $S/Hamlet.java $S/Flight.java $S/FilmLight.java $S/Light.java $S/Mood.java $S/Sky.java
+javac -nowarn -encoding UTF-8 -d "$T/classes" $(find tools/film -name '*.java') $S/World.java $S/Hamlet.java $S/Flora.java $S/Flight.java $S/FilmLight.java $S/Light.java $S/Mood.java $S/Sky.java
 OUT=$1 W=$2 H=$3
 shift 3
 N=${PARTS:-1}

@@ -23,6 +23,8 @@ final class FilmLight {
     /** Ce qui éclaire : le soleil, ou la Lune quand il est couché. */
     final float[] lum = new float[3], lumCol = new float[3], moon = new float[4];
     float couv, clouds, fogD, lamps, stars, rain, snow, wind, winter, autumn, amber, noel, phase;
+    /** Part des feuilles encore aux arbres : 1 l'été, 0 l'hiver. */
+    float leaves = 1;
     /** Le vent des flocons et des gouttes : il change d'un coup, car leur place en dépend depuis le début du vol. */
     float drift;
     /** Direction de ce qui porte les ombres, en radians depuis le sud, positif vers l'ouest. */
@@ -51,6 +53,9 @@ final class FilmLight {
         float t = Math.max(0, Math.min(1, (tone - KEYS[i][0]) / (KEYS[i + 1][0] - KEYS[i][0])));
         float[][] out = {sunCol, zen, horS, horA, amb};
         for (int k = 0; k < 15; k++) out[k / 3][k % 3] = Flight.mix(KEYS[i][k + 1], KEYS[i + 1][k + 1], t);
+        // le ciel et le sol se renvoient la lumière : l'ombre reste claire, et moins bleue que le ciel
+        float fill = (amb[0] + amb[1] + amb[2]) / 3;
+        for (int k = 0; k < 3; k++) amb[k] = Flight.mix(amb[k], fill * new float[]{1.02f, 1, .95f}[k], .38f) * 1.65f;
         point(sun, alt, (float) Math.toRadians(azimuth));
 
         boolean halloween = m.event == Mood.HALLOWEEN;
@@ -92,12 +97,19 @@ final class FilmLight {
         v[0] = (float) (-Math.sin(az) * Math.cos(a)); v[1] = (float) Math.sin(a); v[2] = (float) (Math.cos(az) * Math.cos(a));
     }
 
+    /** Les feuilles tombent de fin octobre à début décembre et reviennent en avril ; dans l'autre hémisphère, six mois plus tard. */
+    static float leaves(int day, boolean south) {
+        if (south) day = (day + 182) % 365;
+        return day < 200 ? Flight.smooth(95, 125, day) : 1 - Flight.smooth(298, 338, day);
+    }
+
     /** La lumière qu'il fait à cet instant, là où est la TV ; still : un moment fixe (Light.of), sinon null. */
     void now(Calendar c, Light still, Mood m) { now(c, still, m, -1); }
 
     /** De même, dt secondes après l'image précédente : la météo glisse vers la nouvelle. */
     void now(Calendar c, Light still, Mood m, float dt) {
         weather(m, dt);
+        leaves = leaves(c.get(Calendar.DAY_OF_YEAR), Sky.lat() < 0);
         Light l = still != null ? still : Light.at(c);
         float az = still == null ? Light.azimuth(c, Sky.lat(), Sky.lon()) : l.alt > 10 ? 25 : l.rising ? -78 : 78;
         set(l.alt, az, l.noon, l.course, m, Sky.moonAge(c.getTimeInMillis()) / 29.530588853);

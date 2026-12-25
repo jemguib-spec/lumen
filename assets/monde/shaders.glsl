@@ -31,11 +31,11 @@ vec3 lampes(vec3 p, vec3 n) {
   return s * lit * vec3(1., .47, .15);
 }
 vec3 film(vec3 c) {
-  c = max(mix(vec3(dot(c, vec3(.25, .6, .15))), c, 1.14), 0.) * 1.08;
-  c = (c * (2.51 * c + .03)) / (c * (2.43 * c + .59) + .14);
+  c = max(mix(vec3(dot(c, vec3(.25, .6, .15))), c, 1.06), 0.) * 1.10;
+  c = (c * (2.51 * c + .09)) / (c * (2.43 * c + .59) + .14);
   return pow(clamp(c, 0., 1.), vec3(1. / 2.2));
 }
-// l'ombre portée des choses proches : quatre points de la carte vue du soleil, adoucis
+// l'ombre portée des choses proches : neuf points de la carte vue du soleil, au bord doux
 uniform sampler2D carte; uniform mat4 versOmbre; uniform float force;
 float lu(vec2 u, float z) { return step(z, dot(texture2D(carte, u).rgb, vec3(1., 1. / 255., 1. / 65025.))); }
 float portee3(vec3 p, float biais) {
@@ -43,9 +43,12 @@ float portee3(vec3 p, float biais) {
   vec3 s = (versOmbre * vec4(p, 1.)).xyz; vec2 b = abs(s.xy - .5);
   float bord = smoothstep(.5, .42, max(b.x, b.y)); if (bord <= 0.) return 1.;
   s.z -= biais / 840.;
-  vec2 t = s.xy * TAILLE - .5, f = fract(t), i = (floor(t) + .5) / TAILLE; float e = 1. / TAILLE;
-  float a = mix(mix(lu(i, s.z), lu(i + vec2(e, 0.), s.z), f.x), mix(lu(i + vec2(0., e), s.z), lu(i + vec2(e, e), s.z), f.x), f.y);
-  return 1. - (1. - a) * bord * force;
+  vec2 t = s.xy * TAILLE, f = fract(t), i = (floor(t) - .5) / TAILLE; float e = 1. / TAILLE;
+  vec3 w = vec3(1. - f.x, 1., f.x);
+  float a = dot(w, vec3(lu(i, s.z), lu(i + vec2(e, 0.), s.z), lu(i + vec2(2. * e, 0.), s.z))) * (1. - f.y)
+          + dot(w, vec3(lu(i + vec2(0., e), s.z), lu(i + vec2(e, e), s.z), lu(i + vec2(2. * e, e), s.z)))
+          + dot(w, vec3(lu(i + vec2(0., 2. * e), s.z), lu(i + vec2(e, 2. * e), s.z), lu(i + vec2(2. * e, 2. * e), s.z))) * f.y;
+  return 1. - (1. - a * .25) * bord * force;
 }
 float ombre(sampler2D hor, vec2 u, float bas) { return smoothstep(-.03, .05, lum.y - texture2D(hor, u).r * 2. - bas); }
 
@@ -83,7 +86,7 @@ void main() {
   vec3 rock = mix(vec3(.105, .098, .098), vec3(.275, .25, .228), clamp(.5 + rockB, 0., 1.)) * mix(vec3(1.08, .97, .87), vec3(.90, .98, 1.08), t3.g) * (.84 + .28 * banc);
   // fissures sombres, arêtes claires : la pierre garde du relief de près comme de loin
   rock *= 1. - .50 * smoothstep(.46, .26, g.b) - .38 * near * smoothstep(.45, .25, g2.b) - .16 * smoothstep(.45, .25, far.b);
-  vec3 grass = mix(vec3(.060, .082, .026), vec3(.150, .150, .054), clamp((t1.g - .3) * 1.3 + (t2.g - .5) * .9 * near, 0., 1.)) * (.65 + .7 * t3.b);
+  vec3 grass = mix(vec3(.036, .062, .018), vec3(.118, .132, .044), clamp((t1.g - .3) * 1.3 + (t2.g - .5) * .9 * near, 0., 1.)) * (.65 + .7 * t3.b);
 #ifdef PRES
   float tout = 1. - smoothstep(12., 95., L); vec3 t4 = texture2D(tapis, P.xz / 1.7).rgb, t5 = texture2D(tapis, P.zx / .61).rgb;
   grass *= 1. + tout * ((t4.g - .5) * 1.7 + (t5.g - .5) * 1.3);
@@ -98,7 +101,7 @@ void main() {
   vec3 nn = n + (vec3(0., gx.g - .5, gx.r - .5) * w.x + vec3(gz.r - .5, gz.g - .5, 0.) * w.z) * rough * 2.1 + vec3(gy.r - .5, 0., gy.g - .5) * w.y * .7 + vec3(far.r - .5, 0., far.g - .5) * rough * 1.2;
   nn += (vec3(0., gx2.g - .5, gx2.r - .5) * w.x + vec3(gz2.r - .5, gz2.g - .5, 0.) * w.z) * rough * near * 1.5;
   float loin = smoothstep(portee * .55, portee * .93, L);
-  col = mix(col, mix(mix(col, vec3(.028, .030, .016), .85), wood, loin), fw);
+  col = mix(col, mix(mix(col, mix(vec3(.060, .050, .030), vec3(.040, .062, .020), smoothstep(.42, .60, t2.b * .5 + t1.b * .5)) * (.35 + 1.3 * t2.g), .85), wood, loin), fw);
   nn += fw * loin * vec3(t1.r - .5, 0., t1.g - .5) * .8;
   float wet = smoothstep(1.7, .5, abs(P.y - eauY)) * (1. - fw);
   col = mix(col, vec3(.105, .095, .082) * (.6 + .8 * g.b), wet * .85);
@@ -106,52 +109,111 @@ void main() {
   nn = normalize(nn);
   float sh = ombre(hor, u, 0.), d = max(dot(nn, lum), 0.), pied = 1.;
 #ifdef PRES
-  if (L < 260.) sh *= portee3(P, .35);
-  for (int i = 0; i < 3; i++) { vec2 e = P.xz - socle[i].xy; e = vec2(e.x * socle[i].z + e.y * socle[i].w, e.y * socle[i].z - e.x * socle[i].w); vec2 o = max(abs(e) - socle2[i].xy, 0.); pied *= 1. - .62 * exp(-length(o) / 1.5) * step(.1, socle2[i].x); }
+  if (L < 260.) sh *= portee3(P + n * .45, .25);
+  for (int i = 0; i < 3; i++) { vec2 e = P.xz - socle[i].xy; e = vec2(e.x * socle[i].z + e.y * socle[i].w, e.y * socle[i].z - e.x * socle[i].w); vec2 o = max(abs(e) - socle2[i].xy, 0.); pied *= 1. - .40 * exp(-length(o) / 1.2) * step(.1, socle2[i].x); }
 #endif
   d = mix(d, d * .5 + .08, fw * loin);
-  vec3 c = col * (lumCol * d * sh + (amb * (.55 + .45 * nn.y) * a.b * (1. + eclair) + horS * .10 * max(dot(nn, normalize(vec3(sun.x, .15, sun.z))), 0.) * a.b) * pied + lampes(P, nn) * mix(.6, 1., pied));
+  vec3 c = col * (lumCol * d * sh + (amb * (.55 + .45 * nn.y) * (1. + .8 * near) * a.b * (1. + eclair) + horS * .10 * max(dot(nn, normalize(vec3(sun.x, .15, sun.z))), 0.) * a.b) * pied + lampes(P, nn) * mix(.6, 1., pied));
   gl_FragColor = vec4(film(haze(c, P)), 1.);
 }
 
-//== arbre.vert
+//== vent
 precision highp float;
+// le même souffle pour l'arbre de près et pour son image de loin : une rafale qui traverse la forêt, puis un frisson
+uniform float time, vent;
+vec2 souffle(vec2 pied, float y) {
+  float rafale = .5 + .5 * sin(time * .55 - dot(pied, vec2(.031, .019))) * sin(time * .23 + pied.y * .011), a = .003 + .030 * vent;
+  return vec2(.93, .37) * y * y * a * (1.5 * rafale + .45 * sin(time * 1.7 + dot(pied, vec2(.31, .23))));
+}
+
+//== feuille
+uniform sampler2D hor, sol; uniform float clip, pres; uniform vec4 pied, genre;
+// t : éclat, écorce, neige ; q : place en travers, hauteur, teinte ; sorte : 0 à 3 épicéas, 4 et 5 bouleaux, 6 et 7 érables
+vec3 arbre(vec3 t, vec3 q, float sorte, vec3 P, vec3 n) {
+  vec2 u = P.xz / 6144.; float v = texture2D(tapis, P.xz / 420.).g, bois = smoothstep(.62, .80, t.g), ton = clamp(t.g * 1.5, 0., 1.), feuillu = step(3.5, sorte), bouleau = feuillu * step(sorte, 5.5);
+  vec3 col = mix(vec3(.007, .014, .008), vec3(.050, .070, .032), clamp(t.r * t.r * 1.9, 0., 1.)) * (.65 + .6 * v) * (.75 + .5 * q.z) * mix(vec3(1.16, 1., .74), vec3(.92, 1., 1.02), fract(q.z * 7.3));
+  float gold = automne * step(.86 - .42 * smoothstep(.5, .62, texture2D(tapis, P.xz / 700. + .2).b), fract(q.z * 5.1));
+  col = mix(col, mix(vec3(.045, .025, .008), vec3(.190, .108, .028), t.r) * (.8 + .4 * q.z), gold);
+  vec3 vert = mix(vec3(.010, .021, .005), mix(vec3(.060, .086, .024), vec3(.094, .104, .034), ton), t.r * t.r * 1.15) * (.72 + .5 * q.z), roux = mix(mix(vec3(.40, .235, .030), vec3(.36, .28, .06), ton), mix(vec3(.40, .115, .020), vec3(.42, .22, .035), ton * .7 + q.z * .3), 1. - bouleau) * (.07 + .72 * t.r * t.r);
+  col = mix(col, mix(vert, roux, clamp(automne * (.55 + .9 * fract(q.z * 3.7 + ton * .4)), 0., 1.)), feuillu);
+  vec3 ecorce = mix(mix(vec3(.026, .019, .014), vec3(.048, .040, .033), feuillu), vec3(.26, .245, .22), bouleau * smoothstep(.70, .30, q.y)) * (.35 + 1.3 * t.r);
+  col = mix(col, ecorce, bois);
+  col *= mix(mix(.45, 1.12, q.y), mix(.75, 1.08, q.y), feuillu);
+  float sn = texture2D(sol, u).g;
+  col = mix(col, vec3(.72, .77, .84), clamp(smoothstep(.22, .85, t.b) * smoothstep(.2, .7, sn + hiver) * .72 + hiver * t.r * .05 * (1. - bois), 0., 1.));
+  float sh = ombre(hor, u, (1. - q.y) * .05); if (distance(P, cam) < 260.) sh *= mix(1., portee3(P + lum * 2.4, .5), .85);
+  float thru = pow(max(dot(normalize(P - cam), lum), 0.), 4.) * (1. - bois) * (.4 + .8 * feuillu);
+  vec3 c = col * (lumCol * sh * (max(dot(n, lum), 0.) * 1.05 + .10 + thru * t.r) + amb * (.42 + .62 * q.y) * (1. + eclair) + lampes(P, n) * .8);
+  return film(haze(c, P));
+}
+// de près, l'arbre cède la place à ses vraies branches, point par point
+float tamis(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
+
+//== arbre.vert
 attribute vec3 pos; attribute vec4 inf;      // x, altitude, z ; taille, variante, coin
-uniform mat4 vp; uniform vec2 off; uniform vec3 cam; uniform float time, portee;
-varying vec3 P; varying vec2 uv; varying vec3 q; varying float fade;
+uniform mat4 vp; uniform vec2 off; uniform vec3 cam; uniform float portee, pres;
+varying vec3 P; varying vec2 uv; varying vec4 q; varying float fade;
 void main() {
-  float s = inf.x * .1, k = mod(inf.y, 4.), flip = mod(floor(inf.y / 4.), 2.) * 2. - 1.; vec2 e = vec2(inf.z * 2. - 1., inf.w);
+  float s = inf.x * .1, k = mod(inf.y, 4.), flip = mod(floor(inf.y / 4.), 2.) * 2. - 1., feuillu = step(127.5, inf.y); vec2 e = vec2(inf.z * 2. - 1., inf.w);
   vec3 b = vec3(pos.x / 8. + off.x, pos.y / 32. - 100., pos.z / 8. + off.y);
-  vec2 d = normalize(cam.xz - b.xz), r = vec2(-d.y, d.x);
-  float L = distance(cam, b); fade = 1. - smoothstep(portee * .72, portee, L);
+  vec2 d = normalize(cam.xz - b.xz), r = vec2(-d.y, d.x), a = b.xz;
+  float L = distance(cam.xz, b.xz), y = e.y * 1.08 - .02; fade = 1. - smoothstep(portee * .72, portee, L);
   s *= mix(.55, 1., fade);
-  float sway = sin(time * 1.3 + b.x * .21 + b.z * .17) * .012 * e.y * e.y;
-  float fin = .215 + .05 * fract(inf.y * .37);      // des sapins plus ou moins élancés
-  b.xz += r * (e.x * fin + sway) * s; b.y += e.y * s;
-  P = b; q = vec3(e, floor(inf.y / 8.) / 16.); uv = vec2((k + .5 + e.x * .49 * flip) / 4., 1. - e.y * .995);
-  gl_Position = fade <= 0. ? vec4(2., 2., 2., 1.) : vp * vec4(b, 1.);
+  b.xz += (r * e.x * mix(.25, .54, feuillu) * (.85 + .35 * fract(inf.y * .37)) + souffle(a, max(y, 0.))) * s; b.y += y * s;
+  P = b; q = vec4(e.x * flip, y, mod(floor(inf.y / 8.), 16.) / 16., k + 4. * feuillu); uv = vec2((k + .5 + e.x * .498 * flip) / 4., (feuillu + .004 + e.y * .992) / 2.);
+  gl_Position = fade <= 0. || L < pres - 9. ? vec4(2., 2., 2., 1.) : vp * vec4(b, 1.);
 }
 
 //== arbre.frag
-varying vec3 P; varying vec2 uv; varying vec3 q; varying float fade;
-uniform sampler2D sapin, hor, sol; uniform float clip;
+varying vec3 P; varying vec2 uv; varying vec4 q; varying float fade;
+uniform sampler2D fiches;
 void main() {
   if (P.y < clip) discard;
-  vec4 t = texture2D(sapin, uv, -.6);
-  if (t.a < mix(.75, .42, fade)) discard;
-  vec2 u = P.xz / 6144.; vec2 d = normalize(cam.xz - P.xz); vec3 r = vec3(-d.y, 0., d.x);
-  vec3 n = normalize(r * (q.x * 1.5) + vec3(d.x, 0., d.y) * .55 + vec3(0., .5, 0.));
-  float v = texture2D(tapis, P.xz / 420.).g;
-  vec3 col = mix(vec3(.007, .017, .012), vec3(.036, .058, .033), clamp(t.r * 1.5, 0., 1.)) * (.55 + .8 * v) * (.72 + .56 * q.z);
-  col *= mix(vec3(1.18, 1.0, .70), vec3(.86, 1.0, 1.12), fract(q.z * 7.3));
-  float gold = automne * step(.86 - .42 * smoothstep(.5, .62, texture2D(tapis, P.xz / 700. + .2).b), fract(q.z * 5.1));
-  col = mix(col, mix(vec3(.045, .025, .008), vec3(.150, .084, .024), t.r) * (.8 + .4 * q.z), gold);
-  col *= mix(.38, 1.15, q.y);
-  float sn = texture2D(sol, u).g;
-  col = mix(col, vec3(.70, .75, .82), clamp(smoothstep(.22, .85, t.b) * smoothstep(.2, .7, sn + hiver) * .66 + hiver * t.r * .05, 0., 1.));
-  float sh = ombre(hor, u, (1. - q.y) * .05); if (distance(P, cam) < 260.) sh *= mix(1., portee3(P + lum * 2.4, .5), .85); float thru = pow(max(dot(normalize(P - cam), lum), 0.), 5.);
-  vec3 c = col * (lumCol * sh * (max(dot(n, lum), 0.) * 1.15 + .10 + thru * .4 * t.r) + amb * (.35 + .75 * q.y) * (1. + eclair) + lampes(P, n) * .8);
-  gl_FragColor = vec4(film(haze(c, P)), 1.);
+  vec4 t = texture2D(fiches, uv, -1.);
+  if (t.a < mix(.70, .36, fade) || smoothstep(pres - 8., pres, distance(cam.xz, P.xz)) < tamis(gl_FragCoord.xy)) discard;
+  vec2 d = normalize(cam.xz - P.xz); vec3 r = vec3(-d.y, 0., d.x);
+  gl_FragColor = vec4(arbre(t.rgb, q.xyz, q.w, P, normalize(r * (q.x * 1.3) + vec3(d.x, 0., d.y) * .6 + vec3(0., .25 + .5 * q.y, 0.))), 1.);
+}
+
+//== plante.vert
+attribute vec3 pos, nor; attribute vec4 lieu;      // place dans feuillage, souplesse, matière
+uniform mat4 vp; uniform vec4 pied, genre;         // pied et taille ; tour (cosinus, sinus), largeur, teinte
+varying vec3 P, N; varying vec2 uv; varying vec3 q; varying float m;
+void main() {
+  vec3 p = pos * vec3(genre.z, 1., genre.z); float a = (.0016 + .013 * vent) * lieu.z, h = dot(pied.xz, vec2(.7, .4));
+  p += a * vec3(sin(time * 1.9 + h + pos.y * 11.), .8 * sin(time * 2.4 + h + pos.x * 13.), sin(time * 2.1 + h + pos.z * 12.));
+  if (lieu.w > .5) p += (.0006 + .0035 * vent) * vec3(sin(time * 8.3 + pos.y * 170.), sin(time * 9.7 + pos.x * 150.), sin(time * 7.9 + pos.z * 160.));   // la feuille tremble
+  p = vec3(p.x * genre.x - p.z * genre.y, p.y, p.x * genre.y + p.z * genre.x); p.xz += souffle(pied.xz, max(pos.y, 0.));
+  P = pied.xyz + p * pied.w; N = vec3(nor.x * genre.x - nor.z * genre.y, nor.y, nor.x * genre.y + nor.z * genre.x);
+  uv = lieu.xy; q = vec3(pos.x, pos.y, length(pos.xz)); m = lieu.w; gl_Position = vp * vec4(P, 1.);
+}
+
+//== fiche.frag
+varying vec3 P, N; varying vec2 uv; varying vec3 q; varying float m;
+uniform sampler2D feuillage; uniform float feuilles, sorte;
+// un point de l'arbre : éclat, écorce, neige, présence
+vec4 point() {
+  if (m > .5) {
+    if (sorte > 3.5 && fract(m) * 1.11 > feuilles) return vec4(0.);
+    vec4 t = texture2D(feuillage, uv, -.8); float dedans = smoothstep(.0, mix(.24 * (1.08 - q.y), .30, step(3.5, sorte)), q.z);
+    // chaque touffe a sa lumière : le dessus prend le ciel, le dedans reste sombre
+    return vec4(t.r * mix(.42, 1.12, dedans) * mix(1., (.55 + .55 * fract(m * 7.3)) * (.80 + .30 * normalize(N).y), .35 + .5 * step(3.5, sorte)), t.g * .55, t.b, t.a);
+  }
+  if (m < -.5) { vec4 t = texture2D(feuillage, uv); return vec4(t.r * .7, 1., t.b * .8, t.a); }
+  float marque = texture2D(tapis, vec2(uv.x * .5, uv.y * 5.)).g * .7 + texture2D(tapis, vec2(uv.x * .16, uv.y * 14.)).b * .5, trait = sorte > 3.5 && sorte < 5.5 ? smoothstep(.50, .62, texture2D(tapis, vec2(uv.x * .10, uv.y * 6.5)).g) : 0.;
+  return vec4(clamp(marque - trait * .75, 0., 1.), 1., .55 * smoothstep(.3, .8, normalize(N).y), 1.);
+}
+#ifdef FICHE
+void main() { vec4 t = point(); if (t.a < .4) discard; gl_FragColor = vec4(t.rgb, 1.); }
+#endif
+
+//== plante.frag
+void main() {
+  if (P.y < clip) discard;
+  vec4 t = point();
+  if (t.a < .42 || smoothstep(pres - 8., pres, distance(cam.xz, P.xz)) > tamis(gl_FragCoord.xy)) discard;
+  vec3 n = normalize(N); if (m < .5 && dot(n, P - cam) > 0.) n = -n;
+  gl_FragColor = vec4(arbre(t.rgb, vec3(q.x, q.y, genre.w), sorte, P, n), 1.);
 }
 
 //== ciel.vert
@@ -280,20 +342,19 @@ varying float z;
 void main() { vec3 e = fract(z * vec3(1., 255., 65025.)); gl_FragColor = vec4(e - e.yzz * vec3(1. / 255., 1. / 255., 0.), 1.); }
 
 //== porteeArbre.vert
-precision highp float;
 attribute vec3 pos; attribute vec4 inf; uniform mat4 vp; uniform vec2 off, travers;
 varying float z; varying vec2 uv;
 void main() {
-  float s = inf.x * .1, k = mod(inf.y, 4.), flip = mod(floor(inf.y / 4.), 2.) * 2. - 1.; vec2 e = vec2(inf.z * 2. - 1., inf.w);
-  vec3 b = vec3(pos.x / 8. + off.x, pos.y / 32. - 100., pos.z / 8. + off.y);
-  b.xz += travers * e.x * (.215 + .05 * fract(inf.y * .37)) * s; b.y += e.y * s;
-  gl_Position = vp * vec4(b, 1.); z = gl_Position.z * .5 + .5; uv = vec2((k + .5 + e.x * .49 * flip) / 4., 1. - e.y * .995);
+  float s = inf.x * .1, k = mod(inf.y, 4.), flip = mod(floor(inf.y / 4.), 2.) * 2. - 1., feuillu = step(127.5, inf.y); vec2 e = vec2(inf.z * 2. - 1., inf.w);
+  vec3 b = vec3(pos.x / 8. + off.x, pos.y / 32. - 100., pos.z / 8. + off.y); float y = e.y * 1.08 - .02;
+  b.xz += (travers * e.x * mix(.25, .54, feuillu) * (.85 + .35 * fract(inf.y * .37)) + souffle(b.xz, max(y, 0.))) * s; b.y += y * s;
+  gl_Position = vp * vec4(b, 1.); z = gl_Position.z * .5 + .5; uv = vec2((k + .5 + e.x * .498 * flip) / 4., (feuillu + .004 + e.y * .992) / 2.);
 }
 
 //== porteeArbre.frag
 precision highp float;
-varying float z; varying vec2 uv; uniform sampler2D sapin;
-void main() { if (texture2D(sapin, uv).a < .4) discard; vec3 e = fract(z * vec3(1., 255., 65025.)); gl_FragColor = vec4(e - e.yzz * vec3(1. / 255., 1. / 255., 0.), 1.); }
+varying float z; varying vec2 uv; uniform sampler2D fiches;
+void main() { if (texture2D(fiches, uv).a < .4) discard; vec3 e = fract(z * vec3(1., 255., 65025.)); gl_FragColor = vec4(e - e.yzz * vec3(1. / 255., 1. / 255., 0.), 1.); }
 
 //== lueur.vert
 precision highp float;

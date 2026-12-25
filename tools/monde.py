@@ -5,7 +5,7 @@ direct derrière les oiseaux. Il se raccorde sur lui-même des quatre côtés : 
     python3 tools/monde.py [dossier] [--carte]   (assets/monde par défaut, environ une minute)
 
 Écrit : relief.webp (altitude, 16 bits sur deux couleurs), pente_x, pente_z et creux.webp (gris), sol.webp (forêt, neige,
-herbe), grain.webp (détails de la roche), tapis.webp (cimes, herbe, sous-bois), sapins.webp, arbres.bin, vol.bin et plan.txt.
+herbe), grain.webp (détails de la roche), tapis.webp (cimes, herbe, sous-bois), feuillage.webp, arbres.bin, vol.bin et plan.txt.
 Lu par World.java ; film et essais sans TV : tools/film.sh.
 """
 import json, os, sys
@@ -13,6 +13,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 from scipy.ndimage import gaussian_filter, maximum_filter1d, gaussian_filter1d
 from scipy.spatial import cKDTree
+from numba import njit
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from terrain import fbm, ridged, noise
 import scenes
@@ -62,6 +63,46 @@ rel = np.load(os.path.join(scenes.CACHE, '4_2_4096.npy')) if os.path.exists(os.p
 rel = np.roll(rel.reshape(N, 2, N, 2).mean((1, 3)), (310, 180), (0, 1)) * (SIZE / 2048) * 1.55
 amp = .10 + 1.02 * smooth(90, 950, d)
 h = base * (1 - .35 * smooth(500, 1500, d)) + rel * amp + 90 * smooth(250, 900, d) + fbm(N, 24, 5, r) * 5 * smooth(30, 200, d)
+
+# des éperons et des ravines en travers des pentes, puis la pluie de dix mille ans : plus aucun flanc n'est droit
+
+
+@njit(cache=True)
+def pluie(h, gouttes, graine):
+    """Érosion par gouttes : chacune dévale le relief, arrache dans la pente, dépose dans le plat. h, en mailles, se raccorde sur lui-même."""
+    n = h.shape[0]; np.random.seed(graine)
+    for _ in range(gouttes):
+        x = np.random.random() * n; y = np.random.random() * n; dx = 0.; dy = 0.; v = 1.; eau = 1.; sac = 0.
+        for _ in range(72):
+            i = int(x); j = int(y); a = x - i; b = y - j; i %= n; j %= n; i1 = (i + 1) % n; j1 = (j + 1) % n
+            h00 = h[j, i]; h10 = h[j, i1]; h01 = h[j1, i]; h11 = h[j1, i1]
+            gx = (h10 - h00) * (1 - b) + (h11 - h01) * b; gy = (h01 - h00) * (1 - a) + (h11 - h10) * a
+            dx = dx * .12 - gx * .88; dy = dy * .12 - gy * .88; l = (dx * dx + dy * dy) ** .5
+            if l < 1e-7: break
+            dx /= l; dy /= l; ici = (h00 * (1 - a) + h10 * a) * (1 - b) + (h01 * (1 - a) + h11 * a) * b
+            x = (x + dx) % n; y = (y + dy) % n
+            i2 = int(x) % n; j2 = int(y) % n; a2 = x - int(x); b2 = y - int(y); i3 = (i2 + 1) % n; j3 = (j2 + 1) % n
+            pas = (h[j2, i2] * (1 - a2) + h[j2, i3] * a2) * (1 - b2) + (h[j3, i2] * (1 - a2) + h[j3, i3] * a2) * b2 - ici
+            cap = max(-pas, .01) * v * eau * 5
+            if sac > cap or pas > 0:
+                q = min(pas, sac) if pas > 0 else (sac - cap) * .25
+                sac -= q; h[j, i] += q * (1 - a) * (1 - b); h[j, i1] += q * a * (1 - b); h[j1, i] += q * (1 - a) * b; h[j1, i1] += q * a * b
+            else:
+                q = min((cap - sac) * .28, -pas); sac += q
+                for m in range(-2, 3):                      # la goutte creuse large : une ravine, pas un trait
+                    for k in range(-2, 3):
+                        h[(j + m) % n, (i + k) % n] -= q * POIDS[m + 2, k + 2]
+            v = max(.05, v * v - pas * 3) ** .5; eau *= .985
+
+
+POIDS = np.exp(-(np.mgrid[-2:3, -2:3] ** 2).sum(0) / 2.4); POIDS /= POIDS.sum()
+pente = lambda a: gaussian_filter(np.hypot((np.roll(a, -1, 1) - np.roll(a, 1, 1)), (np.roll(a, -1, 0) - np.roll(a, 1, 0))) / (2 * M), 9, mode='wrap')
+raide = smooth(.28, .85, pente(h)); loin = smooth(60, 260, d)
+crag = lambda f, o: ridged(N, f, o, r) - .5
+h = h + raide * loin * (crag(9, 5) * 95 + crag(26, 5) * 42 + fbm(N, 70, 4, r) * 9)
+avant = h.copy(); g = (h / M).astype(np.float64); pluie(g, 2_600_000, 7); h = (g * M).astype(np.float32)
+h = avant + (h - avant) * loin                      # le fond de la vallée, sous le vol, ne bouge pas
+print('érosion : creusé %.0f m, comblé %.0f m au plus' % ((avant - h).max(), (h - avant).max()))
 
 # le fjord : une bande de mer d'est en ouest
 bord = 640 + fbm(N, 4, 5, r) * 260
@@ -138,37 +179,67 @@ for _ in range(1500):
 can = can / can.max(); gz, gx2 = np.gradient(can)
 save(np.dstack([can, (.5 + .28 * fbm(D, 14, 6, rr, .75)), .5 + .22 * fbm(D, 5, 7, rr, .7)]), 'tapis', quality=92)
 
-# sapins : quatre arbres construits en volume, verticille par verticille, rameau par rameau. rouge = éclat, bleu = neige posée, alpha
-W0, H0 = 256, 512; atlas = np.zeros((H0, W0 * 4, 4), np.float32)
+# feuillage : un rameau d'épicéa, une touffe de bouleau, une d'érable, des brindilles nues. Flora.java en couvre ses arbres.
+# rouge = éclat, vert = une feuille n'est pas l'autre, bleu = neige posée, alpha. La base du rameau est à gauche.
+def fiche(dessin, seed, w=512, k=4):
+    rg = np.random.default_rng(seed); im = Image.new('RGBA', (w * k, w * k), (0, 0, 0, 0)); dessin(ImageDraw.Draw(im), rg, w * k, k)
+    q = np.asarray(im, np.float32).reshape(w, k, w, k, 4) / 255; al = q[..., 3:].mean((1, 3)); o = np.dstack([(q[..., :3] * q[..., 3:]).mean((1, 3)) / np.maximum(al, 1e-3), al])
+    for _ in range(40):                             # la couleur déborde sous le contour : pas de liseré sombre
+        hole = o[..., 3] < .02; vois = np.stack([np.roll(o, (a, b), (0, 1)) for a, b in ((0, 1), (0, -1), (1, 0), (-1, 0))]); wv = (vois[..., 3:] + vois[..., :1] > .02).astype(np.float32)
+        o[hole, :3] = ((vois[..., :3] * wv).sum(0) / np.maximum(wv.sum(0), 1))[hole]
+    return o
 
 
-def sapin(seed, fat, gaps, droop):
-    k = 4; r = np.random.default_rng(seed); w, hh = W0 * k, H0 * k; im = Image.new('RGBA', (w, hh), (0, 0, 0, 0)); dr = ImageDraw.Draw(im); foot = hh - 6 * k; tall = foot - 14 * k
-    dr.polygon([(w / 2 - 9, foot), (w / 2 + 9, foot), (w / 2 + 1, foot - tall), (w / 2 - 1, foot - tall)], fill=(52, 128, 0, 255))
-    twigs = []; t = .015
-    while t < .93:                                                      # t : distance à la cime
-        for q in range(r.integers(6, 10)):
-            if r.random() < gaps: continue
-            an = r.uniform(0, 2 * np.pi); ln = tall * fat * (t ** .82) * r.uniform(.62, 1.08) + 3 * k; n1 = int(6 + ln / (3.2 * k))
-            ox, oz = np.cos(an), np.sin(an); y0 = t + r.uniform(-.008, .008); shade = r.uniform(.72, 1.1)
-            for u in np.linspace(.12, 1, n1):
-                x = ox * u * ln; z = oz * u * ln; y = y0 * tall + ln * (droop * u + .22 * u * u - .26 * u ** 4) - 4 * k * (1 - t) * u
-                for e in (-1, 1):                                       # les rameaux, de part et d'autre de la branche
-                    m = ln * .30 * (1.15 - u) * r.uniform(.5, 1.2) + 2.2 * k; b = an + e * r.uniform(.5, 1.0)
-                    twigs.append((z + np.sin(b) * m * .5, x, y, x + np.cos(b) * m, y + m * r.uniform(.12, .45), (.30 + .70 * u) * shade * (.62 + .38 * (z / ln + 1) / 2 * 1.25), r.uniform(.5, 1)))
-        t += r.uniform(.020, .034) * (.75 + .6 * t)
-    twigs.sort(key=lambda v: v[0])
-    for z, x0, y0, x1, y1, g, sn in twigs:
-        c = int(np.clip(g * 215, 0, 255)); dr.line([(w / 2 + x0, foot - tall + y0), (w / 2 + x1, foot - tall + y1)], fill=(c, 128, 0, 255), width=int(1.35 * k))
-        dr.line([(w / 2 + x0, foot - tall + y0 - 1.1 * k), (w / 2 + x1, foot - tall + y1 - 1.1 * k)], fill=(min(255, c + 22), 128, int(255 * sn), 255), width=int(.8 * k))
-    q = np.asarray(im, np.float32).reshape(H0, k, W0, k, 4) / 255; al = q[..., 3:].mean((1, 3)); return np.dstack([(q[..., :3] * q[..., 3:]).mean((1, 3)) / np.maximum(al, 1e-3), al])
+c255 = lambda *v: tuple(int(np.clip(a * 255, 0, 255)) for a in v) + (255,)
 
 
-for i, v in enumerate([(3, .235, .05, .30), (8, .20, .16, .42), (21, .255, .10, .22), (34, .17, .24, .50)]): atlas[:, i * W0:(i + 1) * W0] = sapin(*v)
-for _ in range(24):                                 # la couleur déborde sous le contour : pas de liseré sombre
-    hole = atlas[..., 3] < .02; near4 = np.stack([np.roll(atlas, (a, b), (0, 1)) for a, b in ((0, 1), (0, -1), (1, 0), (-1, 0))]); w4 = (near4[..., 3:] + near4[..., :1] > .02).astype(np.float32)
-    atlas[hole, :3] = ((near4[..., :3] * w4).sum(0) / np.maximum(w4.sum(0), 1))[hole]
-Image.fromarray((atlas.clip(0, 1) * 255).astype(np.uint8), 'RGBA').save(f'{out}/sapins.webp', quality=88, alpha_quality=85, method=6, exact=True)
+def epicea(dr, r, w, k):
+    axe = lambda u: (w * (.01 + .97 * u), w * (.5 + .025 * np.sin(u * 5)))
+    def aiguilles(x0, y0, x1, y1, e, n, tone):
+        an = np.arctan2(y1 - y0, x1 - x0)
+        for t in np.linspace(0, 1, n):
+            x, y = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
+            for s in (-1, 1, r.uniform(-.6, .6)):
+                b = an + s * r.uniform(.55, 1.0); l = e * r.uniform(.7, 1.15) * (1 - .35 * t); g = tone * (.45 + .80 * t) * r.uniform(.55, 1.35)
+                dr.line([(x, y), (x + np.cos(b) * l, y + np.sin(b) * l)], fill=c255(g, r.uniform(.2, .8), r.uniform(.3, 1) * (abs(s) < .7)), width=int(1.15 * k))
+    for u in np.linspace(.06, .97, 19):
+        for s in (-1, 1):
+            x, y = axe(u + r.uniform(-.012, .012)); l = w * .40 * min(1, (u + .10) * 3.2) * (1.05 - u) ** .8 * r.uniform(.70, 1.12) + w * .035; b = s * r.uniform(.72, 1.05); x1, y1 = x + np.cos(b) * l, y + np.sin(b) * l
+            dr.line([(x, y), (x1, y1)], fill=c255(.16, 0, 0), width=int(1.5 * k)); aiguilles(x, y, x1, y1, w * .020, int(l / (1.3 * k)), .50 + .45 * u)
+            for t in np.arange(.30, .85, .27):       # les ramilles, plus fines encore
+                xa, ya = x + (x1 - x) * t, y + (y1 - y) * t; m = l * .36 * (1.1 - t); q = b - s * .75; aiguilles(xa, ya, xa + np.cos(q) * m, ya + np.sin(q) * m, w * .017, int(m / (1.4 * k)) + 2, .62 + .45 * u)
+    aiguilles(*axe(0), *axe(1), w * .022, 260, .60); dr.line([axe(u) for u in np.linspace(0, .9, 20)], fill=c255(.14, 0, 0), width=int(2.6 * k))
+
+
+def rameau(dr, r, w, k, leaf):
+    """Des brindilles qui partent de la gauche ; leaf(x, y, angle) pose une feuille."""
+    def pousse(x, y, an, l, e, rang):
+        n = 7; pts = [(x, y)]
+        for i in range(n):
+            an += r.normal(0, .10); x += np.cos(an) * l / n; y += np.sin(an) * l / n; pts.append((x, y))
+            if rang < 3 and i > 0 and r.random() < (.80 if rang else .95): pousse(x, y, an + r.choice([-1, 1]) * r.uniform(.45, .95), l * r.uniform(.42, .66), e * .62, rang + 1)
+            if leaf and rang > 0 and r.random() < .62: leaf(x + r.normal(0, w * .012), y + r.normal(0, w * .012), an + r.uniform(-1.3, 1.3))
+        g = r.uniform(.34, .55); dr.line(pts, fill=c255(g, .5, .9), width=max(2, int(e * k)), joint='curve')
+        if leaf: leaf(x, y, an + r.uniform(-.5, .5))
+    for an in (-.40, -.13, .13, .40): pousse(w * .02, w * .5, an + r.normal(0, .04), w * r.uniform(.42, .56), 3.0, 0)
+
+
+def feuille(dr, r, k, taille, lobes):
+    def pose(x, y, an):
+        l = taille * k * r.uniform(.75, 1.25); g = .30 + .68 * r.random() ** 1.3; ton = r.random(); raccourci = r.uniform(.45, 1)
+        if lobes:                                   # cinq pointes, comme une main ouverte
+            pts = [(0, 0)]
+            for i, (a, m) in enumerate([(-1.9, .45), (-1.35, .30), (-.95, .85), (-.55, .42), (0, 1.08), (.55, .42), (.95, .85), (1.35, .30), (1.9, .45)]): pts.append((np.cos(a) * m, np.sin(a) * m))
+        else: pts = [(0, 0), (.14, .24), (.38, .34), (.66, .24), (1, 0), (.66, -.24), (.38, -.34), (.14, -.24)]
+        place = lambda p: (x + l * (np.cos(an) * p[0] - np.sin(an) * p[1] * raccourci), y + l * (np.sin(an) * p[0] + np.cos(an) * p[1] * raccourci))
+        dr.polygon([place(p) for p in pts], fill=c255(g, ton, r.uniform(.2, 1))); dr.line([place((0, 0)), place((.92, 0))], fill=c255(g * 1.22, ton, .5), width=max(1, k // 2))
+    return pose
+
+
+atlas = np.zeros((1024, 1024, 4), np.float32)
+atlas[:512, :512] = fiche(epicea, 3); atlas[:512, 512:] = fiche(lambda d, r, w, k: rameau(d, r, w, k, feuille(d, r, k, 27, False)), 5)
+atlas[512:, :512] = fiche(lambda d, r, w, k: rameau(d, r, w, k, feuille(d, r, k, 30, True)), 8); atlas[512:, 512:] = fiche(lambda d, r, w, k: rameau(d, r, w, k, None), 13)
+Image.fromarray((atlas.clip(0, 1) * 255).astype(np.uint8), 'RGBA').save(f'{out}/feuillage.webp', quality=82, alpha_quality=80, method=6, exact=True)
 
 # un arbre tous les huit mètres, le long du trajet seulement ; plus loin, la forêt est peinte sur le sol
 dd, _ = tree.query(np.stack([xx.ravel(), yy.ravel()], 1), workers=-1); dd = dd.reshape(N, N)
@@ -183,9 +254,17 @@ for c in CHALETS: keep &= np.hypot(px - c[0], pz - c[1]) > 15
 keep &= ~((px > 1222) & (px < 1262) & (pz > 1425) & (pz < 1490))
 TC = 384; cell = (pz // TC).astype(int) * 16 + (px // TC).astype(int); order = np.lexsort((r.random(nb), cell)); order = order[keep[order]]
 px, pz, ix, iz, size, cell = (z[order] for z in (px, pz, ix, iz, size, cell)); nb = len(px)
-rec = np.zeros(nb, np.dtype([('p', '<u2', 3), ('s', 'u1'), ('v', 'u1')]))        # x, altitude, z ; taille ; silhouette, sens, teinte
+# des feuillus en bas des pentes, par bosquets, et surtout en lisière
+part = (smooth(520, 360, h) * (.10 + .75 * smooth(-.05, .45, fbm(N, 30, 3, r))) + .35 * smooth(.95, .45, gaussian_filter(forest, 5, mode='wrap')) * smooth(560, 460, h))[iz, ix]
+feuillu = r.random(nb) < part; size = np.where(feuillu, (size * .80).clip(6, 17), size)
+seuls = [(1214.5, 1431.5, 13.5, 0), (1207., 1483.5, 12., 2), (1229., 1411., 10.5, 1), (1210.5, 1524.5, 11.5, 3)]      # et quelques beaux arbres auprès des chalets
+ajout = np.array(seuls); cel = (ajout[:, 1] // TC).astype(int) * 16 + (ajout[:, 0] // TC).astype(int)
+px, pz, size, cell = np.append(ajout[:, 0], px), np.append(ajout[:, 1], pz), np.append(ajout[:, 2], size), np.append(cel, cell); feuillu = np.append(np.ones(len(ajout), bool), feuillu)
+sorte = np.append(ajout[:, 3].astype(int), r.integers(0, 4, nb)); order = np.argsort(cell, kind='stable'); px, pz, size, cell, feuillu, sorte = (z[order] for z in (px, pz, size, cell, feuillu, sorte))
+nb = len(px); ix, iz = (px / M).astype(int) % N, (pz / M).astype(int) % N
+rec = np.zeros(nb, np.dtype([('p', '<u2', 3), ('s', 'u1'), ('v', 'u1')]))        # x, altitude, z ; taille ; silhouette, sens, teinte, feuillu
 rec['p'] = np.stack([px * 8, (h[iz, ix] - .4 + 100) * 32, pz * 8], 1); rec['s'] = size * 10
-rec['v'] = r.integers(0, 4, nb) + 4 * r.integers(0, 2, nb) + 8 * r.integers(0, 16, nb)
+rec['v'] = sorte + 4 * r.integers(0, 2, nb) + 8 * r.integers(0, 16, nb) + 128 * feuillu
 with open(f'{out}/arbres.bin', 'wb') as f: f.write(np.bincount(cell, minlength=256).astype('<u2').tobytes()); f.write(rec.tobytes())
 
 # hauteur du vol : au-dessus du sol et des cimes, bas sur l'eau, sans à-coups

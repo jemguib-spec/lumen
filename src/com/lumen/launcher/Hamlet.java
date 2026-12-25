@@ -108,7 +108,7 @@ final class Hamlet {
         }
     }
 
-    /** Une pierre ronde et cabossée. */
+    /** Une pierre ronde et cabossée. m : finesse ; dès 5, ses faces sont fondues, avec de la mousse dessus et le pied mouillé. */
     private void boulder(float cx, float cy, float cz, float rx, float ry, float rz, int m, float[] k) {
         double a = r.nextFloat() * 9, b = r.nextFloat() * 9;
         int w = m * 2;
@@ -116,9 +116,29 @@ final class Hamlet {
         for (int j = 0; j <= m; j++) for (int i = 0; i < w; i++) {
             double la = Math.PI * j / m, lo = 2 * Math.PI * i / w;
             float ox = sin(la) * cos(lo), oy = cos(la), oz = sin(la) * sin(lo), f = 1 + .16f * sin(ox * 3.1 + a) * cos(oz * 2.7 + b) + .10f * sin(oy * 5 + ox * 4 + b);
+            if (m >= 5) { // des pans usés : la roche s'est fendue droit avant de s'arrondir
+                f += .05f * sin(ox * 9 + a * 3) * sin(oy * 8 + b) + .035f * sin(oz * 13 + ox * 7 + a);
+                for (int e = 0; e < 5; e++) { double u = a * (e + 1) * 2.3, h = Math.sin(b * (e + 2) * 1.7) * .6, g = Math.sqrt(1 - h * h); float d = (float) (ox * g * Math.cos(u) + oy * h + oz * g * Math.sin(u)); if (d * f > .78f) f = Flight.mix(f, .78f / d, .8f); }
+            }
             q[j * w + i] = p(cx + ox * rx * f, cy + oy * ry * f, cz + oz * rz * f);
         }
-        for (int j = 0; j < m; j++) for (int i = 0; i < w; i++) { int d = (i + 1) % w; quad(q[j * w + i], q[j * w + d], q[(j + 1) * w + d], q[(j + 1) * w + i], k); }
+        if (m < 5) {
+            for (int j = 0; j < m; j++) for (int i = 0; i < w; i++) { int d = (i + 1) % w; quad(q[j * w + i], q[j * w + d], q[(j + 1) * w + d], q[(j + 1) * w + i], k); }
+            return;
+        }
+        float[][] nn = new float[q.length][], col = new float[q.length][];
+        for (int j = 0; j <= m; j++) for (int i = 0; i < w; i++) {
+            float[] e = q[j * w + (i + 1) % w], f = q[j * w + (i + w - 1) % w], g = q[Math.min(m, j + 1) * w + i], h = q[Math.max(0, j - 1) * w + i], o = q[j * w + i];
+            float ux = e[0] - f[0], uy = e[1] - f[1], uz = e[2] - f[2], vx = g[0] - h[0], vy = g[1] - h[1], vz = g[2] - h[2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
+            nn[j * w + i] = l < 1e-9f ? new float[]{0, j == 0 ? 1 : -1, 0} : new float[]{nx / l, ny / l, nz / l};
+            if (nn[j * w + i][0] * (o[0] - q[0][0]) + nn[j * w + i][2] * (o[2] - q[0][2]) + nn[j * w + i][1] * (o[1] - (q[0][1] + q[m * w][1]) / 2) < 0) for (int t = 0; t < 3; t++) nn[j * w + i][t] *= -1;
+            float moss = Flight.smooth(.55f, .95f, nn[j * w + i][1] + .5f * sin(o[0] * 5 + a) * sin(o[2] * 4 + b)) * .7f * Flight.smooth(.1f, .5f, o[1] - lake), wet = 1 - .55f * Flight.smooth(.16f, .02f, o[1] - lake);
+            col[j * w + i] = new float[]{Flight.mix(k[0], .070f, moss) * wet, Flight.mix(k[1], .082f, moss) * wet, Flight.mix(k[2], .030f, moss) * wet, k[3]};
+        }
+        for (int j = 0; j < m; j++) for (int i = 0; i < w; i++) {
+            int d = (i + 1) % w;
+            for (int t : new int[]{j * w + i, j * w + d, (j + 1) * w + d, j * w + i, (j + 1) * w + d, (j + 1) * w + i}) vertex(q[t], nn[t][0], nn[t][1], nn[t][2], col[t]);
+        }
     }
 
     /** Un tronc de cône à seize pans, lisse. */
@@ -374,13 +394,13 @@ final class Hamlet {
         barque(l * .62f, 2.55f);
         // rochers, galets et roseaux le long de l'eau, et le sentier qui monte à la porte
         place(0, 0, 0, 0);
-        for (int i = 0; i < 420; i++) {
+        for (int i = 0; i < 640; i++) {
             float pz = 1360 + r.nextFloat() * 220, px = 1200;
             while (px < 1300 && ground.at(px, pz) > lake + .15f) px += .5f;
             if (px >= 1299 || Math.abs(pz - az) < 2.4f) continue;
-            float big = r.nextFloat(), size = .14f + big * big * big * big * 1.7f;
+            float big = r.nextFloat(), size = .07f + .16f * big + (float) Math.pow(big, 14) * 1.0f;
             px += jit(1.6f) - .2f;
-            boulder(px, Math.max(lake - .3f, ground.at(px, pz)) + size * .12f, pz, size * (1 + r.nextFloat() * .7f), size * (.55f + r.nextFloat() * .3f), size * (1 + r.nextFloat() * .6f), size > .6f ? 6 : 4, shade(ROCK, .28f));
+            boulder(px, Math.max(lake - .3f, ground.at(px, pz)) + size * .12f, pz, size * (1 + r.nextFloat() * .7f), size * (.55f + r.nextFloat() * .3f), size * (1 + r.nextFloat() * .6f), size > .5f ? 11 : size > .22f ? 7 : 5, shade(ROCK, .28f));
         }
         for (int i = 0; i < 1500; i++) {
             float pz = 1360 + r.nextFloat() * 220, clump = sin(pz * .21) + sin(pz * .083 + 2), px = 1200;
@@ -388,7 +408,7 @@ final class Hamlet {
             while (px < 1300 && ground.at(px, pz) > lake + .05f) px += .5f;
             if (px >= 1299) continue;
             px += jit(.9f) + .4f;
-            float h = .7f + r.nextFloat() * 1.0f, lean = jit(.35f), lean2 = jit(.35f), w = .022f;
+            float h = .5f + r.nextFloat() * .9f, lean = jit(.35f), lean2 = jit(.35f), w = .013f;
             float[] k = shade(REED, .3f), a = p(px - w, lake - .4f, pz), b = p(px + w, lake - .4f, pz), d = p(px + lean * .45f + w * .7f, lake + h * .6f, pz + lean2 * .45f), e = p(px + lean * .45f - w * .7f, lake + h * .6f, pz + lean2 * .45f), t = p(px + lean, lake + h, pz + lean2);
             quad(a, b, d, e, k); tri(e, d, t, k);
         }
